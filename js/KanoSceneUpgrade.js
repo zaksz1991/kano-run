@@ -257,10 +257,19 @@ export class KanoSceneUpgrade {
   updateMarketMatrices() {
     if (!this.shopSlots || this.disposed) return;
 
+    const flyovers = (this.renderer?.flyovers || []).filter((f) => f?.position && f.visible !== false);
     this.shopSlots.forEach((slot, index) => {
       const x = slot.x;
       const z = slot.z;
       const yaw = slot.yaw;
+      // The road beside a flyover must be drivable: no market stalls along the flyover (they sit at x +-8).
+      if (flyovers.some((f) => Math.abs(z - f.position.z) < 175)) {
+        this.writeMatrix(this.shopBodies, index, x, -60, z, yaw);
+        this.writeMatrix(this.shopAwnings, index, x, -60, z, yaw);
+        this.writeMatrix(this.shopCounters, index, x, -60, z, yaw);
+        slot.products.forEach((product, productIndex) => this.writeMatrix(this.shopCrates, index * 3 + productIndex, x, -60, z, 0, 0.1, 0.1, 0.1));
+        return;
+      }
 
       this.writeMatrix(this.shopBodies, index, x, 1.23, z, yaw);
       this.writeMatrix(this.shopAwnings, index, x, 2.50, z + 0.20, yaw);
@@ -283,7 +292,7 @@ export class KanoSceneUpgrade {
         this.writeMatrix(
           mesh,
           index,
-          slot.x - slot.side * 0.82, 2.15, slot.z + 0.18,
+          slot.x - slot.side * 0.82, flyovers.some((f) => Math.abs(slot.z - f.position.z) < 175) ? -60 : 2.15, slot.z + 0.18,
           0,
         );
       });

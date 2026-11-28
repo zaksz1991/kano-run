@@ -477,6 +477,7 @@ function syncServiceRoads(renderer, record, fly) {
 function applyDriveSurfaceBeforeRender(renderer, scene, camera) {
   if (renderer.lifeScene !== 'road' || !renderer.world?.visible) return 0;
   ensureApproachGroups(renderer);
+  renderer.__kanoClearedSet?.forEach((c) => { c.visible = false; });   // props in the service-road corridor stay hidden for the draw
   if (!renderer.player?.position) return 0;
   // Anchors have just been synced (this runs inside render): put every deck exactly on its flyover.
   for (const record of renderer.kanoFlyoverApproachRecords || []) {
@@ -639,6 +640,31 @@ function updateFork(renderer, state) {
       }
     }
   }
+  // Keep the road beside the flyover clear: hide roadside kiosks, signs and people standing in its corridor (x -11.5 .. -4.5).
+  try {
+    const nowMs = performance.now();
+    if (true) {
+      renderer.__kanoClearAt = nowMs;
+      const flys = (renderer.kanoFlyoverApproachRecords || []).map((r) => renderer.flyovers?.[r.index] || r.flyover).filter(Boolean);
+      const box = renderer.__kanoClearBox || (renderer.__kanoClearBox = new THREE.Box3());
+      const ctr = renderer.__kanoClearCtr || (renderer.__kanoClearCtr = new THREE.Vector3());
+      for (const c of renderer.world?.children || []) {
+        if (c.userData.__kanoClearSkip) continue;
+        const nm = String(c.name || '');
+        if (/FLYOVER|SERVICE|ROAD|ROUNDABOUT|OFFICER|ANIMAL|PEOPLE|TRAFFIC/i.test(nm) || c.children.length > 60) { c.userData.__kanoClearSkip = true; continue; }
+        let near = false;
+        for (const f of flys) { if (Math.abs(c.position.z - f.position.z) < GLB_HALF + 30) { near = true; break; } }
+        const was = !!c.userData.__kanoClearedForFlyover;
+        if (!near && !was) continue;
+        let inside = false;
+        if (near) inside = c.position.x < -4.5 && c.position.x > -11.5;
+        if (inside && !was) { c.userData.__kanoClearedForFlyover = true; (renderer.__kanoClearedSet ||= new Set()).add(c); }
+        else if (!inside && was) { c.userData.__kanoClearedForFlyover = false; renderer.__kanoClearedSet?.delete(c); c.visible = true; }
+      }
+    }
+    // other systems keep switching these groups back on, so hold them hidden every frame
+    renderer.__kanoClearedSet?.forEach((c) => { if (!c.parent) renderer.__kanoClearedSet.delete(c); else c.visible = false; });
+  } catch { /* cosmetic */ }
   const abs = Math.abs(rz);
   if (abs < GLB_HALF) {
     // One road only: once you are on the flyover you stay on it in every lane (no switching to the road below).
