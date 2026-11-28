@@ -549,7 +549,13 @@ export class KanoGLBAnimationManager {
     const renderer = this.renderer;
     if (typeof renderer.syncZones !== 'function') return;
 
-    this.originalSyncZones = renderer.syncZones;
+    // Resolve the class method at call time: later-loaded modules wrap
+    // Renderer3D.prototype.syncZones after this instance was built, and a
+    // captured reference would silently bypass all of them (crowds, queues).
+    this.originalSyncZones = function kanoDynamicProtoSyncZones(...args) {
+      const proto = Object.getPrototypeOf(renderer);
+      return proto.syncZones.apply(this, args);
+    };
     const manager = this;
 
     this.syncZonesWrapper = function (...args) {
