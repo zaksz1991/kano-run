@@ -4546,9 +4546,9 @@ export class Renderer3D {
   makePotholeWarning(radius = 0.82) {
     const group = new THREE.Group();
     group.name = 'KANO_POTHOLE_WARNING';
-    const sx = radius * 1.8 + 0.5, sz = 7.5;
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 2.3, 6), this.material(0x8a8d91));
-    post.position.set(sx, 1.15, sz);
+    const sx = radius * 1.8 + 0.6, sz = 12;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 2.6, 6), this.material(0x8a8d91));
+    post.position.set(sx, 1.3, sz);
     group.add(post);
     const mk = (pts, color) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]); sh.closePath(); return new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, fog: false })); };
     const outer = mk([[0, 0.7], [-0.64, -0.4], [0.64, -0.4]], 0xd8261c);
@@ -4556,7 +4556,7 @@ export class Renderer3D {
     const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.34), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide, fog: false })); bar.position.set(0, 0.07, 0.008);
     const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide, fog: false })); dot.position.set(0, -0.17, 0.008);
     const sign = new THREE.Group(); sign.add(outer, mid, bar, dot);
-    sign.position.set(sx, 2.55, sz); sign.scale.setScalar(1.7);
+    sign.position.set(sx, 2.9, sz); sign.scale.setScalar(2.3);
     group.add(sign);
     const coneMat = this.material(0xf36a14), bandMat = this.material(0xf4f1e8);
     for (let c = 0; c < 5; c += 1) {
