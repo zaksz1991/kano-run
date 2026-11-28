@@ -504,7 +504,10 @@ function applyDriveSurfaceBeforeRender(renderer, scene, camera) {
     const nowS = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
     const dtB = Math.min(0.1, Math.max(0.001, nowS - (renderer.__kanoSideClock || nowS)));
     renderer.__kanoSideClock = nowS;
-    const wantSide = Boolean(playerSurface) && renderer.player.position.x < -1.5 ? 1 : 0;
+    // Left lane = road beside the flyover on the left, right lane = road beside it on the right, middle lane = the deck.
+    const px = renderer.player.position.x;
+    const wantSide = Boolean(playerSurface) && Math.abs(px) > 1.5 ? 1 : 0;
+    if (wantSide && ((renderer.__kanoSideBlend || 0) < 0.02)) renderer.__kanoSideDir = px < 0 ? -1 : 1;
     const prevB = Number.isFinite(renderer.__kanoSideBlend) ? renderer.__kanoSideBlend : 0;
     renderer.__kanoSideBlend = prevB + Math.max(-dtB * 1.3, Math.min(dtB * 1.3, wantSide - prevB));
   }
@@ -547,7 +550,7 @@ function applyDriveSurfaceBeforeRender(renderer, scene, camera) {
   if (renderer.player.position.x > 3.1) renderer.player.position.x = 3.1;
   else if (renderer.player.position.x < -3.1) renderer.player.position.x = -3.1;
   if (sideBlend > 0.001) {
-    const shift = -5 * sideBlend;
+    const shift = 5 * (renderer.__kanoSideDir || -1) * sideBlend;
     renderer.player.position.x += shift;
     camera.position.x += shift;
   }
@@ -657,7 +660,7 @@ function updateFork(renderer, state) {
         const was = !!c.userData.__kanoClearedForFlyover;
         if (!near && !was) continue;
         let inside = false;
-        if (near) inside = c.position.x < -4.5 && c.position.x > -11.5;
+        if (near) inside = Math.abs(c.position.x) > 4.5 && Math.abs(c.position.x) < 11.5;
         if (inside && !was) { c.userData.__kanoClearedForFlyover = true; (renderer.__kanoClearedSet ||= new Set()).add(c); }
         else if (!inside && was) { c.userData.__kanoClearedForFlyover = false; renderer.__kanoClearedSet?.delete(c); c.visible = true; }
       }
