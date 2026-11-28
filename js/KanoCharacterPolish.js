@@ -122,7 +122,8 @@ export function polishCharacter(actor, key) {
   const staticBody = !skinned;
   if (!skin && !staticBody) return actor;
   // Only the women are static meshes that need a walk and a pose; static men keep their own look.
-  const staticWoman = staticBody && isWomanKey(key);
+  const staticWoman = staticBody && (isWomanKey(key) || /pedestrian|hausa|karota|officer|police|passengerMan|man$/i.test(String(key || '')));
+  const womanPose = staticBody && isWomanKey(key);
   if (!staticWoman && !skin) return actor;
 
   actor.updateMatrixWorld(true);
@@ -136,7 +137,7 @@ export function polishCharacter(actor, key) {
   }
   const localHeight = localBox.max.y - localBox.min.y;
   const localWidth = localBox.max.x - localBox.min.x;
-  const tPose = staticWoman && isTPoseSize(localWidth, localHeight);
+  const tPose = womanPose && isTPoseSize(localWidth, localHeight);
 
   const shared = { uKGait: { value: 0 }, uKSkin: { value: skin ? 1 : 0 }, uKScarf: { value: skinned && isWomanKey(key) ? 1 : 0 } };
   actor.traverse((node) => {

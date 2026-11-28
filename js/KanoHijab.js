@@ -37,9 +37,9 @@ export function addHijab(root) {
     const top = root.worldToLocal(new THREE.Vector3(0, box.max.y, 0)).y;
     const H = Math.max(0.5, top - feet);
     const skirtMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * H / 1.7, 0.25 * H / 1.7, 0.86 * H / 1.7, 18, 1, true), skirtMat);
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * H / 1.7, 0.42 * H / 1.7, 0.92 * H / 1.7, 20, 1, true), skirtMat);
     skirt.name = 'KANO_SKIRT';
-    skirt.position.set(0, feet + 0.51 * H / 1.7, 0);
+    skirt.position.set(0, feet + 0.50 * H / 1.7, 0);
     root.add(skirt);
   } catch { /* cosmetic */ }
 }

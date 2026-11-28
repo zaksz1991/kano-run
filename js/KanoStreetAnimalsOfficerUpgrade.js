@@ -5,6 +5,7 @@
  * Actors scroll with the road exactly like the existing roadside children.
  */
 import * as THREE from 'three';
+import { stepCharacterGait } from './KanoCharacterPolish.js';
 import { KanoSceneUpgrade } from './KanoSceneUpgrade.js';
 import { createProceduralGoat } from './KanoCulturalStreetEventsUpgrade.js';
 import { mergeActor } from './KanoMergeStaticMeshes.js';
@@ -183,8 +184,8 @@ function upgradeOfficersToGlb(system, state) {
       model.rotation.y = Math.PI / 2;
       model.traverse((n) => {
         if (!n.isMesh) return;
-        if (/^Tops/i.test(n.name || '')) n.material = new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: 0.8, metalness: 0 });
-        else if (/^Bottoms/i.test(n.name || '')) n.material = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.85, metalness: 0 });
+        if (/^Tops/i.test(n.name || '')) { const m = Array.isArray(n.material) ? n.material[0] : n.material; m.map = null; m.color.setHex(0xf2c200); m.needsUpdate = true; }
+        else if (/^Bottoms/i.test(n.name || '')) { const m = Array.isArray(n.material) ? n.material[0] : n.material; m.map = null; m.color.setHex(0x15171b); m.needsUpdate = true; }
       });
       officer.root.children.forEach((c) => { c.visible = false; }); // hide every procedural part (black legs included)
       officer.root.add(model);
@@ -268,6 +269,7 @@ function update(system, dt, snap) {
       o.model.position.x = Math.sin(o.phase * 0.7) * 0.9;
       o.model.position.z = Math.sin(o.phase * 0.5 + o.side) * 1.6;   // patrols up and down the kerb
       o.model.position.y = Math.abs(Math.sin(o.phase * 2.6)) * 0.05;
+      stepCharacterGait(o.model, o.phase * 6.5, true);   // legs swing as he walks the kerb
       o.model.scale.y = (o.model.userData.baseScaleY ||= o.model.scale.y) * (1 + Math.abs(Math.sin(o.phase * 1.8)) * 0.012);
     }
     if (r.position.z > 12) recycle(r, o.side, 110, 200, 4.9, 5.2);

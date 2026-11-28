@@ -6,6 +6,7 @@
  * Models come from your own GLBs: karota.glb, police_man.glb and the cone model.
  */
 import { kanoLateBoundMethod } from './KanoLateBound.js';
+import { stepCharacterGait } from './KanoCharacterPolish.js';
 import * as THREE from 'three';
 
 const UNITS_PER_KM = 1008;      // world scroll: 0.28 units per km/h per second
@@ -54,9 +55,9 @@ async function build(renderer) {
         // KAROTA uniform: yellow shirt, black trousers.
         model.traverse((n) => {
           if (n.isMesh && /^Tops/i.test(n.name || '')) {
-            n.material = new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: 0.8, metalness: 0 });
+            { const m = Array.isArray(n.material) ? n.material[0] : n.material; m.map = null; m.color.setHex(0xf2c200); m.needsUpdate = true; }
           } else if (n.isMesh && /^Bottoms/i.test(n.name || '')) {
-            n.material = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.85, metalness: 0 });
+            { const m = Array.isArray(n.material) ? n.material[0] : n.material; m.map = null; m.color.setHex(0x15171b); m.needsUpdate = true; }
           }
         });
       }
@@ -184,6 +185,7 @@ function frame() {
             const want = facing(h) + Math.sin(t * 0.7 + i * 1.7) * 0.12;
             h.rotation.y += (want - h.rotation.y) * 0.12;
             h.position.y = moving ? stepBob(6.2, 0.06 * moving) : Math.abs(Math.sin(t * 2 + i)) * 0.02;
+            try { stepCharacterGait(h.children[0], t * 6.2 + i, moving > 0); } catch { /* cosmetic */ }
           });
         }
         const el = ensureChip();

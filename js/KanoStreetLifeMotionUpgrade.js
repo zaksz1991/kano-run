@@ -246,7 +246,7 @@ function addCheckpointPassengerCrowd(renderer, zone, actor) {
     const variant = (index + 1) % PERSON_STYLES.length;
     const root = makeStreetPerson(variant, { waiting: true });
     const spot = positions[index];
-    root.position.set(sideSign * spot.x, 0, spot.z);
+    root.position.set(-sideSign * (spot.x * 1.8 + 0.1), 0, spot.z);
     root.rotation.y = sideSign < 0 ? Math.PI / 2 : -Math.PI / 2;
     root.scale.multiplyScalar(renderer.mobile ? 0.82 : 0.86);
     actor.add(root);

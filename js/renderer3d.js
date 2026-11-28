@@ -4607,7 +4607,7 @@ export class Renderer3D {
     queue.name = 'KANO_KEKE_QUEUE';
     for (let i = 0; i < count; i += 1) {
       const k = this.makeParkedKeke();
-      k.position.set(side * 0.5, 0, -3.8 - i * 3.0);
+      k.position.set(side * -0.4, 0, -3.8 - i * 3.0);
       k.rotation.y = 0.0;
       queue.add(k);
     }
@@ -4791,8 +4791,8 @@ export class Renderer3D {
           sign.material.userData.kanoNoShift = true;
 
           // Compact kerb-side sign on a short post, plus a painted bay on the tarmac (like a real stop).
-          sign.scale.setScalar(1.85);
-          sign.position.set(0, 3.0, 0.15);
+          sign.scale.setScalar(zone.hub ? 0.8 : 1.4);
+          sign.position.set(-1.5 * stopSide, 3.0, 0.15);
           actor.add(sign);
           try {
             if (zone.type === 'fuel') this.addFuelStation(actor, stopSide);
@@ -4824,32 +4824,30 @@ export class Renderer3D {
             new THREE.BoxGeometry(0.1, 2.5, 0.1),
             new THREE.MeshBasicMaterial({ color: 0x20252a }),
           );
-          post.position.set(0, 1.25, 0.15);
+          post.position.set(-1.5 * stopSide, 1.25, 0.15);
           post.material.userData.kanoNoShift = true;
           actor.add(post);
 
           if (zone.type === 'pickup') {
-            const waiting = this.makeSecurityPlaceholder();
-
-            waiting.scale.setScalar(zone.hub ? 0.86 : 0.78);
-
-            waiting.position.set(
-              -1.35 * stopSide,
-              0,
-              0.15,
-            );
-
-            waiting.rotation.y = 0.28 * stopSide;
-
-            actor.add(waiting);
-
-            actor.userData.waitingActors = [waiting];
-
-            actor.userData.waitingModelKey = zone.hub
-              ? 'passengerWoman'
-              : zone.id.length % 2
-                ? 'passengerWoman'
-                : 'passengerMan';
+            // A knot of people waiting at the stop (a hub has four: women in hijab and men in kaftan among them).
+            const spots = zone.hub
+              ? [[-1.9, 0.15]]
+              : [[-1.9, 0.15]];
+            const keys = zone.hub
+              ? ['passengerWoman']
+              : [zone.id.length % 2 ? 'passengerWoman' : 'passengerMan'];
+            const crowd = [];
+            spots.forEach(([sx, sz], i) => {
+              const waiting = this.makeSecurityPlaceholder();
+              waiting.scale.setScalar(zone.hub ? 1.0 : 0.9);
+              waiting.position.set(sx * stopSide, 0, sz);
+              waiting.rotation.y = (0.28 + i * 0.35) * stopSide;
+              actor.add(waiting);
+              crowd.push(waiting);
+            });
+            actor.userData.waitingActors = crowd;
+            actor.userData.waitingModelKeys = keys;
+            actor.userData.waitingModelKey = keys[0];
           }
         }
 
@@ -4868,35 +4866,30 @@ export class Renderer3D {
         actor.userData.waitingActors?.length &&
         !actor.userData.waitingUsingModel
       ) {
-        const personKey = this.models?.cache.has(
-          actor.userData.waitingModelKey,
-        )
-          ? actor.userData.waitingModelKey
-          : this.models?.cache.has('passenger')
-            ? 'passenger'
-            : null;
-
-        if (personKey) {
-          const oldPerson = actor.userData.waitingActors[0];
+        const keys = actor.userData.waitingModelKeys || [actor.userData.waitingModelKey];
+        let swapped = 0;
+        actor.userData.waitingActors.forEach((oldPerson, i) => {
+          if (oldPerson.userData?.kanoModelPerson) { swapped += 1; return; }
+          const wanted = keys[i % keys.length];
+          const personKey = this.models?.cache.has(wanted)
+            ? wanted
+            : this.models?.cache.has('passenger')
+              ? 'passenger'
+              : null;
+          if (!personKey) return;
           const person = this.models.getInstance(personKey);
-
-          if (person) {
-            person.position.copy(oldPerson.position);
-            person.scale.copy(oldPerson.scale);
-            person.rotation.copy(oldPerson.rotation);
-
-            actor.remove(oldPerson);
-            disposeSceneTree(oldPerson);
-            actor.add(person);
-
-            actor.userData.waitingActors = [person];
-            actor.userData.waitingUsingModel = true;
-
-            console.info(
-              `[Kano Life] roadside passenger model active: ${personKey}`,
-            );
-          }
-        }
+          if (!person) return;
+          person.position.copy(oldPerson.position);
+          person.scale.copy(oldPerson.scale);
+          person.rotation.copy(oldPerson.rotation);
+          person.userData.kanoModelPerson = true;
+          actor.remove(oldPerson);
+          disposeSceneTree(oldPerson);
+          actor.add(person);
+          actor.userData.waitingActors[i] = person;
+          swapped += 1;
+        });
+        if (swapped === actor.userData.waitingActors.length) actor.userData.waitingUsingModel = true;
       }
 
       if (
@@ -4925,7 +4918,7 @@ export class Renderer3D {
       const markerX =
         zone.type === 'pothole'
           ? (zone.lane - 1) * 3
-          : Number(zone.side) < 0 ? -5.5 : 4.55; // left stops sit on the median kerb, right stops on the driver's kerb
+          : Number(zone.side) < 0 ? -4.3 : 3.7; // left stops sit on the median kerb, right stops on the driver's kerb
 
       // Zone depth remains controlled by game.js.
       // In reverse gear, zone.depth must increase in game.js as
