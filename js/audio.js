@@ -173,6 +173,7 @@ export class AudioManager {
         console.warn('[Kano Life] Could not create horn audio player:', error);
       }
     }
+    this.loadHornBuffer();
   }
 
   start() {
@@ -439,8 +440,40 @@ export class AudioManager {
     return this.playTone({ frequency, duration, volume, type: 'sine', filterFrequency: 3200 });
   }
 
+  // Decode horn.mp3 once so every press starts exactly on the horn (an <audio> seek past the leading silence is unreliable on phones).
+  loadHornBuffer() {
+    if (this.hornBuffer || this.hornBufferLoading || this.disposed) return;
+    const ctx = this.ensureContext();
+    if (!ctx || typeof fetch !== 'function') return;
+    this.hornBufferLoading = true;
+    fetch(`${RADIO_ROOT}${HORN_AUDIO_FILE}`)
+      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error('horn fetch'))))
+      .then((data) => new Promise((resolve, reject) => { const r = ctx.decodeAudioData(data, resolve, reject); r?.then?.(resolve, reject); }))
+      .then((buffer) => { this.hornBuffer = buffer; })
+      .catch(() => { /* the <audio> path below still plays the same file */ })
+      .finally(() => { this.hornBufferLoading = false; });
+  }
+
+  playHornBuffer() {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.hornBuffer) return false;
+    try {
+      if (ctx.state === 'suspended') ctx.resume?.();
+      const source = ctx.createBufferSource();
+      source.buffer = this.hornBuffer;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.95;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(0, HORN_START_OFFSET + 0.04);
+      return true;
+    } catch { return false; }
+  }
+
   horn() {
     if (!this.enabled || this.disposed) return false;
+    this.loadHornBuffer();
+    if (this.playHornBuffer()) return true;
     this.ensureMediaAudio();
     if (this.hornAudio && !this.hornAudioFailed) {
       try {
