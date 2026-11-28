@@ -993,7 +993,7 @@ export class SynthesizedAudioEngine {
     oscillator.stop(ctx.currentTime + duration + 0.02);
   }
 
-  horn() { this.tone(180, 0.23, 'square', 0.055); }
+  horn() { /* the player's own horn.mp3 is played by audio.js; no synthesized beep on top of it */ }
   pickup() { this.tone(660, 0.1); window.setTimeout(() => this.tone(880, 0.09), 90); }
   crash() { this.tone(95, 0.24, 'sawtooth', 0.06); }
 

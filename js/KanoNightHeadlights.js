@@ -66,6 +66,7 @@ function build(renderer) {
     const sprite = new THREE.Sprite(glowMat);
     sprite.scale.set(0.5, 0.5, 1);
     sprite.position.set(x, 0.62, -1.25);
+    sprite.visible = false; // floating orange dots above the roof read as a defect; the beam on the road is the headlight
     group.add(sprite);
     return sprite;
   });

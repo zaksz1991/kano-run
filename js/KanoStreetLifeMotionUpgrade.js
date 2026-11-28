@@ -268,7 +268,7 @@ function addCheckpointPassengerCrowd(renderer, zone, actor) {
 // ---------------------------------------------------------------------------
 const PEOPLE_MODEL_KEYS = ['passengerMan', 'pedestrianWoman', 'pedestrian', 'passengerWoman'];
 const REAL_PEOPLE_BUDGET = { mobile: 10, desktop: 12 }; // phones use cheap baked copies of the same GLB people
-const CROWD_REAL_BUDGET = { mobile: 1, desktop: 4 };
+const CROWD_REAL_BUDGET = { mobile: 3, desktop: 5 };
 
 function availablePeopleKeys(renderer) {
   const cache = renderer.models?.cache;

@@ -340,13 +340,7 @@ export class Renderer3D {
       dustyShoulderEdge.position.set(side * 7.82, -0.072, -92);
       this.world.add(dustyShoulderEdge);
 
-      const edge = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.13, 250),
-        this.material(0xf1efe6), // white edge line
-      );
-      edge.rotation.x = -Math.PI / 2;
-      edge.position.set(side * 4.54, 0.026, -92);
-      this.world.add(edge);
+      // No painted white edge line: the kerb already marks the road edge, and a second white line beside it read as clutter.
     }
 
     // Painted black-and-white kerbs are one InstancedMesh, not hundreds of

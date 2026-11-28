@@ -261,15 +261,21 @@ function update(system, dt, snap) {
     o.armR.rotation.z = -1.9 + Math.sin(o.phase * 3.2) * 0.45;   // waving the baton
     o.armL.rotation.z = 0.15;
     if (o.model) {
-      // directing traffic: turns to watch the lane, shifts weight and steps, instead of standing at attention
-      o.model.rotation.y = Math.PI / 2 + Math.sin(o.phase * 0.9) * 0.55;
-      // Directing traffic: body leans side to side with each wave, small step bob, and he paces along the kerb.
-      o.model.rotation.z = Math.sin(o.phase * 2.6) * 0.16;
-      o.model.rotation.x = Math.sin(o.phase * 1.3) * 0.05;
-      o.model.position.x = Math.sin(o.phase * 0.7) * 0.9;
-      o.model.position.z = Math.sin(o.phase * 0.5 + o.side) * 1.6;   // patrols up and down the kerb
-      o.model.position.y = Math.abs(Math.sin(o.phase * 2.6)) * 0.05;
-      stepCharacterGait(o.model, o.phase * 6.5, true);   // legs swing as he walks the kerb
+      // Patrol the kerb for real: walk along it, face the way he is walking, and tie the leg swing to distance covered so the feet never skate.
+      const R = r.rotation.y;
+      const sNow = Math.sin(o.phase * 0.5 + o.side) * 2.4;
+      const dz = o.lastPatrolZ === undefined ? 0 : sNow - o.lastPatrolZ;
+      o.lastPatrolZ = sNow;
+      o.model.position.x = 0;
+      o.model.position.z = sNow;
+      const moving = Math.abs(dz) > 1e-5;
+      if (moving) o.walkPhase = (o.walkPhase || 0) + Math.abs(dz) * 4.2;
+      // GLB front is +z: yaw 0 walks toward the driver, PI walks away; turn smoothly at each end of the beat.
+      const targetYaw = dz >= 0 ? 0 : Math.PI;
+      o.yaw = o.yaw === undefined ? targetYaw : o.yaw + Math.atan2(Math.sin(targetYaw - o.yaw), Math.cos(targetYaw - o.yaw)) * Math.min(1, delta * 4);
+      o.model.rotation.set(0, o.yaw - R, 0);
+      o.model.position.y = moving ? Math.abs(Math.sin(o.walkPhase)) * 0.03 : 0;
+      stepCharacterGait(o.model, o.walkPhase || 0, moving);
       o.model.scale.y = (o.model.userData.baseScaleY ||= o.model.scale.y) * (1 + Math.abs(Math.sin(o.phase * 1.8)) * 0.012);
     }
     if (r.position.z > 12) recycle(r, o.side, 110, 200, 4.9, 5.2);
