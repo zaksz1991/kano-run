@@ -46,24 +46,29 @@ function build(renderer) {
     const near = i % 3 === 1;
     stalls.push({ x: SIDE_X + (near ? -0.5 : 0.5) + ((i * 37) % 10) / 20, y: 0.1, z: z + ((i * 53) % 7) / 3, s: 0.92 + ((i * 17) % 5) / 25, ry: (i * 1.3) % 6 });
   });
-  // Your own wheelbarrow GLB (vehicles/special/wheelbarrow-lite.glb, decimated from wheelbarrow.glb) is the vendor's cart.
-  // No hand-built stall geometry: the carts appear as soon as the model has loaded.
-  const place = () => {
-    const inst = renderer.models?.getInstance?.('wheelbarrow');
-    if (!inst) return false;
-    inst.updateMatrixWorld(true);
-    let mesh = null;
-    inst.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
-    if (!mesh) return false;
-    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    material.userData = material.userData || {};
-    material.userData.kanoNoShift = true;
-    material.transparent = false; material.alphaTest = 0; material.depthWrite = true;
-    instanced(inner, geometry, material, stalls.map((p) => ({ x: p.x, y: 0, z: p.z, s: p.s, ry: Math.PI / 2 + (p.ry % 0.6) })));
-    return true;
-  };
-  if (!place()) renderer.models?.load?.('wheelbarrow').then(() => { if (!inner.children.length) place(); }).catch(() => {});
+  // Your own market models (market_props.glb split into three stalls, meat stall in two) are the roadside stalls.
+  // No hand-built stall geometry: stalls appear as each model loads.
+  const KEYS = ['marketStallVeg', 'marketStallMeat1', 'marketStallFish', 'marketStallPots', 'marketStallMeat2'];
+  KEYS.forEach((key, kind) => {
+    const mine = stalls.filter((_, i) => i % KEYS.length === kind);
+    const place = () => {
+      const inst = renderer.models?.getInstance?.(key);
+      if (!inst) return false;
+      inst.updateMatrixWorld(true);
+      const merged = [];
+      inst.traverse((o) => { if (o.isMesh) merged.push(o); });
+      if (!merged.length) return false;
+      const o = merged[0];
+      const geometry = o.geometry.clone().applyMatrix4(o.matrixWorld);
+      const material = Array.isArray(o.material) ? o.material[0] : o.material;
+      material.userData = material.userData || {};
+      material.userData.kanoNoShift = true;
+      const mesh = instanced(inner, geometry, material, mine.map((p) => ({ x: p.x, y: 0, z: p.z, s: 1, ry: -Math.PI / 2 + ((p.ry % 0.5) - 0.25) })));
+      mesh.name = 'KANO_STALL_' + key;
+      return true;
+    };
+    if (!place()) renderer.models?.load?.(key).then(() => { if (!inner.getObjectByName('KANO_STALL_' + key)) place(); }).catch(() => {});
+  });
 
   renderer.world.add(root);
   return { root, inner };

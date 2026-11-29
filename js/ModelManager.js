@@ -149,6 +149,12 @@ const CATALOG = {
     'characters/passengers/female.glb',
   ],
 
+  marketStallVeg: ['world/market/market-stall-veg.glb'],
+  marketStallFish: ['world/market/market-stall-fish.glb'],
+  marketStallPots: ['world/market/market-stall-pots.glb'],
+  marketStallMeat1: ['world/market/market-stall-meat1.glb'],
+  marketStallMeat2: ['world/market/market-stall-meat2.glb'],
+
   wheelbarrow: [
     'vehicles/special/wheelbarrow-lite.glb',
   ],
@@ -311,6 +317,11 @@ const TARGET_HEIGHT = {
 
   cone: 0.75,
   wheelbarrow: 1.0,
+  marketStallVeg: 2.2,
+  marketStallFish: 2.2,
+  marketStallPots: 2.2,
+  marketStallMeat1: 1.9,
+  marketStallMeat2: 1.9,
   dirtmound: 1.1,
   bench: 0.72,
   busStop: 3.0,
