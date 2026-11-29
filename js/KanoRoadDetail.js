@@ -49,9 +49,8 @@ function buildPieces() {
   for (const j of JUNCTIONS) {
     for (const k of [0, 100]) {
       const z = j - k;
-      items.push({ base: z, x: 18, y: 0.013, sx: 16, sy: 0.02, sz: 8, color: 0x4d5259 });       // side-street tarmac
+      // (side-street tarmac and zebra bars removed: large flat white/black slabs sliding under the keke read as glitches)
       items.push({ base: z, x: 5.45, y: 0.04, sx: 0.5, sy: 0.12, sz: 8.4, color: 0xcdcbc3 });  // dropped kerb ramp
-      for (let b = -4; b <= 4; b += 1) items.push({ base: z + 7.2, x: b * 0.98, y: 0.026, sx: 0.5, sy: 0.02, sz: 3.0, color: 0xf1efe6 }); // zebra
     }
   }
   // (no repair patches / stains / cracks: they read as grey blocks on the road)
@@ -140,24 +139,27 @@ function build(renderer) {
   renderer.player?.add(blob);
 
   renderer.world.add(root);
-  return { root, mesh, items, offset: 0, dummy: new THREE.Object3D(), blob, signs, signMeshes, awnMesh };
+  return { root, mesh, items, offset: 0, dummy: new THREE.Object3D(), blob, signs, signMeshes, awnMesh, renderer };
 }
 
 function layout(k) {
   const d = k.dummy;
+  // The shop row stands where the service roads run beside a flyover: sink it there so awnings/walls never cover the road.
+  const flys = (k.renderer?.flyovers || []).filter((f) => f?.position && Math.abs(f.position.z) < 1500);
+  const underFlyover = (z) => flys.some((f) => Math.abs(z - f.position.z) < 175);
   k.items.forEach((p, i) => {
     const z = ((((p.base + k.offset - NEAR) % SPAN) + SPAN) % SPAN) + NEAR - SPAN;
-    d.position.set(p.x, p.y, z); d.scale.set(p.sx, p.sy, p.sz); d.rotation.set(0, 0, 0); d.updateMatrix();
+    d.position.set(p.x, underFlyover(z) && Math.abs(p.x) > 6.5 ? -60 : p.y, z); d.scale.set(p.sx, p.sy, p.sz); d.rotation.set(0, 0, 0); d.updateMatrix();
     k.mesh.setMatrixAt(i, d.matrix);
   });
   k.mesh.instanceMatrix.needsUpdate = true;
   const wz = (b) => ((((b + k.offset - NEAR) % SPAN) + SPAN) % SPAN) + NEAR - SPAN;
   k.signs.forEach((sg, i) => {
-    d.position.set(sg.side < 0 ? -(WALL_XL - 0.5) : WALL_X - 0.5, 2.3, wz(sg.base)); d.scale.set(1, 1, 1); d.rotation.set(0.28 * sg.side, 0, 0); d.updateMatrix(); k.awnMesh.setMatrixAt(i, d.matrix);
+    d.position.set(sg.side < 0 ? -(WALL_XL - 0.5) : WALL_X - 0.5, underFlyover(wz(sg.base)) ? -60 : 2.3, wz(sg.base)); d.scale.set(1, 1, 1); d.rotation.set(0.28 * sg.side, 0, 0); d.updateMatrix(); k.awnMesh.setMatrixAt(i, d.matrix);
   });
   k.awnMesh.instanceMatrix.needsUpdate = true;
   for (const { mesh, list } of k.signMeshes) {
-    list.forEach((sg, i) => { d.position.set(sg.side < 0 ? -(WALL_XL - 0.1) : WALL_X - 0.1, 2.85, wz(sg.base)); d.scale.set(1, 1, 1); d.rotation.set(0, sg.side < 0 ? Math.PI / 2 : -Math.PI / 2, 0); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); });
+    list.forEach((sg, i) => { d.position.set(sg.side < 0 ? -(WALL_XL - 0.1) : WALL_X - 0.1, underFlyover(wz(sg.base)) ? -60 : 2.85, wz(sg.base)); d.scale.set(1, 1, 1); d.rotation.set(0, sg.side < 0 ? Math.PI / 2 : -Math.PI / 2, 0); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); });
     mesh.instanceMatrix.needsUpdate = true;
   }
 }
