@@ -149,6 +149,10 @@ const CATALOG = {
     'characters/passengers/female.glb',
   ],
 
+  wheelbarrow: [
+    'vehicles/special/wheelbarrow-lite.glb',
+  ],
+
   hausaMan: [
     'characters/pedestrians/Man in Long Sleeves.glb',
   ],
@@ -306,6 +310,7 @@ const TARGET_HEIGHT = {
   roadlight: 4.2,
 
   cone: 0.75,
+  wheelbarrow: 1.0,
   dirtmound: 1.1,
   bench: 0.72,
   busStop: 3.0,

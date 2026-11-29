@@ -46,29 +46,24 @@ function build(renderer) {
     const near = i % 3 === 1;
     stalls.push({ x: SIDE_X + (near ? -0.5 : 0.5) + ((i * 37) % 10) / 20, y: 0.1, z: z + ((i * 53) % 7) / 3, s: 0.92 + ((i * 17) % 5) / 25, ry: (i * 1.3) % 6 });
   });
-  const colors = stalls.map((_, i) => CANOPY[i % CANOPY.length]);
-  const pole = (x, z) => ({ x, y: 0.1 + 1.0, z });
-
-  instanced(inner, new THREE.CylinderGeometry(0.035, 0.035, 2.0, 6), mat(0x3a3a3c, 0.6), stalls.map((p) => pole(p.x, p.z)));
-  const canopy = instanced(inner, new THREE.ConeGeometry(1.15, 0.5, 10), mat(0xffffff, 0.85),
-    stalls.map((p) => ({ x: p.x, y: 2.15, z: p.z, s: p.s })), colors);
-  canopy.castShadow = false;
-  instanced(inner, new THREE.BoxGeometry(1.1, 0.07, 0.55), mat(0x8a5a33, 0.9),
-    stalls.map((p) => ({ x: p.x, y: 0.82, z: p.z + 0.1 })));
-  instanced(inner, new THREE.BoxGeometry(1.0, 0.7, 0.45), mat(0xb8afa0, 0.95),
-    stalls.map((p) => ({ x: p.x, y: 0.45, z: p.z + 0.1 })));
-  // flask / kettle and stacked goods on the table
-  instanced(inner, new THREE.CylinderGeometry(0.14, 0.17, 0.34, 8), mat(0xcfd3d6, 0.5),
-    stalls.map((p) => ({ x: p.x - 0.25, y: 1.02, z: p.z + 0.1 })));
-  instanced(inner, new THREE.BoxGeometry(0.34, 0.2, 0.3), mat(0x2f7fd0, 0.7),
-    stalls.map((p) => ({ x: p.x + 0.25, y: 0.96, z: p.z + 0.1 })));
-  // plastic stool: flat seat on four thin legs (a solid red cylinder reads as a pot)
-  const stoolX = (p) => p.x - 0.95 - (p.s - 0.9);
-  instanced(inner, new THREE.BoxGeometry(0.4, 0.05, 0.4), mat(0xd8382c, 0.7),
-    stalls.map((p) => ({ x: stoolX(p), y: 0.46, z: p.z + 0.6 })));
-  const legs = [];
-  for (const p of stalls) for (const dx of [-0.15, 0.15]) for (const dz of [-0.15, 0.15]) legs.push({ x: stoolX(p) + dx, y: 0.22, z: p.z + 0.6 + dz });
-  instanced(inner, new THREE.BoxGeometry(0.045, 0.44, 0.045), mat(0xb02a20, 0.7), legs);
+  // Your own wheelbarrow GLB (vehicles/special/wheelbarrow-lite.glb, decimated from wheelbarrow.glb) is the vendor's cart.
+  // No hand-built stall geometry: the carts appear as soon as the model has loaded.
+  const place = () => {
+    const inst = renderer.models?.getInstance?.('wheelbarrow');
+    if (!inst) return false;
+    inst.updateMatrixWorld(true);
+    let mesh = null;
+    inst.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+    if (!mesh) return false;
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    material.userData = material.userData || {};
+    material.userData.kanoNoShift = true;
+    material.transparent = false; material.alphaTest = 0; material.depthWrite = true;
+    instanced(inner, geometry, material, stalls.map((p) => ({ x: p.x, y: 0, z: p.z, s: p.s, ry: Math.PI / 2 + (p.ry % 0.6) })));
+    return true;
+  };
+  if (!place()) renderer.models?.load?.('wheelbarrow').then(() => { if (!inner.children.length) place(); }).catch(() => {});
 
   renderer.world.add(root);
   return { root, inner };
