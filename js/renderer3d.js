@@ -4550,7 +4550,7 @@ export class Renderer3D {
     const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.34), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide, fog: false })); bar.position.set(0, 0.07, 0.008);
     const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide, fog: false })); dot.position.set(0, -0.17, 0.008);
     const sign = new THREE.Group(); sign.add(outer, mid, bar, dot);
-    sign.position.set(sx, 2.9, sz); sign.scale.setScalar(2.3);
+    sign.position.set(sx, 2.2, sz); sign.scale.setScalar(1.2);
     group.add(sign);
     // Your own cone GLB (construction-cone.glb); the box-built cone only stands in until it has loaded.
     const coneMat = this.material(0xf36a14), bandMat = this.material(0xf4f1e8);
@@ -4825,7 +4825,7 @@ export class Renderer3D {
           sign.material.userData.kanoNoShift = true;
 
           // Compact kerb-side sign on a short post, plus a painted bay on the tarmac (like a real stop).
-          sign.scale.setScalar(zone.hub ? 0.8 : 1.4);
+          sign.scale.setScalar(zone.hub ? 0.6 : 0.8);
           sign.position.set(-1.5 * stopSide, 3.0, 0.15);
           actor.add(sign);
           try {

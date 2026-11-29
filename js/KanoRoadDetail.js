@@ -117,7 +117,7 @@ function build(renderer) {
     if (nearShopGap(base)) continue;
     signs.push({ base, kind: (i + 3) % SHOPS.length, side: -1 });
   }
-  const signGeo = new THREE.PlaneGeometry(4.6, 1.15);
+  const signGeo = new THREE.PlaneGeometry(2.7, 0.62); // was 4.6 x 1.15: shop signs read as huge billboards
   const awnGeo = new THREE.BoxGeometry(1.0, 0.1, 4.8);
   const awnMat = lam({ color: 0xffffff });
   const awnMesh = new THREE.InstancedMesh(awnGeo, awnMat, signs.length);

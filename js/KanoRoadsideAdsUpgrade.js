@@ -80,6 +80,8 @@ function buildBoard(skin, side) {
   root.add(face);
   root.position.x = side * 11.5;
   root.rotation.y = side * -0.35; // angled toward the driver
+  root.scale.setScalar(0.55); // was full size (6.4 x 3.4 m): the road read as a wall of billboards
+  root.position.x = side * 10.5;
   return root;
 }
 
