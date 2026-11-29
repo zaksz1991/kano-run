@@ -4552,14 +4552,34 @@ export class Renderer3D {
     const sign = new THREE.Group(); sign.add(outer, mid, bar, dot);
     sign.position.set(sx, 2.9, sz); sign.scale.setScalar(2.3);
     group.add(sign);
+    // Your own cone GLB (construction-cone.glb); the box-built cone only stands in until it has loaded.
     const coneMat = this.material(0xf36a14), bandMat = this.material(0xf4f1e8);
+    const slots = [];
     for (let c = 0; c < 5; c += 1) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.7, 8), coneMat);
-      const cz = radius * (1.6 + c * 1.35);
-      cone.position.set(radius * (1.15 - c * 0.2), 0.35, cz);
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.12, 8), bandMat);
-      band.position.set(cone.position.x, 0.42, cz);
-      group.add(cone, band);
+      const holder = new THREE.Group();
+      holder.position.set(radius * (1.15 - c * 0.2), 0, radius * (1.6 + c * 1.35));
+      group.add(holder);
+      slots.push(holder);
+    }
+    const fillCones = () => {
+      for (const holder of slots) {
+        const real = this.models?.getInstance?.('cone');
+        if (!real) return false;
+        for (const child of [...holder.children]) holder.remove(child);
+        holder.userData.kanoRealModel = true;
+        holder.add(real);
+      }
+      return true;
+    };
+    if (!fillCones()) {
+      for (const holder of slots) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.7, 8), coneMat);
+        cone.position.y = 0.35;
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.12, 8), bandMat);
+        band.position.y = 0.42;
+        holder.add(cone, band);
+      }
+      this.models?.load?.('cone').then(() => { if (!slots[0].userData.kanoRealModel) fillCones(); }).catch(() => {});
     }
     return group;
   }
@@ -4599,12 +4619,32 @@ export class Renderer3D {
   addKekeQueue(actor, side, count = 3) {
     const queue = new THREE.Group();
     queue.name = 'KANO_KEKE_QUEUE';
+    // Your own keke and shelter GLBs; the old box-built shapes only stand in until the models finish loading.
+    const fill = (holder, key, place, fallback) => {
+      const put = () => {
+        const real = this.models?.getInstance?.(key);
+        if (!real) return false;
+        holder.userData.kanoRealModel = true;
+        for (const child of [...holder.children]) holder.remove(child);
+        place(real);
+        holder.add(real);
+        return true;
+      };
+      if (put()) return;
+      if (fallback) holder.add(fallback());
+      this.models?.load?.(key).then(() => { if (!holder.userData.kanoRealModel) put(); }).catch(() => {});
+    };
     for (let i = 0; i < count; i += 1) {
-      const k = this.makeParkedKeke();
-      k.position.set(side * -0.4, 0, -3.8 - i * 3.0);
-      k.rotation.y = 0.0;
-      queue.add(k);
+      const slot = new THREE.Group();
+      slot.position.set(side * -0.4, 0, -3.8 - i * 3.0);
+      fill(slot, 'keke', (m) => { m.rotation.y = 0; }, () => this.makeParkedKeke());
+      queue.add(slot);
     }
+    const shelter = new THREE.Group();
+    shelter.name = 'KANO_KEKE_STOP_SHELTER';
+    shelter.position.set(side * 1.5, 0, -14.5);
+    fill(shelter, 'busStop', (m) => { m.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; m.scale.multiplyScalar(0.85); }, null);
+    queue.add(shelter);
     actor.add(queue);
   }
 

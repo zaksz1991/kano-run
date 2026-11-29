@@ -237,7 +237,9 @@ const CATALOG = {
     'world/props/Bench.glb',
   ],
 
-  busStop: [],
+  busStop: [
+    'vehicles/special/keke_station.glb', // your own shelter model (was unused)
+  ],
 
   trafficLight: [
     'world/props/Traffic-Light.glb',
