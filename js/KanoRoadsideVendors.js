@@ -50,7 +50,8 @@ function build(renderer) {
   // No hand-built stall geometry: stalls appear as each model loads.
   const KEYS = ['marketStallVeg', 'marketStallMeat1', 'marketStallFish', 'marketStallPots', 'marketStallMeat2'];
   KEYS.forEach((key, kind) => {
-    const mine = stalls.filter((_, i) => i % KEYS.length === kind);
+    const thin = renderer.mobile ? 2 : 1; // half as many stalls on phones
+    const mine = stalls.filter((_, i) => i % KEYS.length === kind).filter((_, i) => i % thin === 0);
     const place = () => {
       const inst = renderer.models?.getInstance?.(key);
       if (!inst) return false;

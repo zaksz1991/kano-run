@@ -51,7 +51,8 @@ function update(renderer, state, dt) {
     : state?.reverse ? -Math.abs(Number(state?.speed) || 0) : Math.abs(Number(state?.speed) || 0);
   const scroll = signed * Math.max(0, Math.min(0.05, dt)) * 0.28;
   k.inner.position.z = (((k.inner.position.z + scroll) % PERIOD) + PERIOD) % PERIOD;
-  k.root.visible = renderer.lifeScene === 'road';
+  // 160k+ triangles on screen is already the limit for a Mali-G52, so landmarks are desktop-only.
+  k.root.visible = renderer.lifeScene === 'road' && !renderer.mobile;
 }
 
 if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.prototype.__kanoLandmarks) {
