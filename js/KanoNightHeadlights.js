@@ -54,7 +54,7 @@ function build(renderer) {
   });
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 24), mat);
   pool.rotation.x = -Math.PI / 2;
-  pool.position.set(0, 0.06, -12.4);
+  pool.position.set(0, 0.1, -12.4);
   pool.renderOrder = -5;
   pool.frustumCulled = false;
   group.add(pool);
@@ -84,7 +84,14 @@ if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.protot
         // The keke group can be rebuilt after the lights were attached; follow the live one.
         // Lights live on the scene (adding children to the keke group alters how the keke renders) and follow it.
         if (this.scene && k.group.parent !== this.scene) this.scene.add(k.group);
-        if (this.player) { k.group.position.copy(this.player.position); k.group.quaternion.copy(this.player.quaternion); }
+        if (this.player) {
+          // Follow the keke's position and heading only. Copying its full rotation made the beam pitch with the keke
+          // on throttle, sinking the far end of the flat light pool under the road (the headlight "vanished" when moving).
+          k.group.position.copy(this.player.position);
+          k.group.position.y = 0;
+          const e = this.player.rotation;
+          k.group.rotation.set(0, e.y, 0);
+        }
         const strength = this.lifeScene === 'road' ? nightStrength(state) : 0;
         k.group.visible = strength > 0.01;
         k.mat.opacity = 0.95 * strength;
