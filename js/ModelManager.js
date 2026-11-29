@@ -145,6 +145,7 @@ const CATALOG = {
 
   // Kano variants of the street people: a hijab woman (her own model) and a man in Hausa kaftan and cap.
   hijabWomanA: [
+    'characters/pedestrians/muslim-girl-lite.glb',
     'characters/passengers/female.glb',
   ],
 
@@ -1586,7 +1587,7 @@ export class ModelManager {
             wrapper.userData.seatedDriverAttached = true;
           }
 
-          if (key === 'hijabWomanA') {
+          if (key === 'hijabWomanA' && !/muslim|hijab/i.test(relativePath)) {
             try { addHijab(wrapper); } catch (error) { console.warn('[Kano Life] Hijab not attached:', error); }
           }
 
