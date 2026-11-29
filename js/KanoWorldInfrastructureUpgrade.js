@@ -150,6 +150,18 @@ function buildFuelStation(renderer, actor, zone) {
   station.userData.kanoFuelStationGeometry = true;
   actor.add(station);
 
+  const placeModel = () => {
+    const inst = renderer.models?.getInstance?.('fuelStation');
+    if (!inst) return false;
+    // Your Shell forecourt model, taller canopy so a keke fits under it comfortably.
+    inst.scale.y *= 1.7;
+    inst.position.set(sideSign * 5.0, 0, -0.05);
+    inst.name = 'KANO_SHELL_FORECOURT_MODEL';
+    station.add(inst);
+    actor.userData.kanoFuelStationDesign = 'shell-forecourt-glb';
+    return true;
+  };
+  const buildProcedural = () => {
   const at = (x, y, z) => [sideSign * x, y, z];
 
   // Concrete forecourt, raised edge and paint marks.
@@ -196,10 +208,18 @@ function buildFuelStation(renderer, actor, zone) {
   const priceTexture = cachedSignTexture('arewa-fuel-price-v1', 'FUEL', 'PMS  •  DIESEL');
   addSignFace(station, priceTexture, 1.28, 0.72, at(6.2, 1.85, -2.725));
 
+  };
+  if (!placeModel()) {
+    const loading = renderer.models?.load?.('fuelStation');
+    if (loading && typeof loading.then === 'function') {
+      loading.then((ok) => { if (!(ok && placeModel())) buildProcedural(); }).catch(() => buildProcedural());
+    } else buildProcedural();
+  }
+
   actor.userData.kanoFuelStationParts = {
     canopy: true,
     dispenserCount: 2,
-    sign: 'AREWA FUEL',
+    sign: 'SHELL',
     coordinates: 'zone-relative roadside forecourt, not attached to player',
   };
   DESK_REPORT.createdFuelStations += 1;

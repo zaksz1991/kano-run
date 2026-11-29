@@ -15,6 +15,13 @@ import { polishCharacter, wantsSkinCorrection } from './KanoCharacterPolish.js';
 // MODEL CATALOG
 // ============================================================
 
+// Models authored lengthwise along X (not Z) need a quarter turn so their front points down the road.
+const MODEL_YAW_FIX = {
+  'vehicles/special/truck-bedford.glb': -Math.PI / 2,
+  'vehicles/special/city-bus-nagoya.glb': Math.PI / 2,
+  'vehicles/special/truck-box.glb': Math.PI,
+};
+
 const CATALOG = {
   keke: [
     'vehicles/keke/keke-3.glb',
@@ -49,6 +56,9 @@ const CATALOG = {
   ],
 
   truck: [
+    'vehicles/special/truck-bedford.glb',
+    'vehicles/special/truck-box.glb',
+    'vehicles/special/truck-psx.glb',
     'vehicles/special/lorry.glb',
     'vehicles/cars/quaternius_cc0-truck-1449.glb',
     'vehicles/cars/peterbilt_352.glb',
@@ -61,6 +71,7 @@ const CATALOG = {
   // file is an auto-rickshaw; the only truck is a food truck). Empty on purpose:
   // buses use the built-in shape until a proper .glb is added here.
   bus: [
+    'vehicles/special/city-bus-nagoya.glb',
     'vehicles/special/city_bus.glb',
     'vehicles/special/delivery_bus.glb',
   ],
@@ -153,6 +164,12 @@ const CATALOG = {
   marketStallPots: ['world/market/market-stall-pots.glb'],
   marketStallMeat1: ['world/market/market-stall-meat1.glb'],
   marketStallMeat2: ['world/market/market-stall-meat2.glb'],
+
+  fuelStation: ['world/props/fuel-station-shell.glb'],
+
+  mosque: ['world/landmarks/mosque.glb'],
+  shoppingMall: ['world/landmarks/shopping-mall.glb'],
+  shopfrontKirana: ['world/landmarks/shopfront-kirana.glb'],
 
   wheelbarrow: [
     'vehicles/special/wheelbarrow-lite.glb',
@@ -279,7 +296,7 @@ MAX_TRIANGLES_BY_KEY.truck = 14000; // the lorry model is about 13.3k triangles 
 
 const STATIC_MERGE_KEYS = new Set([
   'keke', 'car', 'taxi', 'suv', 'truck', 'bus', 'motorcycle', 'police', 'karota', 'ambulance',
-  'building', 'industrialBuilding', 'roadlight', 'trafficLight', 'stopSign', 'cone', 'flyover',
+  'building', 'industrialBuilding', 'mosque', 'shoppingMall', 'shopfrontKirana', 'fuelStation', 'roadlight', 'trafficLight', 'stopSign', 'cone', 'flyover',
 ]);
 
 const TARGET_HEIGHT = {
@@ -316,6 +333,10 @@ const TARGET_HEIGHT = {
 
   cone: 0.75,
   wheelbarrow: 1.0,
+  mosque: 24,
+  shoppingMall: 9,
+  shopfrontKirana: 5.5,
+  fuelStation: 2.1,
   marketStallVeg: 2.2,
   marketStallFish: 2.2,
   marketStallPots: 2.2,
@@ -1572,7 +1593,7 @@ export class ModelManager {
 
           // Preserve the orientation correction for vehicle GLBs.
           if (!UPRIGHT_KEYS.has(key)) {
-            source.rotation.y = Math.PI;
+            source.rotation.y = Math.PI + (MODEL_YAW_FIX[relativePath] || 0);
           }
 
           wrapper.userData.modelPath = relativePath;

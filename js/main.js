@@ -29,6 +29,7 @@ import './KanoYellowKeke.js';
 import './KanoElectricMenu.js';
 import './KanoHarmattanHaze.js';
 import './KanoRoadsideVendors.js';
+import './KanoLandmarks.js';
 import './KanoLeftFrontage.js';
 import './KanoRightFrontage.js';
 import './KanoCentreLine.js';

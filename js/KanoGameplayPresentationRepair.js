@@ -71,7 +71,7 @@ const EXISTING_GLB_POOL_LIMITS = {
   car: { mobile: 2, desktop: 3 },
   taxi: { mobile: 2, desktop: 3 },
   suv: { mobile: 2, desktop: 3 },
-  truck: { mobile: 1, desktop: 2 },
+  truck: { mobile: 2, desktop: 3 },
   bus: { mobile: 1, desktop: 2 },
   motorcycle: { mobile: 3, desktop: 4 },
   // Existing pedestrian/passenger models.
