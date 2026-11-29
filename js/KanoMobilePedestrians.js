@@ -11,6 +11,21 @@ const HEIGHT = 1.72;
 const baked = new Map();
 const requested = new Set();
 const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+// Walking legs and swinging arms for the baked (single-mesh) people: a vertex shader swings the lower body about the hip.
+// The swing value is set per person just before it is drawn (shared material, one draw call per walker).
+const gaitUniform = { value: 0 };
+material.onBeforeCompile = (shader) => {
+  shader.uniforms.uKWalk = gaitUniform;
+  shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    float kSide = position.x >= 0.0 ? 1.0 : -1.0;
+    float kLeg = clamp((0.90 - position.y) / 0.90, 0.0, 1.0);
+    transformed.z += kSide * uKWalk * kLeg * 0.40;
+    transformed.y += max(0.0, -kSide * uKWalk) * kLeg * kLeg * 0.07;
+    float kArm = step(0.95, position.y) * step(position.y, 1.55) * step(0.20, abs(position.x));
+    transformed.z -= kSide * uKWalk * kArm * 0.16;`);
+  shader.vertexShader = 'uniform float uKWalk;\n' + shader.vertexShader;
+};
+material.customProgramCacheKey = () => 'kano-baked-gait';
 
 function imageData(map) {
   try {
@@ -96,12 +111,17 @@ export function bakedPerson(renderer, keys, index, height) {
   const ready = (keys && keys.length ? keys : KEYS).filter((k) => baked.has(k));
   const pool = ready.length ? ready : [...baked.keys()];
   if (!pool.length) return null;
-  const g = baked.get(pool[index % pool.length]);
+  const key = pool[index % pool.length];
+  const g = baked.get(key);
   const mesh = new THREE.Mesh(g, material);
   mesh.name = 'kano_real_person_baked';
+  mesh.userData.kanoGait = 0;
+  mesh.onBeforeRender = () => { gaitUniform.value = mesh.userData.kanoGait || 0; material.uniformsNeedUpdate = true; };
   mesh.scale.setScalar(height / HEIGHT);
   const holder = new THREE.Group();
   holder.name = 'kano_real_person';
+  // These two GLBs face -z; the rest face +z. The street-life walker uses this to turn people the way they walk.
+  holder.userData.kanoFrontSign = (key === 'pedestrian' || key === 'security') ? -1 : 1;
   holder.add(mesh);
   return holder;
 }

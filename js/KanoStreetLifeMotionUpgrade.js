@@ -380,7 +380,13 @@ function animateStreetLife(renderer, dt) {
     actor.position.x = actor.userData.kanoStreetWalkBaseX + Math.sin(time * 0.46 + pedestrian.phase) * 0.22;
     actor.position.z += pedestrian.walkDirection * pedestrian.walkSpeed * dt;
     actor.position.y = actor.userData.kanoStreetWalkBaseY + Math.abs(Math.sin(phase * 2)) * 0.025;
-    actor.rotation.y += (Math.sin(time * 0.38 + pedestrian.phase) * 0.035 - (actor.rotation.y || 0)) * Math.min(1, dt * 0.8);
+    // Face the way he is walking (the GLB front is +z), and step the legs by distance covered so the feet never skate.
+    const frontSign = actor.children[0]?.userData?.kanoFrontSign || 1;
+    const faceYaw = (pedestrian.walkDirection * frontSign < 0 ? Math.PI : 0) + Math.sin(time * 0.38 + pedestrian.phase) * 0.035;
+    actor.rotation.y += Math.atan2(Math.sin(faceYaw - (actor.rotation.y || 0)), Math.cos(faceYaw - (actor.rotation.y || 0))) * Math.min(1, dt * 3);
+    actor.userData.kanoStrideRad = (actor.userData.kanoStrideRad || pedestrian.phase) + Math.abs(pedestrian.walkSpeed * pedestrian.walkDirection) * dt * 4.5;
+    const bakedBody = actor.userData.kanoRealPerson ? actor.children[0]?.children?.[0] : null;
+    if (bakedBody?.userData && 'kanoGait' in bakedBody.userData) bakedBody.userData.kanoGait = Math.abs(pedestrian.walkSpeed) > 0.02 ? Math.sin(actor.userData.kanoStrideRad) : 0;
     for (const arm of parts.arms) {
       arm.pivot.rotation.z = arm.restZ + Math.sin(phase + (arm.side > 0 ? Math.PI : 0)) * 0.19;
       arm.pivot.rotation.x = Math.cos(phase) * 0.035;
