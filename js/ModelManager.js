@@ -66,8 +66,8 @@ const CATALOG = {
   ],
 
   motorcycle: [
+    'vehicles/special/motorcycle-sport.glb',
     'vehicles/special/scooter.glb',
-    'vehicles/cars/ktm-rc8.glb',
     // okada.glb and motorcycle.glb are pedal bicycles, so they are never used as a motorbike.
   ],
 
