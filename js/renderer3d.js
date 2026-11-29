@@ -4912,7 +4912,9 @@ export class Renderer3D {
       const markerX =
         zone.type === 'pothole'
           ? (zone.lane - 1) * 3
-          : Number(zone.side) < 0 ? -4.3 : 3.7; // left stops sit on the median kerb, right stops on the driver's kerb
+          : zone.type === 'fuel'
+            ? (Number(zone.side) < 0 ? -5.5 : 4.55) // the forecourt and canopy are wide: keep them off the carriageway
+            : Number(zone.side) < 0 ? -4.3 : 3.7; // left stops sit on the median kerb, right stops on the driver's kerb
 
       // Zone depth remains controlled by game.js.
       // In reverse gear, zone.depth must increase in game.js as

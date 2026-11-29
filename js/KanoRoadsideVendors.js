@@ -82,7 +82,9 @@ function update(renderer, state, dt) {
     : state?.reverse ? -Math.abs(Number(state?.speed) || 0) : Math.abs(Number(state?.speed) || 0);
   const scroll = signed * Math.max(0, Math.min(0.05, dt)) * 0.28;
   k.inner.position.z = (((k.inner.position.z + scroll) % PERIOD) + PERIOD) % PERIOD;
-  k.root.visible = renderer.lifeScene === 'road' && !renderer.mobileLite;
+  // The pavement stalls stand where the service road beside a flyover runs: hide them while a flyover is in range.
+  const nearFlyover = (renderer.flyovers || []).some((f) => f?.position && Math.abs(f.position.z) < 200);
+  k.root.visible = renderer.lifeScene === 'road' && !renderer.mobileLite && !nearFlyover;
 }
 
 if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.prototype.__kanoVendors) {

@@ -550,7 +550,7 @@ function applyDriveSurfaceBeforeRender(renderer, scene, camera) {
   if (renderer.player.position.x > 3.1) renderer.player.position.x = 3.1;
   else if (renderer.player.position.x < -3.1) renderer.player.position.x = -3.1;
   if (sideBlend > 0.001) {
-    const shift = 5 * (renderer.__kanoSideDir || -1) * sideBlend;
+    const shift = ((renderer.__kanoSideDir || -1) < 0 ? 5 : 3.6) * (renderer.__kanoSideDir || -1) * sideBlend;
     renderer.player.position.x += shift;
     camera.position.x += shift;
   }
