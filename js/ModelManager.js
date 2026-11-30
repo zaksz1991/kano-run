@@ -57,6 +57,7 @@ const CATALOG = {
 
   truck: [
     'vehicles/special/truck-bedford.glb',
+    'vehicles/special/truck-fuel-tanker.glb',
     'vehicles/special/truck-box.glb',
     'vehicles/special/truck-psx.glb',
     'vehicles/special/lorry.glb',
@@ -167,7 +168,7 @@ const CATALOG = {
 
   fuelStation: ['world/props/fuel-station-shell.glb'],
 
-  mosque: ['world/landmarks/mosque.glb'],
+  mosque: ['world/landmarks/mosque-stylized.glb'],
   shoppingMall: ['world/landmarks/shopping-mall.glb'],
   shopfrontKirana: ['world/landmarks/shopfront-kirana.glb'],
 

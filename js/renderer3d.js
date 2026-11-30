@@ -2196,11 +2196,11 @@ export class Renderer3D {
 
     // Swap generated sphere trees for the project's own Tree.glb once it loads.
     import('./createGLTFLoader.js').then(({ createGLTFLoader }) => {
-      createGLTFLoader().load('/assets/models/world/props/Tree.glb', (gltf) => {
+      createGLTFLoader().load('/assets/models/world/props/trees-natural.glb', (gltf) => {
         const root = gltf.scene;
         root.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(root);
-        const fit = 4.6 / Math.max(0.01, box.max.y - box.min.y);
+        const fit = 6.2 / Math.max(0.01, box.max.y - box.min.y);
         const parts = [];
         root.traverse((child) => {
           if (!child.isMesh) return;
@@ -2209,7 +2209,9 @@ export class Renderer3D {
           geometry.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
           geometry.scale(fit, fit, fit);
           const material = Array.isArray(child.material) ? child.material[0] : child.material;
-          parts.push(makeInstances('Kano GLB neem tree', geometry, material, treeCount));
+          const part = makeInstances('Kano GLB neem tree', geometry, material, treeCount);
+          if (this.mobile) part.count = Math.min(treeCount, 2);
+          parts.push(part);
         });
         if (!parts.length) return;
         this.kanoRoadsideMeshes.glbTrees = parts;

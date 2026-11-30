@@ -431,14 +431,20 @@ export class Game {
     } else {
       // Potholes were ~24% of everything spawned, so the road felt like an
       // obstacle course. They are now ~8%; the "BAD ROAD" event still adds more.
+      // Fuel stops were 22% of every spawn, so three stations passed within 100 m. They now follow the tank:
+      // rare with a full tank, common when it is low.
+      const fuelNow = Number(this.s.fuel);
+      const fuelCut = !Number.isFinite(fuelNow) || fuelNow < 35 ? 0.94 : fuelNow < 60 ? 0.82 : 0.78;
       type =
         roll < 0.42
           ? 'pickup'
           : roll < 0.76
             ? 'drop'
-            : roll < 0.98
+            : roll < fuelCut
               ? 'fuel'
-              : 'pothole';
+              : roll < 0.98
+                ? 'pickup'
+                : 'pothole';
     }
 
     if (
