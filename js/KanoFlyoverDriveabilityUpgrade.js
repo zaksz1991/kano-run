@@ -669,6 +669,37 @@ function updateFork(renderer, state) {
     renderer.__kanoClearedSet?.forEach((c) => { if (!c.parent) renderer.__kanoClearedSet.delete(c); else c.visible = false; });
   } catch { /* cosmetic */ }
   const abs = Math.abs(rz);
+  // The road beside the flyover is a real road: whatever stands in its corridor (frontage buildings, poles, kiosks) is hidden while
+  // the keke is on it, and shown again afterwards. Without this the keke drove inside a building wall and could not use the side road.
+  try {
+    const hidden = renderer.__kanoSideHidden || (renderer.__kanoSideHidden = new Set());
+    const dir = (renderer.__kanoSideDir || -1) < 0 ? -1 : 1;
+    const active = (renderer.__kanoSideBlend || 0) > 0.05 && abs < GLB_HALF + 20;
+    if (!active) {
+      if (hidden.size) { hidden.forEach((o) => { o.visible = true; }); hidden.clear(); }
+    } else {
+      const nowMs = performance.now();
+      if (nowMs - (renderer.__kanoSideScan || 0) > 350) {
+        renderer.__kanoSideScan = nowMs;
+        const pz = renderer.player.position.z;
+        const lo = dir < 0 ? -11.8 : 5.0;
+        const hi = dir < 0 ? -5.0 : 11.8;
+        const box = renderer.__kanoSideBox || (renderer.__kanoSideBox = new THREE.Box3());
+        renderer.world?.traverse((o) => {
+          if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || (!o.visible && !hidden.has(o))) return;
+          box.setFromObject(o);
+          if (box.isEmpty() || box.max.z < pz - 26 || box.min.z > pz + 16) return;
+          if (box.max.x < lo || box.min.x > hi) return;
+          const w = box.max.x - box.min.x;
+          if (box.max.y < 0.7 || w > 24 || box.max.z - box.min.z > 40) return; // ground, paint and long road strips stay
+          let p = o;
+          while (p) { if (/FLYOVER|ROAD|SERVICE|APPROACH|SKY|TERRAIN|GROUND|KERB|MEDIAN|BARRIER|ROUNDABOUT/i.test(String(p.name || ''))) return; p = p.parent; }
+          hidden.add(o);
+        });
+      }
+      hidden.forEach((o) => { if (!o.parent) hidden.delete(o); else o.visible = false; });
+    }
+  } catch { /* cosmetic */ }
   if (abs < GLB_HALF) {
     // One road only: once you are on the flyover you stay on it in every lane (no switching to the road below).
     const sideNow = (renderer.__kanoSideBlend || 0) > 0.5;

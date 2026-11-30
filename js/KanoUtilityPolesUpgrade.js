@@ -23,14 +23,16 @@ function put(group, geo, m, pos, rot = [0, 0, 0]) {
   return mesh;
 }
 
-export function buildPoleSpan(side) {
+export function buildPoleSpan(side, glbPole = false) {
   const g = new THREE.Group();
   g.name = 'KANO_UTILITY_POLE_SPAN';
-  put(g, new THREE.CylinderGeometry(0.11, 0.16, 8.4, 7), wood, [0, 4.2, 0]);
-  put(g, new THREE.BoxGeometry(3.0, 0.14, 0.14), wood, [0, 7.9, 0]);
-  put(g, new THREE.BoxGeometry(1.8, 0.1, 0.1), wood, [0, 7.2, 0]);
+  if (!glbPole) {
+    put(g, new THREE.CylinderGeometry(0.11, 0.16, 8.4, 7), wood, [0, 4.2, 0]);
+    put(g, new THREE.BoxGeometry(3.0, 0.14, 0.14), wood, [0, 7.9, 0]);
+    put(g, new THREE.BoxGeometry(1.8, 0.1, 0.1), wood, [0, 7.2, 0]);
+  }
   const xs = [-1.3, 0, 1.3];
-  for (const x of xs) put(g, new THREE.CylinderGeometry(0.05, 0.07, 0.22, 5), insul, [x, 8.06, 0]);
+  if (!glbPole) for (const x of xs) put(g, new THREE.CylinderGeometry(0.05, 0.07, 0.22, 5), insul, [x, 8.06, 0]);
   // three sagging wires to the next pole (SPACING units further down the road, -z)
   const segments = 6;
   const sag = 0.7;
@@ -69,6 +71,24 @@ function update(system, dt, snap) {
     renderer.world.add(st.group);
     states.set(system, st);
   }
+  if (!st.glbRequested && renderer.models?.load) {
+    // The project's own electric pole replaces the generated wooden pole once it is loaded; the wires stay generated.
+    st.glbRequested = true;
+    renderer.models.load('electricPole').then(() => {
+      if (st.disposed) return;
+      for (const span of st.spans) {
+        const inst = renderer.models.getInstance('electricPole');
+        if (!inst) return;
+        const fresh = buildPoleSpan(1, true);
+        fresh.position.copy(span.position);
+        fresh.add(inst);
+        st.group.remove(span);
+        st.group.add(fresh);
+        span.traverse((n) => { n.geometry?.dispose?.(); });
+        st.spans[st.spans.indexOf(span)] = fresh;
+      }
+    }).catch(() => {});
+  }
   const road = !renderer.lifeScene || renderer.lifeScene === 'road';
   st.group.visible = road && !(window.kanoFrameGovernorLevel >= 1);
   if (!road) return;
@@ -97,7 +117,7 @@ if (KanoSceneUpgrade?.prototype && !KanoSceneUpgrade.prototype[PATCH_TAG]) {
   if (typeof originalDispose === 'function') {
     KanoSceneUpgrade.prototype.dispose = function disposeUtilityPoles(...args) {
       const st = states.get(this);
-      if (st) { st.group.parent?.remove(st.group); states.delete(this); }
+      if (st) { st.disposed = true; st.group.parent?.remove(st.group); states.delete(this); }
       return originalDispose.apply(this, args);
     };
   }

@@ -266,7 +266,7 @@ function addCheckpointPassengerCrowd(renderer, zone, actor) {
 // models stream in (or if none load). Once the pedestrian / passenger GLBs the
 // project ships are cached, each street person is swapped for one of them.
 // ---------------------------------------------------------------------------
-const PEOPLE_MODEL_KEYS = ['passengerMan', 'pedestrianWoman', 'pedestrian', 'passengerWoman'];
+const PEOPLE_MODEL_KEYS = ['passengerMan', 'pedestrianWoman', 'pedestrian', 'passengerWoman', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC'];
 const REAL_PEOPLE_BUDGET = { mobile: 10, desktop: 12 }; // phones use cheap baked copies of the same GLB people
 const CROWD_REAL_BUDGET = { mobile: 3, desktop: 5 };
 

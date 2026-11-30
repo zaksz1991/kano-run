@@ -148,7 +148,7 @@ function buildState(system) {
     group.add(dog.root);
     state.dogs.push({ ...dog, side, phase: rand(0, 6), vz: rand(0.6, 1.6) * (Math.random() < 0.5 ? 1 : -1) });
   }
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < (mobile ? 2 : 4); i += 1) {
     const officer = createOfficer();
     mergeActor(officer.root); mergeActor(officer.body);
     const side = sideOf(i);

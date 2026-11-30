@@ -30,6 +30,8 @@ import './KanoElectricMenu.js';
 import './KanoHarmattanHaze.js';
 import './KanoRoadsideVendors.js';
 import './KanoLandmarks.js';
+import './KanoLivestock.js';
+import './KanoStartPages.js';
 import './KanoLeftFrontage.js';
 import './KanoRightFrontage.js';
 import './KanoCentreLine.js';
@@ -776,6 +778,8 @@ async function start3D() {
         'pedestrian',
         'pedestrianWoman',
         'hijabWomanA',
+        'hijabWomanB',
+        'hijabWomanC',
         'hausaMan',
         'building',
         'industrialBuilding',
@@ -857,6 +861,8 @@ async function start3D() {
         'pedestrian',
         'pedestrianWoman',
         'hijabWomanA',
+        'hijabWomanB',
+        'hijabWomanC',
         'hausaMan',
         'cone',
         'dirtmound',

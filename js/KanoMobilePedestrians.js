@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 
-const KEYS = ['pedestrian', 'pedestrianWoman', 'passengerMan', 'passengerWoman', 'passenger', 'security'];
+const KEYS = ['pedestrian', 'pedestrianWoman', 'passengerMan', 'passengerWoman', 'passenger', 'security', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC'];
 const HEIGHT = 1.72;
 const baked = new Map();
 const requested = new Set();
@@ -37,6 +37,20 @@ function imageData(map) {
     ctx.drawImage(img, 0, 0, s, s);
     return { d: ctx.getImageData(0, 0, s, s).data, s, flip: map.flipY };
   } catch (_) { return null; }
+}
+
+// A texture that could not be sampled leaves a person plain white. Repaint any mostly-white body with warm Kano garment colours
+// (head and hands keep a skin tone) so no waiting passenger or walker can ever show up as a white figure.
+function rescueWhite(col) {
+  let white = 0;
+  const n = col.length / 3;
+  for (let i = 0; i < col.length; i += 3) if (col[i] > 0.9 && col[i + 1] > 0.9 && col[i + 2] > 0.9) white += 1;
+  if (white / n < 0.35) return;
+  const garments = [[0.10, 0.30, 0.24], [0.42, 0.16, 0.12], [0.16, 0.20, 0.38], [0.45, 0.33, 0.12]];
+  const garment = garments[Math.floor(Math.random() * garments.length)];
+  for (let i = 0; i < col.length; i += 3) {
+    if (col[i] > 0.9 && col[i + 1] > 0.9 && col[i + 2] > 0.9) { col[i] = garment[0]; col[i + 1] = garment[1]; col[i + 2] = garment[2]; }
+  }
 }
 
 function bake(model) {
@@ -80,6 +94,7 @@ function bake(model) {
   if (!pos.length || pos.length / 3 > 60000) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  rescueWhite(col);
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   g.computeBoundingBox();

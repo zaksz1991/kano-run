@@ -79,6 +79,8 @@ const CATALOG = {
 
   motorcycle: [
     'vehicles/special/motorcycle-sport.glb',
+    'vehicles/special/bajaj-pulsar.glb',
+    'vehicles/special/bajaj-avenger.glb',
     'vehicles/special/scooter.glb',
     // okada.glb and motorcycle.glb are pedal bicycles, so they are never used as a motorbike.
   ],
@@ -156,9 +158,17 @@ const CATALOG = {
 
   // Kano variants of the street people: a hijab woman (her own model) and a man in Hausa kaftan and cap.
   hijabWomanA: [
+    'characters/pedestrians/hijab-woman-a.glb',
     'characters/pedestrians/muslim-girl-lite.glb',
     'characters/passengers/female.glb',
   ],
+
+  hijabWomanB: ['characters/pedestrians/hijab-woman-b.glb'],
+  hijabWomanC: ['characters/pedestrians/hijab-woman-c.glb'],
+  goat: ['world/animals/goat.glb'],
+  cow: ['world/animals/cow.glb'],
+  chicken: ['world/animals/chicken.glb'],
+  electricPole: ['world/props/electric-pole.glb'],
 
   marketStallVeg: ['world/market/market-stall-veg.glb'],
   marketStallFish: ['world/market/market-stall-fish.glb'],
@@ -291,7 +301,7 @@ const MAX_TRIANGLES_BY_KEY = {};
 for (const k of [
   'keke', 'car', 'taxi', 'suv', 'truck', 'bus', 'motorcycle', 'police', 'karota', 'ambulance',
   'passenger', 'passengerWoman', 'passengerMan', 'passengerVIP', 'security', 'karotaOfficer',
-  'pedestrian', 'pedestrianWoman', 'hijabWomanA', 'hausaMan',
+  'pedestrian', 'pedestrianWoman', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC', 'hausaMan',
 ]) MAX_TRIANGLES_BY_KEY[k] = PEOPLE_AND_VEHICLE_TRIANGLE_CAP;
 MAX_TRIANGLES_BY_KEY.truck = 14000; // the lorry model is about 13.3k triangles and appears rarely
 
@@ -315,6 +325,12 @@ const TARGET_HEIGHT = {
   passenger: 1.7,
   passengerWoman: 1.7,
   hijabWomanA: 1.62,
+  hijabWomanB: 1.62,
+  hijabWomanC: 1.62,
+  goat: 0.85,
+  cow: 1.45,
+  chicken: 0.4,
+  electricPole: 8.4,
   hausaMan: 1.74,
   passengerMan: 1.75,
   passengerVIP: 1.8,
@@ -390,8 +406,8 @@ function paintedWallMap(map, toneIndex, tone) {
 
 const BUILDING_VARIANTS = {
   building: ['buildingFlatQ'],
-  passengerWoman: ['hijabWomanA'],
-  pedestrianWoman: ['hijabWomanA'],
+  passengerWoman: ['hijabWomanA', 'hijabWomanB', 'hijabWomanC'],
+  pedestrianWoman: ['hijabWomanB', 'hijabWomanA', 'hijabWomanC'],
   pedestrian: ['hausaMan'],
   passengerMan: ['hausaMan'],
   industrialBuilding: ['buildingFlatA', 'buildingFlatD', 'buildingFlatR'],
@@ -406,6 +422,8 @@ const UPRIGHT_KEYS = new Set([
   'pedestrian',
   'pedestrianWoman',
   'hijabWomanA',
+  'hijabWomanB',
+  'hijabWomanC',
   'hausaMan',
   'building',
   'buildingFlatQ',
@@ -1485,6 +1503,23 @@ export class ModelManager {
             originalSize.x,
             originalSize.z,
           );
+
+          // A person whose material has no texture and a pure white colour shows up as a white figure; give such bodies warm Kano garment colours.
+          if (/^(passenger|pedestrian|hijab|hausa|security)/.test(key)) {
+            const garments = [0x1b4d3e, 0x6b2a1f, 0x28336a, 0x7a5a1f];
+            let pick = 0;
+            source.traverse((node) => {
+              if (!node.isMesh) return;
+              const mats = Array.isArray(node.material) ? node.material : [node.material];
+              for (const m of mats) {
+                if (!m?.color || m.map || node.geometry?.attributes?.color) continue;
+                if (m.color.r > 0.9 && m.color.g > 0.9 && m.color.b > 0.9) {
+                  m.color.setHex(garments[pick % garments.length]);
+                  pick += 1;
+                }
+              }
+            });
+          }
 
           const horizontalRatioLimit =
             key === 'flyover'

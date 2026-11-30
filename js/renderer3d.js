@@ -4827,7 +4827,7 @@ export class Renderer3D {
           sign.material.userData.kanoNoShift = true;
 
           // Compact kerb-side sign on a short post, plus a painted bay on the tarmac (like a real stop).
-          sign.scale.setScalar(zone.hub ? 0.6 : 0.8);
+          sign.scale.setScalar(zone.hub ? 0.42 : 0.5);
           sign.position.set(-1.5 * stopSide, 3.0, 0.15);
           actor.add(sign);
           try {
