@@ -31,6 +31,7 @@ body:has(.screen:not(.hidden)) #kano-hud-stack{display:none!important}
 #game-container .kano-interaction-hint{padding:5px 9px!important;width:auto!important;max-width:min(78%,300px)!important;font-size:10.5px!important}
 #game-container .kano-interaction-hint small{display:none!important}
 #kano-challenge b{display:none!important}
+#kano-quality-chip{display:none!important}
 #kano-challenge,#kano-stop-guide{font-size:10.5px!important;line-height:1.25!important;padding:4px 8px!important;max-width:min(44vw,190px)!important}
 `;
   document.head.appendChild(s);

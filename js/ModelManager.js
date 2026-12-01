@@ -131,7 +131,7 @@ const CATALOG = {
   ],
 
   karotaOfficer: [
-    'characters/pedestrians/police-lite.glb',
+    'characters/officers/karota-officer.glb',
     'characters/pedestrians/police_man.glb',
     'characters/pedestrians/police-man.glb',
   ],

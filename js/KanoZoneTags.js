@@ -14,7 +14,7 @@ if (!window[KEY]) {
   const style = document.createElement('style');
   style.textContent = '.kzt{position:absolute;left:0;top:0;transform-origin:50% 100%;padding:5px 9px 6px;border-radius:10px;background:rgba(10,13,18,.92);'
     + 'font:800 12px/1.25 Arial,sans-serif;color:#f4efe3;max-width:230px;border:2px solid var(--c);box-shadow:0 4px 14px #0009;will-change:transform}'
-    + '.kzt b{display:block;font:900 10px Arial;letter-spacing:.14em;color:var(--c)}'
+    + '.kzt{padding:3px 8px!important;max-width:150px!important;font-size:11px!important}.kzt span{display:none!important}.kzt b{display:block;font:900 10px Arial;letter-spacing:.14em;color:var(--c)}'
     + '.kzt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kzt u{text-decoration:none}.kzt i{font-style:normal;opacity:.7;margin-left:6px;font-weight:700}'
     + '.kzt:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--c);border-bottom:0}';
   document.head.append(style);
@@ -56,7 +56,7 @@ if (!window[KEY]) {
       let n = 0;
       const used = [];
       for (const it of list) {
-        if (n >= 4) break;
+        if (n >= 2) break;
         it.actor.getWorldPosition(v); v.y += 3.4;
         v.project(R.camera);
         if (v.z > 1 || v.z < -1) continue;
@@ -70,9 +70,9 @@ if (!window[KEY]) {
         const e = chip(n++);
         const full = String(it.z.label || '').replace(/^(PICK UP|DROP OFF|DROP-OFF|FUEL STATION)\s*[·:-]\s*/i, '');
         e.style.setProperty('--c', it.kind.c);
-        e.firstChild.textContent = `${it.kind.head} · ${Math.round(it.depth * 88)} m`;
+        e.firstChild.textContent = `${it.kind.head} ${Math.round(it.depth * 88)} m`;
         e.querySelector('u').textContent = full;
-        const s = Math.max(0.72, Math.min(1.1, 1.15 - it.depth * 0.5));
+        const s = Math.max(0.6, Math.min(0.85, 1.0 - it.depth * 0.5));
         e.style.display = 'block';
         e.style.transform = `translate(${Math.round(cx)}px,${Math.round(y)}px) translate(-50%,-100%) scale(${s.toFixed(2)})`;
       }

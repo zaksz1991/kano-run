@@ -33,6 +33,35 @@ function css() {
   document.head.appendChild(s);
 }
 
+// Plain wording: the start screen used game-developer terms. Text is rewritten in place, whichever module wrote it.
+const WORDS = [
+  [/^HANDLE$/, 'YOUR NAME'],
+  [/^BANKED WALLET$/, 'MY MONEY'],
+  [/^COMPLETED-RUN PAYOUTS$/, 'EARNINGS FROM FINISHED DAYS'],
+  [/Current streak:\s*(\d+)\s*day\(s\)/, 'Days in a row: $1'],
+  [/CAREER LEVEL (\d+) · (\d+) TOTAL XP/, 'LEVEL $1 · $2 XP'],
+  [/([\d.]+) lifetime km · (\d+) runs/, '$1 km driven · $2 days played'],
+  [/^RUN SCORE = points.*$/, 'You are paid 65% of the fares you earn, plus a bonus for a good score.'],
+  [/^PEOPLE · RELATIONSHIPS & SOCIAL LIFE$/, 'PEOPLE'],
+  [/^LIFE & CAREER · SIMS & SETTINGS$/, 'SETTINGS'],
+  [/Cleared (\d+)× · Best (\d+) · Not selected/, 'Done $1 times · Best $2'],
+  [/Cleared (\d+)× · Best (\d+) · Selected/, 'Done $1 times · Best $2 · Chosen'],
+  [/Challenge progress and career XP are saved in this browser\./, 'Your progress is saved on this phone.'],
+  [/^GARAGE · DRIVERS & PAINT$/, 'GARAGE'],
+];
+function plain(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const raw = node.nodeValue;
+    const t = raw.trim();
+    if (t.length < 3) continue;
+    for (const [re, to] of WORDS) {
+      if (re.test(t)) { const next = raw.replace(t, t.replace(re, to)); if (next !== raw) node.nodeValue = next; break; }
+    }
+  }
+}
+
 function classify(card) {
   for (const child of card.children) {
     const page = child.matches(PLAY) ? 'play' : child.matches(CAREER) ? 'career' : 'more';
@@ -72,6 +101,13 @@ function setup() {
   if (!card.__kanoPagesObserved) {
     card.__kanoPagesObserved = true;
     new MutationObserver(() => classify(card)).observe(card, { childList: true });
+    let queued = false;
+    new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      setTimeout(() => { queued = false; plain(card); }, 120);
+    }).observe(card, { childList: true, subtree: true, characterData: true });
+    plain(card);
   }
   return true;
 }
