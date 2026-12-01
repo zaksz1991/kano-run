@@ -260,7 +260,12 @@ function update(system, dt, snap) {
     r.position.z += scroll;
     o.armR.rotation.z = -1.9 + Math.sin(o.phase * 3.2) * 0.45;   // waving the baton
     o.armL.rotation.z = 0.15;
-    if (o.model) {
+    if (o.model && o.rigged === undefined) { o.rigged = false; o.model.traverse((n) => { if (n.isBone) o.rigged = true; }); }
+    if (o.model && !o.rigged) {
+      // The decimated KAROTA model has no skeleton, so it cannot swing its legs: he stands his post facing the road instead of sliding along the kerb.
+      o.model.position.set(0, 0, 0);
+      o.model.rotation.set(0, 0, Math.sin(o.phase * 1.6) * 0.012);
+    } else if (o.model) {
       // Patrol the kerb for real: walk along it, face the way he is walking, and tie the leg swing to distance covered so the feet never skate.
       const R = r.rotation.y;
       const sNow = Math.sin(o.phase * 0.5 + o.side) * 2.4;

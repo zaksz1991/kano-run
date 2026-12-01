@@ -16,6 +16,20 @@
   <link rel="stylesheet" href="/css/kano-economy-step91.css" />
   <link rel="stylesheet" href="/css/kano-responsive-upgrade.css" />
   <!-- Static deployment fix: browsers need an import map for bare `three` imports. -->
+  <script>
+  // Old-phone guard: the 3D view needs a recent Chrome engine (module maps + WebGL2). Say so plainly instead of a blank screen.
+  (function () {
+    var ok = !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
+    try { var c = document.createElement('canvas'); ok = ok && !!c.getContext('webgl2'); } catch (e) { ok = false; }
+    if (ok) return;
+    document.addEventListener('DOMContentLoaded', function () {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0c1a2b;color:#fff;font:600 17px/1.5 system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;justify-content:center;text-align:center';
+      d.innerHTML = '<div style="font-size:26px;font-weight:800;color:#f5c431;margin-bottom:12px">KANO LIFE</div>Your phone browser is too old for the 3D game.<br><br>Open this same link in <b>Google Chrome</b> and update <b>Chrome</b> and <b>Android System WebView</b> in the Play Store, then play again.';
+      document.body.appendChild(d);
+    });
+  })();
+  </script>
   <script type="importmap">
   {
     "imports": {

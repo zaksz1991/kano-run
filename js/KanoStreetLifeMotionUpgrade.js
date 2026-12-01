@@ -196,7 +196,7 @@ function installSidewalkLife(renderer) {
     const side = index % 2 === 0 ? -1 : 1;
     const variant = index % PERSON_STYLES.length;
     const actor = makeStreetPerson(variant);
-    const baseX = side * (7.0 + (index % 3) * 0.48);
+    const baseX = side * (5.9 + (index % 3) * 0.45); // walk on the grey shoulder deck
     const baseZ = -7 - index * spacing;
     actor.position.set(baseX, 0, baseZ);
     actor.rotation.y = (index % 4 === 0) ? side * 0.12 : 0;
@@ -266,7 +266,8 @@ function addCheckpointPassengerCrowd(renderer, zone, actor) {
 // models stream in (or if none load). Once the pedestrian / passenger GLBs the
 // project ships are cached, each street person is swapped for one of them.
 // ---------------------------------------------------------------------------
-const PEOPLE_MODEL_KEYS = ['passengerMan', 'pedestrianWoman', 'pedestrian', 'passengerWoman', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC'];
+// Repeats set how often each look appears: plenty of hijab women and Hausa men in kaftan, as on a real Kano street.
+const PEOPLE_MODEL_KEYS = ['passengerMan', 'hijabWomanA', 'hausaFlagger', 'pedestrianWoman', 'hijabWomanB', 'pedestrian', 'womanShaped', 'hijabWomanC', 'hausaFlagger', 'passengerWoman', 'hijabWomanA', 'hijabWomanB'];
 const REAL_PEOPLE_BUDGET = { mobile: 10, desktop: 12 }; // phones use cheap baked copies of the same GLB people
 const CROWD_REAL_BUDGET = { mobile: 3, desktop: 5 };
 

@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 
-const KEYS = ['pedestrian', 'pedestrianWoman', 'passengerMan', 'passengerWoman', 'passenger', 'security', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC'];
+const KEYS = ['pedestrian', 'pedestrianWoman', 'passengerMan', 'passengerWoman', 'passenger', 'security', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC', 'hausaFlagger', 'womanShaped'];
 const HEIGHT = 1.72;
 const baked = new Map();
 const requested = new Set();

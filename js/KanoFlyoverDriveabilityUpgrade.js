@@ -506,7 +506,11 @@ function applyDriveSurfaceBeforeRender(renderer, scene, camera) {
     renderer.__kanoSideClock = nowS;
     // Left lane = road beside the flyover on the left, right lane = road beside it on the right, middle lane = the deck.
     const px = renderer.player.position.x;
-    const wantSide = Boolean(playerSurface) && Math.abs(px) > 1.5 ? 1 : 0;
+    // The road level is chosen once, where the ramp starts, and kept until the flyover ends:
+    // a keke on the deck cannot drop onto the road below, and one on the road below cannot jump up onto the deck.
+    if (!playerSurface) renderer.__kanoFlyMode = null;
+    else if (!renderer.__kanoFlyMode) renderer.__kanoFlyMode = Math.abs(px) > 1.5 ? 'side' : 'deck';
+    const wantSide = playerSurface && renderer.__kanoFlyMode === 'side' ? 1 : 0;
     if (wantSide && ((renderer.__kanoSideBlend || 0) < 0.02)) renderer.__kanoSideDir = px < 0 ? -1 : 1;
     const prevB = Number.isFinite(renderer.__kanoSideBlend) ? renderer.__kanoSideBlend : 0;
     renderer.__kanoSideBlend = prevB + Math.max(-dtB * 1.3, Math.min(dtB * 1.3, wantSide - prevB));

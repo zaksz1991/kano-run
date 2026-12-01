@@ -190,6 +190,9 @@ const CATALOG = {
   hausaMan: [
     'characters/pedestrians/Man in Long Sleeves.glb',
   ],
+  // Your native Hausa man, posed with one hand up flagging the keke, and the shaped-figure woman.
+  hausaFlagger: ['characters/pedestrians/hausa-man-flagging.glb'],
+  womanShaped: ['characters/pedestrians/woman-shaped.glb'],
 
   building: [
     // Flat-roof blocks first: the stock pitched green roofs do not read as Kano.
@@ -302,7 +305,7 @@ const MAX_TRIANGLES_BY_KEY = {};
 for (const k of [
   'keke', 'car', 'taxi', 'suv', 'truck', 'bus', 'motorcycle', 'police', 'karota', 'ambulance',
   'passenger', 'passengerWoman', 'passengerMan', 'passengerVIP', 'security', 'karotaOfficer',
-  'pedestrian', 'pedestrianWoman', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC', 'hausaMan',
+  'pedestrian', 'pedestrianWoman', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC', 'hausaMan', 'hausaFlagger', 'womanShaped',
 ]) MAX_TRIANGLES_BY_KEY[k] = PEOPLE_AND_VEHICLE_TRIANGLE_CAP;
 MAX_TRIANGLES_BY_KEY.truck = 14000; // the lorry model is about 13.3k triangles and appears rarely
 
@@ -333,6 +336,8 @@ const TARGET_HEIGHT = {
   chicken: 0.4,
   electricPole: 8.4,
   hausaMan: 1.74,
+  hausaFlagger: 1.78,
+  womanShaped: 1.68,
   passengerMan: 1.75,
   passengerVIP: 1.8,
 
@@ -407,10 +412,10 @@ function paintedWallMap(map, toneIndex, tone) {
 
 const BUILDING_VARIANTS = {
   building: ['buildingFlatQ'],
-  passengerWoman: ['hijabWomanA', 'hijabWomanB', 'hijabWomanC'],
-  pedestrianWoman: ['hijabWomanB', 'hijabWomanA', 'hijabWomanC'],
-  pedestrian: ['hausaMan'],
-  passengerMan: ['hausaMan'],
+  passengerWoman: ['hijabWomanA', 'hijabWomanB', 'hijabWomanC', 'womanShaped'],
+  pedestrianWoman: ['hijabWomanB', 'hijabWomanA', 'womanShaped', 'hijabWomanC'],
+  pedestrian: ['hausaFlagger', 'hausaMan'],
+  passengerMan: ['hausaMan', 'hausaFlagger'],
   industrialBuilding: ['buildingFlatA', 'buildingFlatD', 'buildingFlatR'],
 };
 
@@ -426,6 +431,8 @@ const UPRIGHT_KEYS = new Set([
   'hijabWomanB',
   'hijabWomanC',
   'hausaMan',
+  'hausaFlagger',
+  'womanShaped',
   'building',
   'buildingFlatQ',
   'industrialBuilding',

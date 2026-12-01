@@ -325,11 +325,12 @@ export class Renderer3D {
     for (const side of [-1, 1]) {
       const verge = new THREE.Mesh(
         new THREE.PlaneGeometry(2.7, 250),
-        side < 0 ? this.material(0xb59f78) : this.material(0x9b9a92),
+        this.material(0x9c9d9e), // grey concrete deck on both shoulders: where passengers wait and pedestrians walk
       );
       verge.rotation.x = -Math.PI / 2;
       verge.position.set(side * 6.35, -0.075, -92);
       verge.name = side < 0 ? 'KANO_LEFT_SAND_VERGE' : 'KANO_RIGHT_SAND_VERGE';
+      verge.position.y = -0.04;
       this.world.add(verge);
 
       const dustyShoulderEdge = new THREE.Mesh(
@@ -4824,8 +4825,10 @@ export class Renderer3D {
           sign.material.userData.kanoNoShift = true;
 
           // Compact kerb-side sign on a short post, plus a painted bay on the tarmac (like a real stop).
+          // Everything the passenger needs stands on the grey shoulder deck, not on the road.
+          const deckX = zone.type === 'fuel' ? -1.5 * stopSide : stopSide * 6.4 - (stopSide < 0 ? -4.3 : 3.7);
           sign.scale.setScalar(zone.hub ? 0.42 : 0.5);
-          sign.position.set(-1.5 * stopSide, 3.0, 0.15);
+          sign.position.set(deckX, 2.7, 0.15);
           actor.add(sign);
           try {
             if (zone.type === 'fuel') this.addFuelStation(actor, stopSide);
@@ -4857,7 +4860,7 @@ export class Renderer3D {
             new THREE.BoxGeometry(0.1, 2.5, 0.1),
             new THREE.MeshBasicMaterial({ color: 0x20252a }),
           );
-          post.position.set(-1.5 * stopSide, 1.25, 0.15);
+          post.position.set(deckX, 1.25, 0.15);
           post.material.userData.kanoNoShift = true;
           actor.add(post);
 
@@ -4873,7 +4876,7 @@ export class Renderer3D {
             spots.forEach(([sx, sz], i) => {
               const waiting = this.makeSecurityPlaceholder();
               waiting.scale.setScalar(zone.hub ? 1.0 : 0.9);
-              waiting.position.set(sx * stopSide, 0, sz);
+              waiting.position.set(deckX - 0.9 * stopSide + i * 0.0, 0, sz + i * 0.9);
               waiting.rotation.y = (0.28 + i * 0.35) * stopSide;
               actor.add(waiting);
               crowd.push(waiting);

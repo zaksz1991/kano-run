@@ -224,7 +224,7 @@ function ensureSinglePickupPassenger(renderer, zone, actor) {
   root.userData.kanoStep99PoseSafePassenger = true;
   root.userData.kanoPassengerPose = 'arms-down-natural';
   root.userData.kanoPassengerZoneId = zoneId;
-  root.position.set(sideSign * 0.48, 0, 0.18);
+  root.position.set(sideSign > 0 ? 2.3 : -1.7, 0, 0.18); // on the grey shoulder deck, 6 m off the road centre
   // Face the road, not away from the approaching keke.
   root.rotation.y = sideSign < 0 ? Math.PI / 2 : -Math.PI / 2;
   root.scale.multiplyScalar(renderer.mobile ? 0.88 : 0.94);
