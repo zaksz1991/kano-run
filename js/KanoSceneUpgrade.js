@@ -286,6 +286,7 @@ export class KanoSceneUpgrade {
     this.ensureStallModels();
 
     const flyovers = (this.renderer?.flyovers || []).filter((f) => f?.position && f.visible !== false);
+    const packed = new Array(STALL_KEYS.length).fill(0); // only stalls in view are drawn, packed to the front
     this.shopSlots.forEach((slot, index) => {
       const x = slot.x;
       const z = slot.z;
@@ -296,8 +297,6 @@ export class KanoSceneUpgrade {
         this.writeMatrix(this.shopAwnings, index, x, -60, z, yaw);
         this.writeMatrix(this.shopCounters, index, x, -60, z, yaw);
         slot.products.forEach((product, productIndex) => this.writeMatrix(this.shopCrates, index * 3 + productIndex, x, -60, z, 0, 0.1, 0.1, 0.1));
-        const hid = this.stallSets?.[index % STALL_KEYS.length];
-        if (hid) this.writeMatrix(hid.mesh, hid.indexOf.get(index), x, -60, z, yaw);
         return;
       }
 
@@ -306,10 +305,11 @@ export class KanoSceneUpgrade {
       this.writeMatrix(this.shopAwnings, index, x, -60, z, yaw);
       this.writeMatrix(this.shopCounters, index, x, -60, z, yaw);
       slot.products.forEach((product, productIndex) => this.writeMatrix(this.shopCrates, index * 3 + productIndex, x, -60, z, 0, 0.1, 0.1, 0.1));
-      const stall = this.stallSets?.[index % STALL_KEYS.length];
-      if (stall) this.writeMatrix(stall.mesh, stall.indexOf.get(index), x - slot.side * 0.3, 0, z, slot.yaw);
+      const kind = index % STALL_KEYS.length;
+      const stall = this.stallSets?.[kind];
+      if (stall && z > -125 && z < 18) this.writeMatrix(stall.mesh, packed[kind]++, x - slot.side * 0.3, 0, z, slot.yaw);
     });
-    for (const st of this.stallSets || []) if (st) st.mesh.instanceMatrix.needsUpdate = true;
+    (this.stallSets || []).forEach((st, kind) => { if (st) { st.mesh.count = packed[kind]; st.mesh.instanceMatrix.needsUpdate = true; } });
 
     for (const { mesh, slots } of this.signMeshes || []) {
       slots.forEach((slot, index) => {

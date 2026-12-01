@@ -280,9 +280,9 @@ function installWorldBrightness() {
       const light = item.light;
       if (!light || light.parent === null) continue;
       if (light.isHemisphereLight) {
-        light.intensity = item.intensity * profile.hemi * (night ? 1.3 : 1.55);
+        light.intensity = item.intensity * profile.hemi * (night ? 1.3 : 1.3);
       } else if (light.isDirectionalLight) {
-        light.intensity = item.intensity * profile.directional * (night ? 1.25 : 1.10);
+        light.intensity = item.intensity * profile.directional * (night ? 1.25 : 1.45);
       }
     }
     const webgl = this.renderer3d.renderer;
