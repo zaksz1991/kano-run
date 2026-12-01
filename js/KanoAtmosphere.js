@@ -39,9 +39,9 @@ const TIME_PROFILES = {
     temperature: { hotDry: '30–35°C', harmattan: '24–29°C', rainy: '24–28°C', cool: '23–28°C' },
   },
   night: {
-    background: 0x34476a, fog: 0x435878, fogNear: 34, fogFar: 150,
+    background: 0x4d6e9c, fog: 0x5f7fab, fogNear: 40, fogFar: 170,
     // Night stays readable on a phone screen in daylight: keke bodywork and road edges must not crush to black.
-    hemi: 1.4, directional: 1.05, light: 0xc4d6f5,
+    hemi: 2.1, directional: 1.6, light: 0xd2e0f8,
     temperature: { hotDry: '25–30°C', harmattan: '13–19°C', rainy: '21–25°C', cool: '15–20°C' },
   },
 };
@@ -1235,7 +1235,7 @@ export class KanoAtmosphere {
     // Small exposure lift only. The existing GLB material stack remains intact.
     const webgl = this.renderer3d.renderer;
     if (webgl && 'toneMappingExposure' in webgl) {
-      webgl.toneMappingExposure = 1.04;
+      webgl.toneMappingExposure = profile.time === 'night' ? 1.4 : profile.time === 'evening' ? 1.15 : 1.08;
     }
     if (this.rain) this.rainMaterial.opacity = this.settings.season === 'rainy' || profile.env === 'rainPuddles' ? 0.50 : 0.40;
     if (this.dustMaterial) this.dustMaterial.opacity = this.settings.season === 'harmattan' || ['harmattan', 'badRoad', 'muddy'].includes(profile.env) ? 0.36 : 0.27;

@@ -116,6 +116,28 @@ function ensureTribeChallenges() {
   return save.tribeChallenges;
 }
 
+const MAX_CHALLENGE_LEVEL = 10;
+// Every challenge is a ladder: finish level 1 to unlock level 2, and so on. The target and reward grow with each level.
+function tribeLevel(tribe) {
+  const base = CHALLENGES[tribe];
+  const done = ensureTribeChallenges()[tribe].completed;
+  const level = Math.min(MAX_CHALLENGE_LEVEL, done + 1);
+  const k = 1 + 0.5 * (level - 1);
+  const target = base.stat === 'fares' ? Math.round((base.target * k) / 250) * 250 : Math.round(base.target * k);
+  const what = base.stat === 'fares'
+    ? `collect ₦${target.toLocaleString()} in fares`
+    : base.stat === 'matchedDrops' ? `make ${target} correct drop-offs` : `finish ${target} drop-offs`;
+  return {
+    ...base,
+    level,
+    maxed: done >= MAX_CHALLENGE_LEVEL,
+    target,
+    rewardMoney: Math.round((base.rewardMoney * (1 + 0.35 * (level - 1))) / 50) * 50,
+    rewardXP: Math.round(base.rewardXP * (1 + 0.25 * (level - 1))),
+    description: `Level ${level}: ${what}.`,
+  };
+}
+
 function isFiniteNumber(value) {
   return Number.isFinite(Number(value));
 }
@@ -1254,8 +1276,8 @@ export class KanoInteractionReliability {
 
   updateActiveChallenge(delta) {
     const tribe = save.activeTribeChallenge;
-    const config = CHALLENGES[tribe];
-    if (!config || this.game.mode !== 'career') return;
+    if (!CHALLENGES[tribe] || this.game.mode !== 'career') return;
+    const config = tribeLevel(tribe);
     const profile = ensureTribeChallenges()[tribe];
     if (profile.completedThisRun) return;
     const increment = config.stat === 'fares' ? delta.fares : delta[config.stat];
@@ -1269,7 +1291,7 @@ export class KanoInteractionReliability {
       save.money = Math.max(0, Number(save.money) || 0) + config.rewardMoney;
       this.applyCareerXP(config.rewardXP, false);
       this.game.ui?.refreshWallet?.();
-      this.game.ui?.toast?.(`${config.name} complete · +₦${config.rewardMoney.toLocaleString()} · +${config.rewardXP} career XP`);
+      this.game.ui?.toast?.(`${config.name} · Level ${config.level} done! +₦${config.rewardMoney.toLocaleString()} · +${config.rewardXP} XP${config.level < MAX_CHALLENGE_LEVEL ? ` · Level ${config.level + 1} unlocked` : ' · All levels done'}`);
       persist();
     }
   }
@@ -1280,8 +1302,10 @@ export class KanoInteractionReliability {
       if (!panel) continue;
       for (const card of panel.querySelectorAll('.kano-tribe-challenge')) {
         const tribe = card.dataset.tribe;
-        const config = CHALLENGES[tribe];
+        const config = tribeLevel(tribe);
         const profile = profiles[tribe];
+        const desc = card.querySelector('small');
+        if (desc) desc.textContent = config.description;
         const active = save.activeTribeChallenge === tribe;
         card.classList.toggle('kano-active-challenge', active);
         const button = card.querySelector('button');
@@ -1293,7 +1317,7 @@ export class KanoInteractionReliability {
         if (record) {
           const current = active ? Number(profile.runProgress) || 0 : 0;
           const shown = config.stat === 'fares' ? `₦${Math.floor(current).toLocaleString()}/₦${config.target.toLocaleString()}` : `${Math.floor(current)}/${config.target}`;
-          record.textContent = `Cleared ${profile.completed}× · Best ${Math.floor(profile.bestProgress)} · ${active ? `Current ${shown}` : 'Not selected'}`;
+          record.textContent = `Level ${config.level} of ${MAX_CHALLENGE_LEVEL}${active ? ` · Now ${shown}` : ''}`;
         }
       }
     }

@@ -5,7 +5,7 @@
  *   and changed files are picked up on the following visit without bumping a version.
  * - Audio (large, uses Range requests), /api/ and cross-origin requests are left to the network.
  */
-const VERSION = 'kano-life-v3';
+const VERSION = 'kano-life-v4';
 const SHELL = `${VERSION}-shell`;
 const STATIC = `${VERSION}-static`;
 const MODELS = `${VERSION}-models`; // versioned so asset repairs cannot be hidden by an old model/texture cache
@@ -62,6 +62,18 @@ async function staleWhileRevalidate(request, cacheName, trimTo) {
   }
 }
 
+// Models: answer from the phone's copy at once (no waiting on 50+ checks), refresh it quietly for next time.
+async function modelsFast(request, event) {
+  const cache = await caches.open(MODELS);
+  const cached = await cache.match(request);
+  const refresh = fetch(request, { cache: 'no-cache' }).then(async (response) => {
+    if (cacheable(response)) { await cache.put(request, response.clone()); trim(MODELS, MAX_MODEL_ENTRIES); }
+    return response;
+  });
+  if (cached) { event.waitUntil(refresh.catch(() => {})); return cached; }
+  return refresh;
+}
+
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
@@ -97,7 +109,7 @@ self.addEventListener('fetch', (event) => {
   } else if (HASHED.test(url.pathname)) {
     event.respondWith(cacheFirst(request, STATIC));
   } else if (url.pathname.startsWith('/assets/models/')) {
-    event.respondWith(staleWhileRevalidate(request, MODELS, MAX_MODEL_ENTRIES));
+    event.respondWith(modelsFast(request, event));
   } else if (STATIC_EXT.test(url.pathname)) {
     event.respondWith(staleWhileRevalidate(request, STATIC));
   }

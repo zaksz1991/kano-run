@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 
-const KEY = 'kano.life.pixelCap.v2'; // v2: forget the 0.85 that v1 saved on slow measurements
+const KEY = 'kano.life.pixelCap.v3'; // v2: forget the 0.85 that v1 saved on slow measurements
 const STAGES = [1.75, 1.5, 1.25, 1.1, 1, 0.85, 0.72];
 const PATCH = Symbol.for('kano.life.fpsFloor.v1');
 
@@ -16,9 +16,9 @@ const coarse = typeof window !== 'undefined'
   && (window.matchMedia?.('(pointer: coarse)')?.matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || ''));
 
 function load() {
-  try { const v = Number(localStorage.getItem(KEY)); return STAGES.includes(v) ? Math.min(1.75, Math.max(v, 0.85)) : 1.75; } catch (_) { return 1.75; } // each session re-checks the deepest stage
+  try { const v = Number(localStorage.getItem(KEY)); return STAGES.includes(v) ? Math.min(1.75, Math.max(v, 1)) : 1.75; } catch (_) { return 1.75; } // each session re-checks the deepest stage
 }
-const MODE_KEY = 'kano.life.qualityMode.v1';
+const MODE_KEY = 'kano.life.qualityMode.v2';
 const MODES = ['auto', 'sharp', 'fast'];
 const MODE_CAP = { sharp: 1.75, fast: 0.9 };
 function loadMode() { try { const m = localStorage.getItem(MODE_KEY); return MODES.includes(m) ? m : 'auto'; } catch (_) { return 'auto'; } }
@@ -59,7 +59,7 @@ if (coarse && !THREE.WebGLRenderer.prototype[PATCH]) {
         const avg = state.samples.reduce((a, b) => a + b, 0) / state.samples.length;
         const idx = STAGES.indexOf(state.cap);
         if (state.mode === 'auto' && full && now - state.lastStep > 40000 && Number(game?.s?.distance || 0) >= 0.4) { // never mid-start: a resolution change clears the canvas
-          if (avg < 20 && idx < STAGES.length - 1) {
+          if (avg < 20 && idx < STAGES.length - 3) { // never below 1 pixel per screen pixel: the picture must stay sharp
             state.cap = STAGES[idx + 1]; state.steppedDown = true; state.lastStep = now; state.samples = []; save(state.cap); apply();
           } else if (avg > 45 && idx > 0) {
             if (!state.highSince) state.highSince = now;

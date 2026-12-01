@@ -36,9 +36,9 @@ function trafficCap(t) {
 
 function fogForTier(t) {
   // nearer far-plane = clearer asphalt + cheaper shading
-  if (t === 'low') return { near: 10, far: 32 };
-  if (t === 'mid') return { near: 11, far: 40 };
-  return { near: 12, far: 52 };
+  if (t === 'low') return { near: 26, far: 72 };
+  if (t === 'mid') return { near: 32, far: 88 };
+  return { near: 40, far: 105 };
 }
 
 function applyFog(game, t) {

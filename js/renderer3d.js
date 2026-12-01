@@ -2522,9 +2522,8 @@ export class Renderer3D {
   upgradeWorldAssets() {
     if (!this.models || !this.shouldRunMobilePromotionCheck('world')) return;
 
-    const activeBuildingSlots = this.mobile
-      ? this.buildingSlots.slice(0, 6)
-      : this.buildingSlots;
+    // Every street building is one of your own models (no plain box buildings are left standing on phones either).
+    const activeBuildingSlots = this.buildingSlots;
 
     for (const slot of activeBuildingSlots) {
       if (slot.replaced) continue;
@@ -4545,15 +4544,13 @@ export class Renderer3D {
     const sx = radius * 1.8 + 0.6, sz = 12;
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 2.6, 6), this.material(0x8a8d91));
     post.position.set(sx, 1.3, sz);
-    group.add(post);
+    // No standing sign: it stood on the carriageway. The cones already warn the driver.
     const mk = (pts, color) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]); sh.closePath(); return new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, fog: false })); };
     const outer = mk([[0, 0.7], [-0.64, -0.4], [0.64, -0.4]], 0xd8261c);
     const mid = mk([[0, 0.55], [-0.5, -0.31], [0.5, -0.31]], 0xfff4d6); mid.position.z = 0.004;
     const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.34), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide, fog: false })); bar.position.set(0, 0.07, 0.008);
     const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide, fog: false })); dot.position.set(0, -0.17, 0.008);
     const sign = new THREE.Group(); sign.add(outer, mid, bar, dot);
-    sign.position.set(sx, 2.2, sz); sign.scale.setScalar(1.2);
-    group.add(sign);
     // Your own cone GLB (construction-cone.glb); the box-built cone only stands in until it has loaded.
     const coneMat = this.material(0xf36a14), bandMat = this.material(0xf4f1e8);
     const slots = [];

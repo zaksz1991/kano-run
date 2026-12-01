@@ -4,6 +4,7 @@
  *    with a cash reward. Stops that match the goal are made to appear more often.
  */
 import { Game } from './game.js';
+import { save } from './storage.js';
 import { ROUTES } from './config.js';
 
 const PATCH = Symbol.for('kano.life.stopGuide.v1');
@@ -46,11 +47,15 @@ function css() {
 }
 function mk(id) { const el = document.createElement('div'); el.id = id; document.body.append(el); return el; }
 
+function missionLevel() { try { return Math.max(1, Math.min(20, Math.floor(Number(save.driveMissionLevel) || 1))); } catch (_) { return 1; } }
 function newChallenge() {
   const kind = Math.random() < 0.55 ? 'drop' : 'pickup';
-  if (kind === 'drop') challenge = { kind, dest: pick(DESTS), n: 2 + Math.floor(Math.random() * 3), done: 0 };
-  else challenge = { kind, stop: pick(STOPS), n: 2 + Math.floor(Math.random() * 2), done: 0 };
-  challenge.reward = challenge.n * 450;
+  const level = missionLevel();
+  const extra = Math.floor((level - 1) / 2); // every 2 levels: one more passenger
+  if (kind === 'drop') challenge = { kind, dest: pick(DESTS), n: 2 + Math.floor(Math.random() * 3) + extra, done: 0 };
+  else challenge = { kind, stop: pick(STOPS), n: 2 + Math.floor(Math.random() * 2) + extra, done: 0 };
+  challenge.level = level;
+  challenge.reward = Math.round(challenge.n * 450 * (1 + 0.15 * (level - 1)));
   challenge.until = 0;
 }
 
@@ -60,7 +65,8 @@ function bump(game, amount) {
   if (challenge.done >= challenge.n) {
     game.s.fares = (Number(game.s.fares) || 0) + challenge.reward;
     game.s.score = (Number(game.s.score) || 0) + challenge.reward;
-    game.ui?.toast?.(`Challenge complete! +${naira(challenge.reward)}`);
+    try { save.driveMissionLevel = Math.min(20, challenge.level + 1); } catch (_) { /* optional */ }
+    game.ui?.toast?.(`Mission level ${challenge.level} complete! +${naira(challenge.reward)}. Level ${Math.min(20, challenge.level + 1)} is next.`);
     challenge.until = Date.now() + 6000;
   }
 }
@@ -76,7 +82,7 @@ function render() {
     if (!challenge || (challenge.until && Date.now() > challenge.until)) newChallenge();
     const c = challenge;
     const goal = c.kind === 'drop' ? `Drop ${c.n} passengers at ${c.dest}` : `Pick up ${c.n} passengers at ${c.stop}`;
-    board.innerHTML = c.until ? '<b>CHALLENGE COMPLETE</b>Next one coming…' : `<b>🎯 ${naira(c.reward)}</b>${goal} · ${c.done}/${c.n}`;
+    board.innerHTML = c.until ? 'Level complete! Next level coming…' : `🎯 Level ${c.level}: ${goal} · ${c.done}/${c.n} · ${naira(c.reward)}`;
     board.style.display = 'block';
   } catch { /* cosmetic */ }
 }

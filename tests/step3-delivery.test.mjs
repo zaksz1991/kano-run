@@ -68,6 +68,6 @@ test('service worker remains network-safe for APIs/audio and stale-revalidates m
   const sw = read('public/sw.js');
   assert.match(sw, /url\.pathname\.startsWith\('\/api\/'\)/);
   assert.match(sw, /url\.pathname\.startsWith\('\/assets\/models\/audio\/'\)/);
-  assert.match(sw, /staleWhileRevalidate\(request, MODELS/);
+  assert.match(sw, /modelsFast\(request, event\)/);
   assert.match(sw, /HASHED\.test\(url\.pathname\)/);
 });

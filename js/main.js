@@ -32,6 +32,7 @@ import './KanoRoadsideVendors.js';
 import './KanoLandmarks.js';
 import './KanoLivestock.js';
 import './KanoStartPages.js';
+import './KanoCrispText.js';
 import './KanoLeftFrontage.js';
 import './KanoRightFrontage.js';
 import './KanoCentreLine.js';

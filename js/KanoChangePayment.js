@@ -91,6 +91,38 @@ function offer(game, passenger, fare) {
   setTimeout(() => settle(() => { s.kanoGoodwill = (s.kanoGoodwill || 0) + 1; game.ui?.toast?.('Change returned automatically.'); }), 12000);
 }
 
+function offerNoCash(game, passenger, fare) {
+  const s = game.s;
+  const el = host();
+  el.replaceChildren();
+  let settled = false;
+  const settle = (fn) => { if (settled) return; settled = true; fn(); close(); };
+  const title = document.createElement('div');
+  title.textContent = `${passenger?.name || 'Passenger'} has no cash`;
+  title.style.cssText = 'font-size:14px;color:#f5d77b';
+  const line = document.createElement('div');
+  line.textContent = `Fare is ${naira(fare)}. He says: "Oga, I go transfer you."`;
+  line.style.cssText = 'margin-top:4px;font-weight:700;opacity:.9';
+  el.append(title, line);
+  el.append(btn('Accept transfer', `Send your account number. You get ${naira(fare)} if the network works.`, () => settle(() => {
+    if (Math.random() < 0.85) { s.kanoGoodwill = (s.kanoGoodwill || 0) + 1; game.ui?.toast?.(`Transfer received. ${naira(fare)} confirmed.`); }
+    else {
+      const loss = Math.floor(fare * 0.5);
+      s.fares = Math.max(0, s.fares - loss); s.score = Math.max(0, s.score - loss);
+      game.ui?.toast?.(`Network failed. He disappeared with half the fare (${naira(loss)} lost).`);
+    }
+  }), true));
+  el.append(btn('Refuse, he must find cash', 'Safe, but he may argue and goodwill drops.', () => settle(() => {
+    s.kanoGoodwill = Math.max(0, (s.kanoGoodwill || 0) - 1);
+    const loss = Math.floor(fare * 0.3);
+    s.fares = Math.max(0, s.fares - loss); s.score = Math.max(0, s.score - loss);
+    game.ui?.toast?.(`He found less cash and paid ${naira(fare - loss)}.`);
+  })));
+  el.style.display = 'block';
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = 'kanoChangePop .3s cubic-bezier(.2,.9,.3,1.2) both';
+  setTimeout(() => settle(() => { game.ui?.toast?.('Transfer received.'); }), 12000);
+}
+
 if (!Game.prototype[PATCH]) {
   Object.defineProperty(Game.prototype, PATCH, { value: true });
   const base = Game.prototype.drop;
@@ -102,9 +134,10 @@ if (!Game.prototype[PATCH]) {
     try {
       const after = this.s?.passengers?.length || 0;
       const paid = (Number(this.s?.fares) || 0) - fareBefore;
-      if (passenger && result !== false && after < before && !passenger.group && !passenger.special && paid >= 120 && Math.random() < 0.5
+      if (passenger && result !== false && after < before && !passenger.group && !passenger.special && paid >= 120 && Math.random() < 0.6
           && !document.getElementById('kano-haggle-panel')?.childElementCount) {
-        offer(this, passenger, Math.round(paid));
+        if (Math.random() < 0.4) offerNoCash(this, passenger, Math.round(paid));
+        else offer(this, passenger, Math.round(paid));
       }
     } catch { /* never break a drop-off */ }
     return result;

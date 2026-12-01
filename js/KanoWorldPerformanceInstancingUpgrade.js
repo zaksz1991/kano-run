@@ -269,25 +269,25 @@ function installWorldBrightness() {
     // Use profile-derived base values on every change. Avoid cumulative colour
     // or intensity multipliers as the game clock advances.
     if (scene.background?.isColor && profile.backgroundColor) {
-      const lift = new THREE.Color(night ? 0x30445d : 0xc6e9f5);
-      scene.background.copy(profile.backgroundColor).lerp(lift, night ? 0.12 : 0.16);
+      const lift = new THREE.Color(night ? 0x6f8fc0 : 0xc6e9f5);
+      scene.background.copy(profile.backgroundColor).lerp(lift, night ? 0.35 : 0.16);
     }
     if (scene.fog?.color?.isColor && profile.fogColor) {
-      const fogLift = new THREE.Color(night ? 0x34465a : 0xcce8ef);
-      scene.fog.color.copy(profile.fogColor).lerp(fogLift, night ? 0.10 : 0.13);
+      const fogLift = new THREE.Color(night ? 0x6f8fc0 : 0xcce8ef);
+      scene.fog.color.copy(profile.fogColor).lerp(fogLift, night ? 0.3 : 0.13);
     }
     for (const item of this.original?.lights || []) {
       const light = item.light;
       if (!light || light.parent === null) continue;
       if (light.isHemisphereLight) {
-        light.intensity = item.intensity * profile.hemi * (night ? 1.04 : 1.12);
+        light.intensity = item.intensity * profile.hemi * (night ? 1.3 : 1.55);
       } else if (light.isDirectionalLight) {
-        light.intensity = item.intensity * profile.directional * (night ? 1.04 : 1.10);
+        light.intensity = item.intensity * profile.directional * (night ? 1.25 : 1.10);
       }
     }
     const webgl = this.renderer3d.renderer;
     if (webgl && 'toneMappingExposure' in webgl) {
-      webgl.toneMappingExposure = night ? 1.0 : 1.06;
+      webgl.toneMappingExposure = night ? 1.5 : 1.32;
       // Khronos neutral tone mapping keeps colours rich and the road dark; ACES at high exposure washed everything out.
       if (THREE.NeutralToneMapping !== undefined) webgl.toneMapping = THREE.NeutralToneMapping;
     }

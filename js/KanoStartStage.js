@@ -254,8 +254,8 @@ function start() {
     }
     if (!bubble.textContent) bubble.textContent = SHOUTS[0];
     // gentle handheld camera drift so the stage feels alive
-    camera.position.set(2.2 + Math.sin(clock * 0.35) * 0.5, 2.1, 7.6);
-    camera.lookAt(0.2, 0.95, 0.6);
+    camera.position.set(1.5 + Math.sin(clock * 0.35) * 0.3, 1.55, 4.7);
+    camera.lookAt(-0.05, 0.85, 1.0);
     if (window.__kanoStageCamHook) window.__kanoStageCamHook(camera, actors, THREE);
     renderer.render(scene, camera);
   }

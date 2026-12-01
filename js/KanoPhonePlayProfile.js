@@ -42,8 +42,8 @@ function installPhonePlayProfile(options = {}) {
     targetFps: t === 'high' ? 60 : 30,
     shadows: false,
     // Closer fog = sharper near road, less distant mush, fewer pixels shaded
-    fogFar: t === 'high' ? 55 : t === 'mid' ? 42 : 34,
-    fogNear: t === 'high' ? 12 : 10,
+    fogFar: t === 'high' ? 105 : t === 'mid' ? 88 : 72,
+    fogNear: t === 'high' ? 40 : t === 'mid' ? 32 : 26,
     antialias: t === 'high',
   };
 

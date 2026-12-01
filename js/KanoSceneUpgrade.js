@@ -5,6 +5,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (items, index) => items[index % items.length];
 
+const STALL_KEYS = ['marketStallVeg', 'marketStallMeat1', 'marketStallFish', 'marketStallPots', 'marketStallMeat2'];
 const SHOP_LABELS = [
   'MAI SHAI',
   'MAI INDOME',
@@ -254,8 +255,35 @@ export class KanoSceneUpgrade {
     mesh.setMatrixAt(index, this.dummy.matrix);
   }
 
+  ensureStallModels() {
+    this.stallSets ||= new Array(STALL_KEYS.length).fill(null);
+    const models = this.renderer?.models;
+    STALL_KEYS.forEach((key, kind) => {
+      if (this.stallSets[kind] || !models) return;
+      const inst = models.getInstance?.(key);
+      if (!inst) { if (!this['__ld' + kind]) { this['__ld' + kind] = true; models.load?.(key).catch(() => {}); } return; }
+      inst.updateMatrixWorld(true);
+      const parts = [];
+      inst.traverse((o) => { if (o.isMesh) parts.push(o); });
+      if (!parts.length) return;
+      const o = parts[0];
+      const geometry = o.geometry.clone().applyMatrix4(o.matrixWorld);
+      const material = Array.isArray(o.material) ? o.material[0] : o.material;
+      material.userData = material.userData || {};
+      material.userData.kanoNoShift = true;
+      const mine = this.shopSlots.map((_, i) => i).filter((i) => i % STALL_KEYS.length === kind);
+      const mesh = new THREE.InstancedMesh(geometry, material, mine.length);
+      mesh.name = 'KANO_MARKET_STALL_' + key;
+      mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.marketRoot.add(mesh);
+      this.stallSets[kind] = { mesh, indexOf: new Map(mine.map((slotIndex, n) => [slotIndex, n])) };
+    });
+  }
+
   updateMarketMatrices() {
     if (!this.shopSlots || this.disposed) return;
+    this.ensureStallModels();
 
     const flyovers = (this.renderer?.flyovers || []).filter((f) => f?.position && f.visible !== false);
     this.shopSlots.forEach((slot, index) => {
@@ -268,23 +296,20 @@ export class KanoSceneUpgrade {
         this.writeMatrix(this.shopAwnings, index, x, -60, z, yaw);
         this.writeMatrix(this.shopCounters, index, x, -60, z, yaw);
         slot.products.forEach((product, productIndex) => this.writeMatrix(this.shopCrates, index * 3 + productIndex, x, -60, z, 0, 0.1, 0.1, 0.1));
+        const hid = this.stallSets?.[index % STALL_KEYS.length];
+        if (hid) this.writeMatrix(hid.mesh, hid.indexOf.get(index), x, -60, z, yaw);
         return;
       }
 
-      this.writeMatrix(this.shopBodies, index, x, 1.23, z, yaw);
-      this.writeMatrix(this.shopAwnings, index, x, 2.50, z + 0.20, yaw);
-      this.writeMatrix(this.shopCounters, index, x - slot.side * 0.62, 0.44, z + 0.26, yaw);
-
-      slot.products.forEach((product, productIndex) => {
-        const productX = x - slot.side * 0.61 + product.x;
-        this.writeMatrix(
-          this.shopCrates,
-          index * 3 + productIndex,
-          productX, 0.94, z + 0.28 + product.z * 0.18,
-          0, 0.72, 0.72, 0.72,
-        );
-      });
+      // The old hand-built box shopfronts are retired: your own market-stall models stand in every slot.
+      this.writeMatrix(this.shopBodies, index, x, -60, z, yaw);
+      this.writeMatrix(this.shopAwnings, index, x, -60, z, yaw);
+      this.writeMatrix(this.shopCounters, index, x, -60, z, yaw);
+      slot.products.forEach((product, productIndex) => this.writeMatrix(this.shopCrates, index * 3 + productIndex, x, -60, z, 0, 0.1, 0.1, 0.1));
+      const stall = this.stallSets?.[index % STALL_KEYS.length];
+      if (stall) this.writeMatrix(stall.mesh, stall.indexOf.get(index), x - slot.side * 0.3, 0, z, slot.yaw);
     });
+    for (const st of this.stallSets || []) if (st) st.mesh.instanceMatrix.needsUpdate = true;
 
     for (const { mesh, slots } of this.signMeshes || []) {
       slots.forEach((slot, index) => {
@@ -292,7 +317,7 @@ export class KanoSceneUpgrade {
         this.writeMatrix(
           mesh,
           index,
-          slot.x - slot.side * 0.82, flyovers.some((f) => Math.abs(slot.z - f.position.z) < 175) ? -60 : 2.15, slot.z + 0.18,
+          slot.x - slot.side * 0.82, -60, slot.z + 0.18,
           0,
         );
       });

@@ -187,8 +187,8 @@ function disposeRemovedTree(root) {
 
 function installSidewalkLife(renderer) {
   const mobile = Boolean(renderer.mobile);
-  const count = mobile ? 10 : 18;
-  const spacing = mobile ? 15 : 13;
+  const count = mobile ? 14 : 20;
+  const spacing = mobile ? 11 : 12;
   renderer.pedestrianLoopDistance = count * spacing;
   renderer.pedestrians = [];
 
