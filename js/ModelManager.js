@@ -835,6 +835,20 @@ function disposeModelResources(roots) {
   }
 }
 
+// Several keys share one file (a woman model is the fallback for three different people): download each file once.
+const FETCH_ONCE = new Map();
+function fetchOnce(url) {
+  let pending = FETCH_ONCE.get(url);
+  if (!pending) {
+    pending = fetch(url, { credentials: 'same-origin' })
+      .then(async (r) => ({ ok: r.ok, status: r.status, statusText: r.statusText, url: r.url, headers: r.headers, buffer: r.ok ? await r.arrayBuffer() : null }))
+      .catch((error) => { FETCH_ONCE.delete(url); throw error; });
+    FETCH_ONCE.set(url, pending);
+    pending.then((r) => { if (!r.ok) FETCH_ONCE.delete(url); });
+  }
+  return pending;
+}
+
 function parseGLTF(loader, arrayBuffer, resourcePath) {
   if (typeof loader.parseAsync === 'function') {
     return loader.parseAsync(
@@ -1424,9 +1438,7 @@ export class ModelManager {
         );
 
         try {
-          const response = await fetch(url, {
-            credentials: 'same-origin',
-          });
+          const response = await fetchOnce(url);
 
           auditRecord.httpStatus = response.status;
 
@@ -1437,8 +1449,7 @@ export class ModelManager {
             );
           }
 
-          const arrayBuffer =
-            await response.arrayBuffer();
+          const arrayBuffer = response.buffer;
 
           const resourcePath = url.slice(
             0,
