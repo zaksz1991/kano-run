@@ -261,13 +261,19 @@ function hasBodyMeshes(root) {
 }
 function prepareBonePose(actor) {
   const pose = { arms: [], legs: [], head: [], all: [] };
+  const upperArm = /arm|shoulder/i, notUpperArm = /fore|lower|hand|wrist|elbow|finger|thumb|twist/i;
+  const upperLeg = /thigh|upleg|upperleg|upper_leg|^leg\b|leg\.|_leg$/i, notUpperLeg = /lower|calf|shin|knee|foot|ankle|toe|twist/i;
+  const v = new THREE.Vector3();
+  actor?.updateWorldMatrix?.(true, true);
   actor?.traverse?.((node) => {
     if (!node.isBone) return;
     const name = node.name || '';
-    const entry = { node, rest: node.rotation.clone(), sign: /left|_l\b|\.l\b/i.test(name) ? -1 : 1 };
+    // Left or right from where the bone really is (names differ per rig and a wrong guess made both arms/legs swing together).
+    node.getWorldPosition(v); actor.worldToLocal(v);
+    const entry = { node, rest: node.rotation.clone(), sign: v.x < 0 ? -1 : 1 };
     pose.all.push(entry);
-    if (/arm|shoulder|elbow|hand|wrist/i.test(name)) pose.arms.push(entry);
-    else if (/leg|thigh|calf|knee|foot|ankle/i.test(name)) pose.legs.push(entry);
+    if (upperArm.test(name) && !notUpperArm.test(name)) pose.arms.push(entry);
+    else if (upperLeg.test(name) && !notUpperLeg.test(name)) pose.legs.push(entry);
     else if (/neck|head/i.test(name)) pose.head.push(entry);
   });
   return pose;

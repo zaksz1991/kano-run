@@ -25,6 +25,10 @@ function css() {
 #start-screen[data-kpage="career"] .start-card [data-kp="career"],
 #start-screen[data-kpage="more"] .start-card [data-kp="more"],
 #start-screen[data-kpage="missions"] .start-card [data-kp="missions"]{display:revert!important}
+#kano-road-choice{display:flex;gap:8px;align-items:center;margin:6px 0 8px;font:800 12px system-ui,sans-serif;color:#eef3f7;letter-spacing:.06em}
+#kano-road-choice span{flex:0 0 auto}
+#kano-road-choice button{flex:1;min-height:42px;border-radius:12px;border:2px solid #ffffff40;background:rgba(255,255,255,.08);color:#fff;font:800 13px system-ui,sans-serif}
+#kano-road-choice button[aria-pressed="true"]{background:#f5c431;color:#1b1405;border-color:#f5c431}
 #kano-missions-panel{text-align:left;color:#eef3f7;font:600 14px/1.4 system-ui,sans-serif}
 #kano-missions-panel h3{margin:12px 0 6px;font:800 13px system-ui;letter-spacing:.08em;color:#f5c431}
 #kano-missions-panel .m{padding:9px 11px;margin:0 0 7px;border-radius:12px;background:rgba(255,255,255,.07);border-left:4px solid #f5c431}
@@ -79,6 +83,26 @@ function plain(root) {
   }
 }
 
+function roadChoice(card) {
+  let el = card.querySelector('#kano-road-choice');
+  const sel = document.getElementById('road-select');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'kano-road-choice'; el.dataset.kp = 'play';
+    el.innerHTML = '<span>ROAD</span><button type="button" data-road="oneway">ONE-WAY</button><button type="button" data-road="twoway">TWO-WAY</button>';
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-road]'); if (!b) return;
+      const s2 = document.getElementById('road-select');
+      if (s2) { s2.value = b.dataset.road; s2.dispatchEvent(new Event('change', { bubbles: true })); }
+      else { try { save.roadMode = b.dataset.road; } catch (_) { /* optional */ } }
+      roadChoice(card);
+    });
+    const anchor = card.querySelector('.start-actions,#start-button,button.primary');
+    if (anchor && anchor.parentNode === card) card.insertBefore(el, anchor); else card.appendChild(el);
+  }
+  const cur = (sel && sel.value) || save.roadMode || 'oneway';
+  el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.road === cur)));
+}
+
 function missionsPanel(card) {
   let el = card.querySelector('#kano-missions-panel');
   if (!el) { el = document.createElement('div'); el.id = 'kano-missions-panel'; el.dataset.kp = 'missions'; card.appendChild(el); }
@@ -103,9 +127,10 @@ ${row('Real life', 'Your driver gets hungry and tired, so stop to eat and rest. 
 
 function classify(card) {
   missionsPanel(card);
+  roadChoice(card);
   const setKp = (el, page) => { if (el.dataset.kp !== page) el.dataset.kp = page; };
   for (const child of card.children) {
-    if (child.id === 'kano-missions-panel') continue;
+    if (child.id === 'kano-missions-panel' || child.id === 'kano-road-choice') continue;
     if (child.classList.contains('start-extra')) {
       for (const btn of child.children) setKp(btn, btn.id === 'garage-btn' ? 'career' : 'more');
       continue;

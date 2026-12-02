@@ -18,6 +18,7 @@ let highFor = 0;
 let last = 0;
 let frames = 0;
 let clock = 0;
+let stepClock = 0;
 const original = { fogFar: null, cameraFar: null };
 
 function renderer() {
@@ -34,12 +35,9 @@ function apply(r) {
   }
   (r.pedestrians || []).forEach((person, index) => {
     if (!person?.actor) return;
-    person.actor.visible = level === 0 ? true : level === 1 ? index < 3 : false;
+    person.actor.visible = level === 0 ? true : index < (level === 1 ? 10 : 6); // never remove the street crowd entirely
   });
-  if (r.scene?.fog) {
-    if (original.fogFar === null) original.fogFar = r.scene.fog.far;
-    r.scene.fog.far = level >= 3 ? Math.min(original.fogFar, 80) : original.fogFar;
-  }
+  // Fog distance belongs to the phone budget controllers only; changing it here made the whole world flicker.
   if (r.camera) {
     if (original.cameraFar === null) original.cameraFar = r.camera.far;
     const far = level >= 3 ? Math.min(original.cameraFar, 100) : original.cameraFar;
@@ -57,9 +55,9 @@ function tick(now) {
     const r = renderer();
     const playing = Boolean(r?.world?.visible) && (!r.lifeScene || r.lifeScene === 'road') && !document.hidden;
     if (playing) {
-      if (fps < 26) { lowFor += 1; highFor = 0; } else if (fps > 50) { highFor += 1; lowFor = 0; } else { lowFor = 0; highFor = 0; }
-      if (lowFor >= 3 && level < 3) { level += 1; lowFor = 0; }
-      else if (highFor >= 12 && level > 0) { level -= 1; highFor = 0; }
+      if (fps < 26) { lowFor += 1; highFor = 0; } else if (fps > 55) { highFor += 1; lowFor = 0; } else { lowFor = 0; highFor = 0; }
+      if (lowFor >= 5 && level < 2) { level += 1; lowFor = 0; highFor = 0; stepClock = clock; }
+      else if (highFor >= 90 && level > 0 && clock - stepClock > 120) { level -= 1; highFor = 0; stepClock = clock; } // slow, one-way-ish: never flicker between looks
       if (level > 0 || window.kanoFrameGovernorLevel) apply(r);
     }
   }
