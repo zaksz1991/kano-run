@@ -832,6 +832,7 @@ async function start3D() {
     });
 
   // Load remaining assets in batches on mobile.
+  const PEOPLE_FIRST = new Set(['passengerWoman', 'passengerMan', 'pedestrian', 'pedestrianWoman', 'hijabWomanA', 'hijabWomanB', 'hijabWomanC', 'hausaMan', 'hausaFlagger', 'womanShaped', 'building', 'industrialBuilding']);
   if (mobile) {
     const mobileAssetBatches = [
       // The street itself first: buildings and the tiny roadside GLBs are what the player sees most.
@@ -843,6 +844,15 @@ async function start3D() {
         'stopSign',
         'passengerWoman',
         'passengerMan',
+        // People come before vehicles: on a phone the later batches only load when you stop, so people last meant white placeholders and no hijab women.
+        'pedestrian',
+        'pedestrianWoman',
+        'hijabWomanA',
+        'hijabWomanB',
+        'hijabWomanC',
+        'hausaMan',
+        'hausaFlagger',
+        'womanShaped',
       ],
       [
         'car',
@@ -896,6 +906,7 @@ async function start3D() {
           // once per batch, so starting a shift stops the next model from
           // beginning to load. Any current load is allowed to finish safely.
           while (game?.state === 'PLAY') {
+            if (PEOPLE_FIRST.has(key)) break; // people and buildings never wait for you to stop
             await new Promise((resolve) => window.setTimeout(resolve, 700));
             if (!rendererIsCurrent()) return;
           }
