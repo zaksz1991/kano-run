@@ -837,7 +837,8 @@ function disposeModelResources(roots) {
 
 // Several keys share one file (a woman model is the fallback for three different people): download each file once.
 const FETCH_ONCE = new Map();
-function fetchOnce(url) {
+function fetchOnce(rawUrl) {
+  const url = new URL(rawUrl, (typeof document !== 'undefined' && document.baseURI) || location.href).href;
   let pending = FETCH_ONCE.get(url);
   if (!pending) {
     pending = fetch(url, { credentials: 'same-origin' })
@@ -848,6 +849,8 @@ function fetchOnce(url) {
   }
   return pending;
 }
+
+if (typeof window !== 'undefined') window.__kanoFetchOnce = fetchOnce;
 
 function parseGLTF(loader, arrayBuffer, resourcePath) {
   if (typeof loader.parseAsync === 'function') {

@@ -87,7 +87,10 @@ function start() {
   }
 
   const loader = createGLTFLoader();
-  const load = (file) => new Promise((resolve) => loader.load(encodeURI(BASE + file), (g) => resolve(g), undefined, () => resolve(null)));
+  // One download per file (the same woman model stands in several seats); each use still gets its own parsed copy.
+  const bytes = new Map();
+  const fetchBytes = (url) => { if (window.__kanoFetchOnce) return window.__kanoFetchOnce(url).then((r) => (r.ok ? r.buffer : null)).catch(() => null); if (!bytes.has(url)) bytes.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)); return bytes.get(url); };
+  const load = (file) => { const url = encodeURI(BASE + file); return fetchBytes(url).then((buf) => (buf ? new Promise((resolve) => loader.parse(buf.slice(0), url.slice(0, url.lastIndexOf('/') + 1), (g) => resolve(g), () => resolve(null))) : null)); };
 
   let keke = null; let driver = null; const actors = []; let ready = false;
   const mixers = [];
