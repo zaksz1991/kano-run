@@ -1076,6 +1076,13 @@ export class Game {
       } else {
         s.microsleepLeft = 0;
       }
+      // Hunger: a starving driver loses strength, so top speed sags until he eats.
+      const hungry = Number(this.dayCycle?.state?.hunger) || 0;
+      if (hungry >= 90 && s.speed > 24) {
+        s.speed = Math.max(24, s.speed - dt * 3.2);
+        s.hungerToastAt = (s.hungerToastAt ?? 0) - dt;
+        if (s.hungerToastAt <= 0) { s.hungerToastAt = 45; this.ui?.toast?.('You are starving and growing weak. Stop and eat a meal.'); }
+      }
     } catch { /* optional day-cycle adapter */ }
 
     s.crashShake = Math.max(
