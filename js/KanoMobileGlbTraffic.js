@@ -83,7 +83,17 @@ function bake(model, perVertex) {
   return g;
 }
 
+// Phones bake one model per vehicle type, so vary it per session: a different truck / bus each play.
+const VARIANTS = { truck: ['truck', 'truckTanker', 'truckBox'], bus: ['bus', 'busB'] };
+function pickVariants() {
+  const w = window;
+  if (w.__KANO_VEHICLE_MODEL_KEY) return;
+  w.__KANO_VEHICLE_MODEL_KEY = {};
+  for (const [t, list] of Object.entries(VARIANTS)) w.__KANO_VEHICLE_MODEL_KEY[t] = list[Math.floor(Math.random() * list.length)];
+}
+
 function ensure(R) {
+  pickVariants();
   for (const type of TYPES) {
     if (baked.has(type) || requested.has(type)) continue;
     const key = (window.__KANO_VEHICLE_MODEL_KEY && window.__KANO_VEHICLE_MODEL_KEY[type]) || type;

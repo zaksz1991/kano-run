@@ -249,6 +249,7 @@ function addParkedCheckpointKeke(renderer, actor, zone) {
     }
 
     let keke = null;
+    if (renderer.mobile && index > 0) continue; // phones: one parked keke per checkpoint (each is a full-detail model)
     try {
       if (typeof renderer.makeKeke === 'function') keke = renderer.makeKeke();
     } catch (error) {

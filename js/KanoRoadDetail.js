@@ -19,12 +19,15 @@ function lcg(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
 // Shop row gaps at the side streets (also used by the painted shopfront signs below).
 const nearShopGap = (z) => JUNCTIONS.some((j) => [0, 100].some((k) => Math.abs(z - (j - k)) < 8.5));
 
+// Box-built shop rows are retired: the street frontage is now made of the real building models.
+const SHOP_ROWS = 0;
+
 function buildPieces() {
   const items = [];
   const rnd = lcg(20241115);
   const nearJunction = (z) => JUNCTIONS.some((j) => Math.abs(((z - j) % 100 + 150) % 100 - 50) < 13);
   // shop row on the pavement edge: shop body, roof slab, door and window per shop, 8.2 m apart, gaps at side streets
-  for (let i = 0; i < 24; i += 1) {
+  for (let i = 0; i < SHOP_ROWS; i += 1) {
     const z = -i * 8.2 - 4;
     if (nearShopGap(z)) continue;
     const body = WALL_COLORS[(i * 3 + Math.floor(i / 2)) % WALL_COLORS.length];
@@ -35,7 +38,7 @@ function buildPieces() {
     items.push({ base: z + 1.7, x: WALL_X - 0.02, y: 1.25, sx: 0.08, sy: 1.1, sz: 2.2, color: 0x9fc4d6 });
   }
   // the left side gets the same shop row, so both sides of the street match
-  for (let i = 0; i < 24; i += 1) {
+  for (let i = 0; i < SHOP_ROWS; i += 1) {
     const z = -i * 8.2 - 8.1;
     if (nearShopGap(z)) continue;
     const body = WALL_COLORS[(i * 5 + 2) % WALL_COLORS.length];
@@ -107,12 +110,12 @@ function build(renderer) {
 
   // shopfronts painted on the wall: a signboard and a striped awning each, repeating along the street
   const signs = [];
-  for (let i = 0; i < 24; i += 1) {
+  for (let i = 0; i < SHOP_ROWS; i += 1) {
     const base = -i * 8.2 - 4 - 0.2;
     if (nearShopGap(base)) continue;
     signs.push({ base, kind: i % SHOPS.length, side: 1 });
   }
-  for (let i = 0; i < 24; i += 1) {
+  for (let i = 0; i < SHOP_ROWS; i += 1) {
     const base = -i * 8.2 - 8.1 - 0.2;
     if (nearShopGap(base)) continue;
     signs.push({ base, kind: (i + 3) % SHOPS.length, side: -1 });

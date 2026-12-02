@@ -11,7 +11,7 @@ test('tier-aware factory keeps Lambert on phones and Standard on desktop', () =>
 });
 
 test('large instanced black-white kerbs use the tier-aware material factory', () => {
-  const start = source.indexOf("const curbGeometry = new THREE.BoxGeometry(0.28, 0.16, 2.84);");
+  const start = source.indexOf("const curbGeometry = new THREE.CylinderGeometry(0.09, 0.15, 2.84, 6)");
   const end = source.indexOf("const curbMesh = new THREE.InstancedMesh(", start);
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);

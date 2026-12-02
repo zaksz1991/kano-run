@@ -77,11 +77,14 @@ const CATALOG = {
     'vehicles/special/delivery_bus.glb',
   ],
 
+  truckTanker: ['vehicles/special/truck-fuel-tanker.glb'],
+  truckBox: ['vehicles/special/truck-box.glb'],
+  busB: ['vehicles/special/city_bus.glb'],
+
   motorcycle: [
-    'vehicles/special/motorcycle-sport.glb',
     'vehicles/special/bajaj-pulsar.glb',
     'vehicles/special/bajaj-avenger.glb',
-    'vehicles/special/scooter.glb',
+    'vehicles/special/motorcycle-sport.glb',
     // okada.glb and motorcycle.glb are pedal bicycles, so they are never used as a motorbike.
   ],
 
@@ -320,6 +323,9 @@ const TARGET_HEIGHT = {
   taxi: 1.4,
   suv: 1.65,
   truck: 2.35,
+  truckTanker: 2.5,
+  truckBox: 2.6,
+  busB: 2.55,
   bus: 2.55,
   motorcycle: 1.25,
   police: 1.45,
@@ -1092,11 +1098,7 @@ function createSeatedKekeDriver() {
     driverPivot.add(shin);
 
     const shoe = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        0.13,
-        0.07,
-        0.21,
-      ),
+      new THREE.CapsuleGeometry(0.048, 0.13, 2, 6).rotateX(Math.PI / 2),
       shoeMaterial,
     );
 

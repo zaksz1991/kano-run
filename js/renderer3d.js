@@ -359,7 +359,7 @@ export class Renderer3D {
       }
       curbSegment += 1;
     }
-    const curbGeometry = new THREE.BoxGeometry(0.28, 0.16, 2.84);
+    const curbGeometry = new THREE.CylinderGeometry(0.09, 0.15, 2.84, 6).rotateX(Math.PI / 2); // rounded-profile kerb stone
     // Route road-detail shading through the same tier-aware material factory.
     // Phones use Lambert shading; desktop retains Standard material, keeping
     // this large instanced road-edge batch cheaper without changing its colors.

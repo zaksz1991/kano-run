@@ -57,7 +57,7 @@ const ADDITIVE_MISSION_KEYS = new Set([
   'richDramas',
 ]);
 
-const REVERSE_MAX_SPEED = 12;
+const REVERSE_MAX_SPEED = 20;
 const REVERSE_ENGAGE_SPEED = 1.5;
 
 // Pothole contact threshold and swept collision range.
@@ -966,7 +966,7 @@ export class Game {
       if (s.fuel > 0 && s.brake) {
         s.speed +=
           (reverseMax - s.speed) *
-          Math.min(1, 2.6 * dt);
+          Math.min(1, 4.2 * dt);
       } else {
         // Coasting in reverse steadily reduces reverse speed.
         s.speed = Math.max(

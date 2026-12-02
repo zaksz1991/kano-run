@@ -308,7 +308,7 @@ export function createProceduralGoat() {
       lower.castShadow = false;
       lower.receiveShadow = false;
       pivot.add(lower);
-      const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 0.075), hoofMaterial);
+      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.055, 7), hoofMaterial);
       hoof.position.set(0.018, -0.455, 0);
       hoof.castShadow = false;
       hoof.receiveShadow = false;
@@ -343,11 +343,8 @@ function startGoatLoad(system, state) {
   state.goatLoadStarted = true;
   state.goatStatus = 'scanning-existing-glb-inventory';
   cultureAudit.goatAssetStatus = state.goatStatus;
-  discoverGoatPath().then((relativePath) => {
-    if (!relativePath) {
-      installProceduralGoatFallback(system, state, 'no-goat-glb-found-in-inventory');
-      return;
-    }
+  discoverGoatPath().then((found) => {
+    const relativePath = found || 'world/animals/goat.glb'; // the shipped goat model, never the box-hoof fallback
     const base = String(system.renderer?.models?.basePath || '/assets/models/').replace(/\/?$/, '/');
     const url = `${base}${relativePath.split('/').map((part) => encodeURIComponent(part)).join('/')}`;
     state.goatStatus = 'loading-existing-goat-glb';

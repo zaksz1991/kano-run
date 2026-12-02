@@ -304,7 +304,7 @@ export class KekeDynamics {
         metalness: 0.05,
       });
       const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(lampWidth, lampHeight, lampDepth),
+        new THREE.CylinderGeometry(Math.max(lampWidth, lampHeight) / 2, Math.max(lampWidth, lampHeight) / 2, lampDepth, 14).rotateX(Math.PI / 2),
         material,
       );
       mesh.name = name;

@@ -149,6 +149,7 @@ export class KanoSceneUpgrade {
     this.shopAwnings = this.addInstanced(root, awningGeo, awningMat, slots.length, 'KANO_MARKET_AWNINGS');
     this.shopCounters = this.addInstanced(root, counterGeo, counterMat, slots.length, 'KANO_MARKET_COUNTERS');
     this.shopCrates = this.addInstanced(root, crateGeo, crateMat, slots.length * 3, 'KANO_MARKET_PRODUCE_CRATES');
+    for (const m of [this.shopBodies, this.shopAwnings, this.shopCounters, this.shopCrates]) m.visible = false; // box market kit retired; real stall models are used
 
     slots.forEach((slot, index) => {
       this.shopBodies.setColorAt(index, this.tempColor.setHex(slot.bodyColor));
@@ -484,7 +485,7 @@ export class KanoSceneUpgrade {
       const leg = new THREE.Mesh(this.ownGeometry(new THREE.CylinderGeometry(0.06, 0.07, 0.55, 6)), mat(0x292f32));
       leg.position.y = -0.25;
       legPivot.add(leg);
-      const foot = new THREE.Mesh(this.ownGeometry(new THREE.BoxGeometry(0.12, 0.07, 0.20)), mat(0x1e2324));
+      const foot = new THREE.Mesh(this.ownGeometry(new THREE.CapsuleGeometry(0.045, 0.12, 2, 6).rotateX(Math.PI / 2)), mat(0x1e2324));
       foot.position.set(0, -0.53, -0.035);
       legPivot.add(foot);
       legPivots.push({ side, pivot: legPivot });
@@ -516,7 +517,7 @@ export class KanoSceneUpgrade {
       prop.position.set(0, -0.42, -0.02);
       armPivots[0].pivot.add(prop);
     } else if (action === 'clean') {
-      prop = new THREE.Mesh(this.ownGeometry(new THREE.BoxGeometry(0.18, 0.10, 0.04)), mat(0xe9d9b5));
+      prop = new THREE.Mesh(this.ownGeometry(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 10).rotateX(Math.PI / 2)), mat(0xe9d9b5));
       prop.position.set(0.02, -0.47, 0.03);
       armPivots[1].pivot.add(prop);
     }
@@ -784,7 +785,7 @@ export class KanoSceneUpgrade {
       shin.position.set(side * 0.105, -0.43, -0.30);
       shin.rotation.x = -0.3;
       pivot.add(shin);
-      const shoe = new THREE.Mesh(this.ownGeometry(new THREE.BoxGeometry(0.13, 0.07, 0.19)), shoeMaterial);
+      const shoe = new THREE.Mesh(this.ownGeometry(new THREE.CapsuleGeometry(0.048, 0.11, 2, 6).rotateX(Math.PI / 2)), shoeMaterial);
       shoe.position.set(side * 0.105, -0.55, -0.38);
       pivot.add(shoe);
     }
