@@ -89,14 +89,12 @@ const CATALOG = {
   ],
 
   police: [
-    'vehicles/special/police.glb',
     'world/props/Police-Car.glb',
     'vehicles/cars/2006_kia_ceed.glb',
   ],
 
   karota: [
     'vehicles/special/karota.glb',
-    'vehicles/special/police.glb',
   ],
 
   ambulance: [
