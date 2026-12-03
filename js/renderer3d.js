@@ -4838,21 +4838,21 @@ export class Renderer3D {
 
           const beaconColor = zone.type === 'drop' ? 0xffc400 : zone.type === 'fuel' ? 0x3aa0ff : 0x2fe08d;
           const bay = new THREE.Mesh(
-            new THREE.PlaneGeometry(2.4, 5.2),
+            new THREE.PlaneGeometry(1.7, 4.6),
             new THREE.MeshBasicMaterial({ color: beaconColor, transparent: true, opacity: 0.55, depthWrite: false, fog: false }), // green pick-up / yellow drop-off bay
           );
           bay.rotation.x = -Math.PI / 2;
-          bay.position.set(-1.7 * stopSide, 0.045, 0.15);
+          bay.position.set(zone.type === 'fuel' ? -1.7 * stopSide : deckX, 0.045, 0.15); // painted bay sits on the shoulder deck beside the sign
           bay.material.userData.kanoNoShift = true;
           bay.name = 'KANO_STOP_BEACON';
           actor.add(bay);
           // Bright painted outline around the coloured bay.
           const edgeMaterial = new THREE.MeshBasicMaterial({ color: beaconColor, transparent: true, opacity: 1, depthWrite: false, fog: false });
           edgeMaterial.userData.kanoNoShift = true;
-          for (const [w, d, ex, ez] of [[2.4, 0.1, 0, 2.55], [2.4, 0.1, 0, -2.55], [0.1, 5.2, 1.15, 0], [0.1, 5.2, -1.15, 0]]) {
+          for (const [w, d, ex, ez] of [[1.7, 0.1, 0, 2.25], [1.7, 0.1, 0, -2.25], [0.1, 4.6, 0.8, 0], [0.1, 4.6, -0.8, 0]]) {
             const edge = new THREE.Mesh(new THREE.PlaneGeometry(w, d), edgeMaterial);
             edge.rotation.x = -Math.PI / 2;
-            edge.position.set(-1.7 * stopSide + ex, 0.05, 0.15 + ez);
+            edge.position.set((zone.type === 'fuel' ? -1.7 * stopSide : deckX) + ex, 0.05, 0.15 + ez);
             edge.name = 'KANO_STOP_BEACON_EDGE';
             actor.add(edge);
           }
@@ -5681,11 +5681,15 @@ export class Renderer3D {
 
     // Keep the keke body safely inside the painted kerbs. The earlier ±4.5
     // visual range let half the vehicle leave the road and clip on narrow phones.
+    // On open road the keke may reach the grey shoulder deck (pick-ups and drop-offs happen there);
+    // up on a flyover deck it stays inside the parapets.
+    const onFlyoverDeck = this._kanoFlyoverCurrentIndex != null && this.__kanoFlyMode !== 'side';
+    const reachX = onFlyoverDeck ? 3.45 : 5.4;
     const laneX = Math.max(
-      -3.45,
+      -reachX,
       Math.min(
-        3.45,
-        (state.steer || 0) * 3 +
+        reachX,
+        (state.steer || 0) * 3 * (reachX / 3.45) +
           (state.pullOverSide || 0) * 2.35,
       ),
     );
