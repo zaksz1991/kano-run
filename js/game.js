@@ -771,6 +771,7 @@ export class Game {
         Math.abs(vehicle.lane - (this.s.targetLane + 1)) < 0.5
       ) {
         vehicle.hornBoosted = true;
+        if (Math.random() < 0.5) setTimeout(() => this.audio?.distantHorn?.(), 400 + Math.random() * 500);
         vehicle.speedKmh = Math.min(52, vehicle.speedKmh * 1.35 + 3);
       }
     }

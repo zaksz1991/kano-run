@@ -462,10 +462,27 @@ export class AudioManager {
       const source = ctx.createBufferSource();
       source.buffer = this.hornBuffer;
       const gain = ctx.createGain();
-      gain.gain.value = 0.95;
+      gain.gain.value = 1.9; // horn.mp3 peaks near 0.45, so lift it to a clearly audible level without clipping
       source.connect(gain);
       gain.connect(ctx.destination);
       source.start(0, HORN_START_OFFSET + 0.04);
+      return true;
+    } catch { return false; }
+  }
+
+  // Other drivers answer your horn with the same recording, quieter and at a slightly different pitch.
+  distantHorn() {
+    const ctx = this.ensureContext();
+    if (!this.enabled || this.disposed || !ctx || !this.hornBuffer) return false;
+    try {
+      const source = ctx.createBufferSource();
+      source.buffer = this.hornBuffer;
+      source.playbackRate.value = 0.9 + Math.random() * 0.22;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.5;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(0, HORN_START_OFFSET + 0.04, 0.7);
       return true;
     } catch { return false; }
   }
