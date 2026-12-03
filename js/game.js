@@ -2493,6 +2493,8 @@ export class Game {
         'waterSeller',
         'rainStorm',
         'accidentAhead',
+        'engineHot',
+        'fuelScarcity',
         ...(s.passengers && s.passengers.length ? ['fareHaggle'] : []),
       ];
 
@@ -2875,6 +2877,26 @@ export class Game {
         ],
       },
 
+      engineHot: {
+        kicker: 'ENGINE TROUBLE',
+        title: 'The engine is running hot.',
+        copy: 'The keke is smelling of hot oil and the engine is losing power. Pull over and let it cool, or keep going and risk damage.',
+        choices: [
+          ['PULL OVER & COOL', 'engineCool'],
+          ['KEEP GOING', 'engineRisk'],
+        ],
+      },
+
+      fuelScarcity: {
+        kicker: 'FUEL SCARCITY',
+        title: 'Fuel is scarce today.',
+        copy: 'Queues are forming at the stations and the price has gone up. Buy a little from the roadside sellers now, or keep going.',
+        choices: [
+          ['BUY FUEL · ₦400', 'scarceBuy'],
+          ['KEEP GOING', 'skipLife'],
+        ],
+      },
+
       rainStorm: {
         kicker: 'RAINY SEASON',
         title: 'Heavy rain is flooding the road ahead.',
@@ -3252,6 +3274,28 @@ export class Game {
           s.speed,
           40,
         );
+      }
+    } else if (type === 'engineHot') {
+      if (action === 'engineCool') {
+        s.speed = Math.min(s.speed, 2);
+        s.fatigue = Math.max(0, (s.fatigue || 0) - 4);
+        this.ui.toast('You let the engine cool · back on the road soon');
+      } else if (Math.random() < 0.6) {
+        s.condition = Math.max(0, s.condition - 10);
+        s.speed = Math.min(s.speed, 12);
+        this.ui.toast('The engine took damage · keke condition -10');
+      } else {
+        this.ui.toast('The engine held · you got lucky');
+      }
+    } else if (type === 'fuelScarcity') {
+      if (action === 'scarceBuy') {
+        if (s.score >= 400) {
+          s.score -= 400;
+          s.fuel = Math.min(100, s.fuel + 28);
+          this.ui.toast('Bought roadside fuel · +28% fuel');
+        } else {
+          this.ui.toast('Not enough cash for fuel');
+        }
       }
     } else if (type === 'rainStorm') {
       if (action === 'rainSlow') {
