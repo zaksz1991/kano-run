@@ -318,42 +318,6 @@ const KANO_EXISTING_ENVIRONMENT_ASSETS = [
     mobilePlacements: [],
   },
   {
-    id: 'dirtGround',
-    path: 'environment/ground/low_poly_dirt_ground.glb',
-    role: 'shoulder-dirt',
-    targetSpan: 8.2,
-    placements: [
-      { x: -7.25, z: -27 }, { x: 7.35, z: -91 }, { x: -7.65, z: -156 },
-    ],
-    mobilePlacements: [
-      { x: -7.25, z: -27 }, { x: 7.35, z: -112 },
-    ],
-  },
-  {
-    id: 'sandTracks',
-    path: 'environment/ground/close_sand_with_tracks.glb',
-    role: 'tracked-sand-shoulder',
-    targetSpan: 7.3,
-    placements: [
-      { x: 7.1, z: -48 }, { x: -7.4, z: -119 }, { x: 7.45, z: -196 },
-    ],
-    mobilePlacements: [
-      { x: 7.1, z: -48 }, { x: -7.4, z: -157 },
-    ],
-  },
-  {
-    id: 'sandHandprints',
-    path: 'environment/ground/sand_with_handprints_tile_texture.glb',
-    role: 'sandy-shoulder-detail',
-    targetSpan: 5.7,
-    placements: [
-      { x: -7.0, z: -72 }, { x: 7.35, z: -163 },
-    ],
-    mobilePlacements: [
-      { x: -7.0, z: -78 },
-    ],
-  },
-  {
     id: 'brokenAsphalt',
     path: 'environment/ground/manhole_cover_on_broken_asphalt_road.glb',
     role: 'road-surface-detail',

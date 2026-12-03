@@ -80,6 +80,7 @@ const CATALOG = {
   truckTanker: ['vehicles/special/truck-fuel-tanker.glb'],
   truckBox: ['vehicles/special/truck-box.glb'],
   busB: ['vehicles/special/city_bus.glb'],
+  busC: ['vehicles/special/city-bus-nagoya.glb'],
 
   motorcycle: [
     'vehicles/special/bajaj-pulsar.glb',
@@ -324,6 +325,7 @@ const TARGET_HEIGHT = {
   truckTanker: 2.5,
   truckBox: 2.6,
   busB: 2.55,
+  busC: 2.55,
   bus: 2.55,
   motorcycle: 1.25,
   police: 1.45,

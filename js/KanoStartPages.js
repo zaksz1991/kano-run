@@ -42,7 +42,7 @@ function css() {
 #start-screen[data-kpage="career"] .start-card button[data-kp="career"]{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:58px;margin:0 0 10px;font-size:16px;letter-spacing:.06em}
 #start-screen[data-kpage="play"] .start-card>.kano-keke-hero{height:min(23vh,178px)!important;margin:2px 0 8px!important}
 #start-screen[data-kpage="play"] .start-card>.subtitle{margin-bottom:4px!important}
-#start-screen[data-kpage="play"] .start-card>#kano-resume-run-button[data-kp]{display:block!important}
+#start-screen[data-kpage="play"] .start-card>#kano-resume-run-button[data-kp]:not(:empty){display:block!important}
 #kano-start-tabs{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;display:flex;gap:6px;width:min(94%,440px);padding:6px;border-radius:16px;background:rgba(9,14,20,.94);border:1px solid rgba(245,196,49,.5);box-shadow:0 8px 24px #0009}
 #kano-start-tabs button{flex:1;min-height:44px;border-radius:11px;border:1px solid transparent;background:transparent;color:#cfd8df;font:800 12px/1.1 system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;touch-action:manipulation}
 #kano-start-tabs button span{display:block;font-size:17px;margin-bottom:2px}

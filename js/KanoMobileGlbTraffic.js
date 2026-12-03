@@ -84,7 +84,7 @@ function bake(model, perVertex) {
 }
 
 // Phones bake one model per vehicle type, so vary it per session: a different truck / bus each play.
-const VARIANTS = { truck: ['truck', 'truckTanker', 'truckBox'], bus: ['bus', 'busB'] };
+const VARIANTS = { truck: ['truck', 'truckTanker', 'truckBox'], bus: ['busB', 'busC'] };
 function pickVariants() {
   const w = window;
   if (w.__KANO_VEHICLE_MODEL_KEY) return;

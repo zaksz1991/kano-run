@@ -394,7 +394,7 @@ export class Game {
       this.spawnZone(index);
     }
 
-    const trafficCount = this.mobile ? 5 : 8;
+    const trafficCount = this.mobile ? 7 : 8;
 
     for (let index = 0; index < trafficCount; index += 1) {
       this.spawnTraffic(index);
@@ -549,10 +549,9 @@ export class Game {
       'car',
     ];
 
+    types.push('truck', 'bus');
     if (!this.mobile) {
       types.push(
-        'truck',
-        'bus',
         'police',
         'karota',
       );
