@@ -115,7 +115,7 @@ function missionsPanel(card) {
   const html = `<h3>YOUR MISSION NOW</h3>${row('Level ' + cur + ' challenge', 'Finish it to unlock Level ' + Math.min(10, cur + 1) + '. Every level is harder and pays more.', false)}
 <h3>MISSION ACCOMPLISHED</h3>${row(done + ' challenge level' + (done === 1 ? '' : 's') + ' finished', done ? 'Well done. Keep going for the next level.' : 'Nothing finished yet. Start a run and complete your first challenge.', done > 0)}
 <h3>HOW IT WORKS</h3>
-${row('Passengers', 'Look for the green PICK UP sign and the yellow ring on the road. Stop inside the ring and wait for them to board.', false)}
+${row('Passengers', 'Look for the green PICK UP sign on the side of the road. Pull over onto the grey shoulder beside it and wait for them to board.', false)}
 ${row('Where is the passenger?', 'The top-left box tells you the pick-up place and the distance in metres.', false)}
 ${row('Drop-off and pay', 'Drive to the drop-off place. The customer pays. If they have no change or no cash, you can accept a transfer.', false)}
 ${row('Unlock a new keke or driver', 'Earn money from fares, open GARAGE on MY LIFE. You have ₦' + money + '. Pick what you can afford.', false)}
