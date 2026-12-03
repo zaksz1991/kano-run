@@ -746,6 +746,24 @@ export class Game {
     // Reverse gear: BRAKE is the reverse accelerator.
   }
 
+  // Light rain effect for the flood situation: a CSS overlay (no extra 3D cost on phones).
+  showRain(seconds = 22) {
+    try {
+      let el = document.getElementById('kano-rain');
+      if (!el) {
+        const style = document.createElement('style');
+        style.textContent = '@keyframes kanoRain{from{background-position:0 0}to{background-position:-60px 240px}}#kano-rain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .8s;background:repeating-linear-gradient(105deg,rgba(210,225,245,.0) 0 14px,rgba(210,225,245,.28) 15px 16px,rgba(210,225,245,0) 17px 30px);background-size:60px 240px;animation:kanoRain .35s linear infinite}#kano-rain.on{opacity:.55}';
+        document.head.appendChild(style);
+        el = document.createElement('div');
+        el.id = 'kano-rain';
+        document.body.appendChild(el);
+      }
+      el.classList.add('on');
+      clearTimeout(this.__rainTimer);
+      this.__rainTimer = setTimeout(() => el.classList.remove('on'), seconds * 1000);
+    } catch { /* decorative only */ }
+  }
+
   horn() {
     if (this.state !== 'PLAY' || this.s.event) {
       return;
@@ -3299,6 +3317,7 @@ export class Game {
         }
       }
     } else if (type === 'rainStorm') {
+      this.showRain(22);
       if (action === 'rainSlow') {
         s.speed = Math.min(s.speed, 14);
         this.ui.toast('Good call · you slowed down through the water');
