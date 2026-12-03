@@ -2491,6 +2491,9 @@ export class Game {
         'fuelQueueLife',
         'weddingLife',
         'waterSeller',
+        'rainStorm',
+        'accidentAhead',
+        ...(s.passengers && s.passengers.length ? ['fareHaggle'] : []),
       ];
 
       const next = activities.filter(
@@ -2872,6 +2875,36 @@ export class Game {
         ],
       },
 
+      rainStorm: {
+        kicker: 'RAINY SEASON',
+        title: 'Heavy rain is flooding the road ahead.',
+        copy: 'Water is rising at the edge of the tarmac and the road is slippery. Slow down, or push on and risk a skid.',
+        choices: [
+          ['SLOW DOWN', 'rainSlow'],
+          ['PUSH ON', 'rainPush'],
+        ],
+      },
+
+      accidentAhead: {
+        kicker: 'ROAD ACCIDENT',
+        title: 'There is an accident ahead.',
+        copy: 'Two vehicles have collided and people are standing in the road. You can stop and help, or drive carefully around.',
+        choices: [
+          ['STOP AND HELP', 'accidentHelp'],
+          ['DRIVE AROUND', 'accidentPass'],
+        ],
+      },
+
+      fareHaggle: {
+        kicker: 'PASSENGER BARGAIN',
+        title: 'Your passenger wants a cheaper fare.',
+        copy: 'Kai, driver, too much! The passenger says the price is high and offers less. Take the lower fare or hold your price.',
+        choices: [
+          ['ACCEPT LESS · -20%', 'haggleAccept'],
+          ['HOLD YOUR PRICE', 'haggleHold'],
+        ],
+      },
+
       schoolRun: {
         kicker: 'SCHOOL GATE · MORNING RUSH',
         title: 'A parent needs a school run.',
@@ -3219,6 +3252,42 @@ export class Game {
           s.speed,
           40,
         );
+      }
+    } else if (type === 'rainStorm') {
+      if (action === 'rainSlow') {
+        s.speed = Math.min(s.speed, 14);
+        this.ui.toast('Good call · you slowed down through the water');
+      } else if (Math.random() < 0.5) {
+        s.condition = Math.max(0, s.condition - 8);
+        s.speed = Math.min(s.speed, 10);
+        this.ui.toast('You skidded in the water · keke condition -8');
+      } else {
+        this.ui.toast('You got through the flood · lucky this time');
+      }
+    } else if (type === 'accidentAhead') {
+      if (action === 'accidentHelp') {
+        s.speed = Math.min(s.speed, 3);
+        const reward = 300;
+        s.score += reward;
+        this.ui.toast(`You helped at the accident · people thanked you · +₦${reward}`);
+      } else {
+        s.heat = Math.min(100, s.heat + 4);
+        s.speed = Math.min(s.speed, 18);
+        this.ui.toast('You drove around the accident');
+      }
+    } else if (type === 'fareHaggle') {
+      const rider = s.passengers[0];
+      if (rider) {
+        if (action === 'haggleAccept') {
+          rider.fare = Math.max(50, Math.floor(rider.fare * 0.8));
+          this.ui.toast(`Fare lowered to ₦${rider.fare.toLocaleString()}`);
+        } else if (Math.random() < 0.5) {
+          rider.fare = Math.floor(rider.fare * 1.1);
+          this.ui.toast('The passenger agreed · small tip added');
+        } else {
+          s.passengers.shift();
+          this.ui.toast('The passenger got down and walked away');
+        }
       }
     } else if (type === 'schoolRun') {
       if (action === 'takeSchoolRun') {
