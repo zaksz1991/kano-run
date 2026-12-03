@@ -30,6 +30,19 @@
     });
   })();
   </script>
+  <script>
+  // Load watchdog: on a dead connection or a failed download, show a clear message with a Reload button instead of a frozen screen.
+  (function () {
+    setTimeout(function () {
+      if (window.kanoGame && window.kanoRenderer) return;
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0c1a2b;color:#fff;font:600 17px/1.5 system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center';
+      d.innerHTML = '<div style="font-size:26px;font-weight:800;color:#f5c431;margin-bottom:12px">KANO LIFE</div>The game is taking too long to load.<br>Check your data connection, then try again.<br><br><button style="font:800 17px system-ui;padding:14px 28px;border:0;border-radius:14px;background:#f5c431;color:#0c1a2b" onclick="location.reload()">TRY AGAIN</button>';
+      (document.body || document.documentElement).appendChild(d);
+      var t = setInterval(function () { if (window.kanoGame && window.kanoRenderer) { d.remove(); clearInterval(t); } }, 1000);
+    }, 45000);
+  })();
+  </script>
   <script type="importmap">
   {
     "imports": {
