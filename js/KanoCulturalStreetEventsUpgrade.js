@@ -225,25 +225,12 @@ function makeRoadsideChildren(system) {
   return state.children.length > 0;
 }
 
+// The old GLB inventory file is not shipped with the game, so asking for it only caused a
+// failed request on every start. The goat model lives at a known path.
+const LEGACY_AUDIT_URL = '/assets/models/model-catalog-audit.generated.json';
+const KNOWN_GOAT_PATH = 'world/animals/goat.glb';
 async function discoverGoatPath() {
-  const response = await fetch('/assets/models/model-catalog-audit.generated.json', { cache: 'no-store' });
-  if (!response.ok) throw new Error(`GLB inventory request returned HTTP ${response.status}`);
-  const report = await response.json();
-  const files = Array.isArray(report?.files) ? report.files : [];
-  const candidates = files.filter((file) => {
-    const combined = `${file?.path || ''} ${(file?.internalNames || []).join(' ')}`.toLowerCase().replace(/[_-]+/g, ' ');
-    return /\b(goat|goats|caprine|dwarf goat|domestic goat)\b/.test(combined)
-      && !/\b(goat cheese|goat milk|logo|icon|text|sign)\b/.test(combined)
-      && String(file?.path || '').toLowerCase().endsWith('.glb');
-  });
-  candidates.sort((a, b) => {
-    const score = (file) => {
-      const value = `${file.path} ${(file.internalNames || []).join(' ')}`.toLowerCase();
-      return (/(animals?|livestock)/.test(value) ? 0 : 1) + (/(goat|caprine)/.test(value) ? 0 : 1);
-    };
-    return score(a) - score(b) || String(a.path).localeCompare(String(b.path));
-  });
-  return candidates[0]?.path || null;
+  return KNOWN_GOAT_PATH;
 }
 
 export function createProceduralGoat() {

@@ -764,6 +764,16 @@ export class Game {
     } catch { /* decorative only */ }
   }
 
+  // Family and friends are remembered between sessions.
+  rememberPeople() {
+    try {
+      save.lifestyle = save.lifestyle || {};
+      save.lifestyle.family = { ...(this.s.family || { girlfriend: 0, home: 0, kin: 0 }) };
+      save.lifestyle.friends = this.s.friends || save.lifestyle.friends || 0;
+      persist();
+    } catch { /* optional */ }
+  }
+
   horn() {
     if (this.state !== 'PLAY' || this.s.event) {
       return;
@@ -2233,6 +2243,7 @@ export class Game {
       if (Number.isFinite(tip) && tip > 0) dayFareMultiplier *= clamp(tip, 0.85, 1);
     } catch { /* Ignore a failing optional day-cycle adapter. */ }
     fare = Math.floor(fare * dayFareMultiplier);
+    if (s.farePerk && performance.now() < s.farePerk.until) fare = Math.floor(fare * (1 + s.farePerk.bonus));
 
     const tripStart = passenger.tripStart || {};
     const safeTrip =
@@ -2510,11 +2521,18 @@ export class Game {
         'fuelQueueLife',
         'weddingLife',
         'waterSeller',
-        'rainStorm',
+        ...(window.__kanoSeasonApplied === 'rainy' ? ['rainStorm', 'rainStorm', 'rainStorm'] : window.__kanoSeasonApplied === 'harmattan' ? [] : ['rainStorm']),
         'accidentAhead',
         'engineHot',
         'fuelScarcity',
+        'girlfriendCall',
+        'wifeBirth',
+        'bereavement',
+        'newFriend',
+        'hireHelper',
+        'roadsideBuy',
         ...(s.passengers && s.passengers.length ? ['fareHaggle'] : []),
+        ...(() => { const f = s.family || save.lifestyle?.family; if (!f) return []; const v = Object.values(f); return [...(v.some((n) => n >= 4) ? ['familyBlessing'] : []), ...(v.some((n) => n <= -2) ? ['familyAngry', 'familyAngry'] : [])]; })(),
       ];
 
       const next = activities.filter(
@@ -2893,6 +2911,88 @@ export class Game {
         choices: [
           ['GIVE ₦500', 'robPay'],
           ['HORN & ESCAPE', 'robRun'],
+        ],
+      },
+
+      familyBlessing: {
+        kicker: '📞 PHONE CALL · THE PEOPLE YOU SUPPORT',
+        title: 'They are calling to thank you and pray for your work.',
+        copy: 'Because you have looked after the people who depend on you, they remember you in their prayers.',
+        choices: [
+          ['SAY AMEEN, THANK YOU', 'blessThanks'],
+        ],
+      },
+
+      familyAngry: {
+        kicker: '📞 PHONE CALL · TROUBLE AT HOME',
+        title: 'They are upset: “You have forgotten us!”',
+        copy: 'You have not been supporting the people who depend on you. Send something small and apologise, or let it go.',
+        choices: [
+          ['APOLOGISE · SEND ₦1,000', 'angryApologise'],
+          ['LET IT GO', 'angryIgnore'],
+        ],
+      },
+
+      girlfriendCall: {
+        kicker: '📞 PHONE CALL · YOUR GIRLFRIEND',
+        title: '“Baby, please, it is urgent. I need ₦5,000 today.”',
+        copy: 'She says she needs it for rent and will explain later. You can send what you have, send less, or let the call ring.',
+        choices: [
+          ['SEND ₦5,000', 'callSend5000'],
+          ['SEND ₦2,000', 'callSend2000'],
+          ['IGNORE THE CALL', 'callIgnore'],
+        ],
+      },
+
+      wifeBirth: {
+        kicker: '📞 PHONE CALL · FAMILY',
+        title: 'Your wife has delivered safely. Congratulations, baby is here!',
+        copy: 'The family is celebrating at the hospital. The hospital bill and the naming ceremony need money. Send what you can.',
+        choices: [
+          ['SEND ₦10,000', 'birthSend10000'],
+          ['SEND ₦4,000', 'birthSend4000'],
+          ['PROMISE TO COME LATER', 'birthLater'],
+        ],
+      },
+
+      bereavement: {
+        kicker: '📞 PHONE CALL · FAMILY',
+        title: 'Sad news: your uncle has passed away. Innalillahi wa inna ilaihi raji’un.',
+        copy: 'The family is gathering for the burial. Relatives are contributing for the funeral and for those who travelled.',
+        choices: [
+          ['CONTRIBUTE ₦6,000', 'deathSend6000'],
+          ['CONTRIBUTE ₦2,000', 'deathSend2000'],
+          ['PRAY AND CALL BACK', 'deathLater'],
+        ],
+      },
+
+      newFriend: {
+        kicker: 'NEW FRIEND',
+        title: 'A fellow driver at the park wants to be your friend.',
+        copy: 'He offers to tell you where the best fares are this week. Buy him tea and kola to start the friendship.',
+        choices: [
+          ['BUY HIM TEA · ₦500', 'friendTea'],
+          ['JUST GREET HIM', 'friendGreet'],
+        ],
+      },
+
+      hireHelper: {
+        kicker: 'HIRE A HELPER',
+        title: 'A young man offers to be your conductor for the day.',
+        copy: 'He will call passengers and watch the keke at stops. He wants ₦1,500 for the day.',
+        choices: [
+          ['HIRE HIM · ₦1,500', 'hireYes'],
+          ['NO, THANKS', 'skipLife'],
+        ],
+      },
+
+      roadsideBuy: {
+        kicker: 'ROADSIDE TRADER',
+        title: 'A trader offers you a cold drink and a hand fan.',
+        copy: 'It will cool you down and help you stay awake on the road. ₦700 for both.',
+        choices: [
+          ['BUY · ₦700', 'buyCool'],
+          ['NO, THANKS', 'skipLife'],
         ],
       },
 
@@ -3294,6 +3394,75 @@ export class Game {
           40,
         );
       }
+    } else if (type === 'girlfriendCall' || type === 'wifeBirth' || type === 'bereavement') {
+      const sums = { callSend5000: 5000, callSend2000: 2000, birthSend10000: 10000, birthSend4000: 4000, deathSend6000: 6000, deathSend2000: 2000 };
+      const amount = sums[action] || 0;
+      s.family = s.family || save.lifestyle?.family || { girlfriend: 0, home: 0, kin: 0 };
+      const bucket = type === 'girlfriendCall' ? 'girlfriend' : type === 'wifeBirth' ? 'home' : 'kin';
+      if (amount > 0) {
+        if (s.score >= amount) {
+          s.score -= amount;
+          s.family[bucket] += amount >= 4000 ? 2 : 1;
+          s.fatigue = Math.max(0, (s.fatigue || 0) - 2);
+          this.ui.toast(type === 'girlfriendCall'
+            ? `You sent ₦${amount.toLocaleString()} · she says thank you, baby`
+            : type === 'wifeBirth'
+              ? `You sent ₦${amount.toLocaleString()} · the family prays for the baby`
+              : `You contributed ₦${amount.toLocaleString()} · the family is grateful`);
+        } else if (s.score > 0) {
+          const part = Math.floor(s.score / 100) * 100;
+          s.score -= part;
+          this.ui.toast(`You only had ₦${part.toLocaleString()} to send. They understood.`);
+        } else {
+          this.ui.toast('You had no money to send. Work some fares first.');
+        }
+      } else {
+        s.family[bucket] -= 1;
+        this.ui.toast(type === 'girlfriendCall' ? 'She is upset you did not pick up' : type === 'wifeBirth' ? 'They will wait for you at home' : 'You will call the family back after prayers');
+      }
+      this.rememberPeople();
+    } else if (type === 'familyBlessing') {
+      s.family = s.family || save.lifestyle?.family || { girlfriend: 0, home: 0, kin: 0 };
+      if (action === 'blessThanks') {
+        if (s.family.girlfriend >= 4) { s.score += 1500; this.ui.toast('She sent ₦1,500 back for your fuel · thank you, baby'); }
+        else { s.farePerk = { until: performance.now() + 6 * 60 * 1000, bonus: 0.08 }; s.fatigue = Math.max(0, (s.fatigue || 0) - 6); this.ui.toast('The family prayed for you · fares +8% and you feel lighter'); }
+      }
+      this.rememberPeople();
+    } else if (type === 'familyAngry') {
+      s.family = s.family || save.lifestyle?.family || { girlfriend: 0, home: 0, kin: 0 };
+      const low = Object.keys(s.family).find((k) => s.family[k] <= -2) || 'home';
+      if (action === 'angryApologise' && s.score >= 1000) {
+        s.score -= 1000; s.family[low] += 2; this.ui.toast('You sent ₦1,000 and apologised · things are calmer');
+      } else {
+        s.family[low] -= 1; s.fatigue = Math.min(100, (s.fatigue || 0) + 5); this.ui.toast('The quarrel weighs on you · you feel more tired');
+      }
+      this.rememberPeople();
+    } else if (type === 'newFriend') {
+      s.friends = (s.friends || save.lifestyle?.friends || 0) + 1;
+      this.rememberPeople();
+      if (action === 'friendTea' && s.score >= 500) {
+        s.score -= 500;
+        s.farePerk = { until: performance.now() + 5 * 60 * 1000, bonus: 0.1 };
+        this.ui.toast('New friend made · he shared a tip: fares +10% for a while');
+      } else {
+        this.ui.toast('You greeted him. A friendship begins.');
+      }
+    } else if (type === 'hireHelper') {
+      if (s.score >= 1500) {
+        s.score -= 1500;
+        s.farePerk = { until: performance.now() + 8 * 60 * 1000, bonus: 0.12 };
+        this.ui.toast('Helper hired · he calls passengers for you: fares +12%');
+      } else {
+        this.ui.toast('You could not afford a helper today');
+      }
+    } else if (type === 'roadsideBuy') {
+      if (s.score >= 700) {
+        s.score -= 700;
+        s.fatigue = Math.max(0, (s.fatigue || 0) - 12);
+        this.ui.toast('Cold drink and fan · you feel fresh again');
+      } else {
+        this.ui.toast('Not enough cash');
+      }
     } else if (type === 'engineHot') {
       if (action === 'engineCool') {
         s.speed = Math.min(s.speed, 2);
@@ -3676,6 +3845,7 @@ export class Game {
       score: s.score,
       fares: s.fares,
       distance: s.distance,
+      seconds: s.elapsed,
       driver: this.driver.name,
       mode: this.mode,
     });

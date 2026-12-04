@@ -580,6 +580,15 @@ export class KanoGLBAnimationManager {
       const oldPerson = waitingActors?.[0];
       if (!oldPerson?.isObject3D) continue;
 
+      // A real GLB person already stands here. KanoInteractionReliability ranks the loaded
+      // models for every stop, so this fallback only replaces procedural placeholders.
+      // Without this, the two modules swapped the person back and forth on every frame
+      // (flicker, plus thousands of wasted model clones and GPU uploads).
+      if (oldPerson.userData?.modelManagerInstance) {
+        actor.userData.waitingUsingModel = true;
+        continue;
+      }
+
       const preferredKey = actor.userData.waitingModelKey || 'passenger';
       const orderedKeys = CHARACTER_FALLBACKS[preferredKey] ||
         CHARACTER_FALLBACKS.passenger;

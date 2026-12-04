@@ -99,6 +99,7 @@ export function normaliseSave(parsed = {}) {
         score: Math.floor(entry.score),
         distance: Number.isFinite(entry.distance) && entry.distance >= 0
           ? Number(entry.distance.toFixed(3)) : 0,
+        ...(Number.isFinite(entry.seconds) && entry.seconds >= 0 ? { seconds: Math.round(entry.seconds) } : {}),
         driver: typeof entry.driver === 'string' ? entry.driver.slice(0, 60) : 'Ruffneck',
         mode: typeof entry.mode === 'string' ? entry.mode.slice(0, 30) : 'career',
         date: Number.isFinite(entry.date) ? entry.date : Date.now(),
@@ -384,6 +385,7 @@ export function bankRun(run = {}) {
   save.lastRuns = [{
     score,
     distance,
+    ...(Number.isFinite(run.seconds) && run.seconds >= 0 ? { seconds: Math.round(run.seconds) } : {}),
     driver: typeof run.driver === 'string' ? run.driver.slice(0, 60) : 'Ruffneck',
     mode: typeof run.mode === 'string' ? run.mode.slice(0, 30) : 'career',
     date: new Date().toISOString(),

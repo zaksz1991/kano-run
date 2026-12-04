@@ -70,6 +70,20 @@ function queuePanelRefresh() {
   const schedule = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 0);
   schedule(() => { panelRefreshQueued = false; refreshPanel(); });
 }
+// The driving loop used to rebuild this settings panel on every frame, even while it was hidden.
+// During play it now refreshes about once a second; the last value is still applied when play stops.
+let tickRefreshAt = 0;
+let tickRefreshTimer = 0;
+function queueTickRefresh() {
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (now - tickRefreshAt >= 1000) { tickRefreshAt = now; queuePanelRefresh(); return; }
+  if (tickRefreshTimer) return;
+  tickRefreshTimer = setTimeout(() => {
+    tickRefreshTimer = 0;
+    tickRefreshAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    queuePanelRefresh();
+  }, Math.max(50, 1000 - (now - tickRefreshAt)));
+}
 function currentStyleDescription(style) {
   if (style === 'smooth') return 'Lower fuel use when you keep acceleration and braking gentle. Driving condition still matters.';
   if (style === 'fast') return 'Higher fuel use, especially with hard acceleration, braking and worn parts.';
@@ -165,7 +179,7 @@ function refreshPanel() {
   const snap = currentSnapshot();
   const selected = section.querySelector('#kfe-style');
   if (selected) { selected.value = economyState.style; selected.disabled = Boolean(snap.active); }
-  const set = (id, value) => { const el = section.querySelector(`#${id}`); if (el) el.textContent = value; };
+  const set = (id, value) => { const el = section.querySelector(`#${id}`); if (el && el.textContent !== value) el.textContent = value; };
   set('kfe-style-copy', currentStyleDescription(economyState.style));
   const live = run && !run.finalized ? run : null;
   const report = live || economyState.lastShift;
@@ -250,7 +264,7 @@ function installGameHooks() {
       if (factors.hardBraking && run.brakeCooldown <= 0) { run.harshBrakes += 1; run.brakeCooldown = 1.2; }
       const distanceNow = Math.max(0, Number(sBefore.distance) || 0);
       run.lastDistance = Math.max(run.lastDistance, distanceNow);
-      queuePanelRefresh();
+      queueTickRefresh();
       return result;
     };
   }

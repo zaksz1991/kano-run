@@ -1,0 +1,9 @@
+{
+  "name": "kano-life",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kano Life - Adaidaita Sahu life simulation. No build step: the browser loads the modules directly.",
+  "scripts": {
+    "test": "node --import ./tests/register-three.mjs --test tests/*.test.mjs"
+  }
+}

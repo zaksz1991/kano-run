@@ -1298,6 +1298,8 @@ export class KanoInteractionReliability {
 
   refreshChallengePanels() {
     const profiles = ensureTribeChallenges();
+    // Runs often while driving: only write what actually changed so the phone is not re-styling hidden panels.
+    const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
     for (const panel of [this.challengeStartPanel, this.challengeMenuPanel]) {
       if (!panel) continue;
       for (const card of panel.querySelectorAll('.kano-tribe-challenge')) {
@@ -1305,19 +1307,19 @@ export class KanoInteractionReliability {
         const config = tribeLevel(tribe);
         const profile = profiles[tribe];
         const desc = card.querySelector('small');
-        if (desc) desc.textContent = config.description;
+        put(desc, config.description);
         const active = save.activeTribeChallenge === tribe;
-        card.classList.toggle('kano-active-challenge', active);
+        if (card.classList.contains('kano-active-challenge') !== active) card.classList.toggle('kano-active-challenge', active);
         const button = card.querySelector('button');
         if (button) {
-          button.setAttribute('aria-pressed', String(active));
-          button.textContent = active ? 'SELECTED' : (panel.id.endsWith('start') ? 'SELECT' : 'SELECT CHALLENGE');
+          if (button.getAttribute('aria-pressed') !== String(active)) button.setAttribute('aria-pressed', String(active));
+          put(button, active ? 'SELECTED' : (panel.id.endsWith('start') ? 'SELECT' : 'SELECT CHALLENGE'));
         }
         const record = card.querySelector('.kano-tribe-record');
         if (record) {
           const current = active ? Number(profile.runProgress) || 0 : 0;
           const shown = config.stat === 'fares' ? `₦${Math.floor(current).toLocaleString()}/₦${config.target.toLocaleString()}` : `${Math.floor(current)}/${config.target}`;
-          record.textContent = `Level ${config.level} of ${MAX_CHALLENGE_LEVEL}${active ? ` · Now ${shown}` : ''}`;
+          put(record, `Level ${config.level} of ${MAX_CHALLENGE_LEVEL}${active ? ` · Now ${shown}` : ''}`);
         }
       }
     }
@@ -1329,9 +1331,13 @@ export class KanoInteractionReliability {
     const title = this.careerCard.querySelector('[data-career-title]');
     const text = this.careerCard.querySelector('[data-career-text]');
     const fill = this.careerCard.querySelector('[data-career-xp-fill]');
-    if (title) title.textContent = `CAREER LEVEL ${career.level} · ${Math.floor(career.totalXP).toLocaleString()} TOTAL XP`;
-    if (text) text.textContent = `${Math.floor(career.xpIntoLevel).toLocaleString()} / ${career.xpToNext.toLocaleString()} XP to next level · ${Math.floor(career.totalDistance).toFixed(1)} lifetime km · ${career.completedRuns} runs`;
-    if (fill) fill.style.width = `${clamp(career.xpIntoLevel / Math.max(1, career.xpToNext) * 100, 0, 100)}%`;
+    const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+    put(title, `CAREER LEVEL ${career.level} · ${Math.floor(career.totalXP).toLocaleString()} TOTAL XP`);
+    put(text, `${Math.floor(career.xpIntoLevel).toLocaleString()} / ${career.xpToNext.toLocaleString()} XP to next level · ${Math.floor(career.totalDistance).toFixed(1)} lifetime km · ${career.completedRuns} runs`);
+    if (fill) {
+      const width = `${clamp(career.xpIntoLevel / Math.max(1, career.xpToNext) * 100, 0, 100)}%`;
+      if (fill.style.width !== width) fill.style.width = width;
+    }
   }
 
   dockWorldLifePanel() {
@@ -1398,10 +1404,11 @@ export class KanoInteractionReliability {
   updateHint(state) {
     if (!this.hint) return;
     const advice = getInteractionAdvice(state, this.game.state);
-    if (!advice) { this.hint.hidden = true; this.lastHintText = ''; return; }
+    if (!advice) { if (!this.hint.hidden) this.hint.hidden = true; this.lastHintText = ''; return; }
     const nextText = `${advice.message}\n${advice.detail}`;
-    this.hint.dataset.kind = advice.type;
-    this.hint.hidden = false;
+    // Only write when something changed: this runs every frame and each write makes the phone re-style the page.
+    if (this.hint.dataset.kind !== advice.type) this.hint.dataset.kind = advice.type;
+    if (this.hint.hidden) this.hint.hidden = false;
     if (this.lastHintText !== nextText) {
       const title = document.createElement('span');
       title.textContent = advice.message;

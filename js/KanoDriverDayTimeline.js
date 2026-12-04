@@ -178,7 +178,7 @@ if (typeof window !== 'undefined' && !window.__kanoDriverDayTimeline) {
     banner.innerHTML = scene(id) + `<div class="txt"><h4>${i.title} · ${formatClock(st.minuteOfDay)}</h4>${i.doing}${bits.length ? `<div class="fx">${bits.join(' · ')}</div>` : ''}${check.length ? `<div class="fx" style="color:#ffb27a">Your check: ${check.join(' · ')}</div>` : ''}</div>`;
     banner.classList.add('show');
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => banner.classList.remove('show'), 5200);
+    hideTimer = setTimeout(() => banner.classList.remove('show'), 3800);
   }
 
   let base = null;

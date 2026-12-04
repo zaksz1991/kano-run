@@ -3686,7 +3686,7 @@ function updateWorkshopWalletLabels() {
   const balance = naira(save.money);
   for (const selector of ['#wallet-balance', '#garage-wallet']) {
     const element = document.querySelector(selector);
-    if (element) element.textContent = balance;
+    if (element && element.textContent !== balance) element.textContent = balance;
   }
 }
 

@@ -33,7 +33,14 @@ if (!window[KEY]) {
     if (!pool[i]) { const e = document.createElement('div'); e.className = 'kzt'; e.innerHTML = '<b></b><span><u></u></span>'; layer.append(e); pool[i] = e; }
     return pool[i];
   };
-  const hideFrom = (n) => { for (let i = n; i < pool.length; i++) pool[i].style.display = 'none'; };
+  const hideFrom = (n) => { for (let i = n; i < pool.length; i++) if (pool[i].style.display !== 'none') pool[i].style.display = 'none'; };
+  // Reading the canvas size forces the phone to lay the page out again, so do it twice a second at most.
+  let rectAt = 0; let rectCache = null;
+  const canvasRect = (R) => {
+    const now = performance.now();
+    if (!rectCache || now - rectAt > 500) { rectCache = (R.renderer?.domElement || document.body).getBoundingClientRect(); rectAt = now; }
+    return rectCache;
+  };
 
   function tick(now) {
     requestAnimationFrame(tick);
@@ -42,7 +49,7 @@ if (!window[KEY]) {
     try {
       const game = window.kanoGame; const R = window.kanoRenderer;
       if (!game || !R || game.state !== 'PLAY' || window.kanoBoardingCamera?.w > 0.02 || !R.camera || !R.zoneActors) { hideFrom(0); return; }
-      const rect = (R.renderer?.domElement || document.body).getBoundingClientRect();
+      const rect = canvasRect(R);
       const list = [];
       for (const z of game.s.zones || []) {
         const kind = KINDS[z.type];
@@ -69,11 +76,13 @@ if (!window[KEY]) {
         used.push({ x: cx, y });
         const e = chip(n++);
         const full = String(it.z.label || '').replace(/^(PICK UP|DROP OFF|DROP-OFF|FUEL STATION)\s*[·:-]\s*/i, '');
-        e.style.setProperty('--c', it.kind.c);
-        e.firstChild.textContent = `${it.kind.head} ${Math.round(it.depth * 88)} m`;
-        e.querySelector('u').textContent = full;
+        // Only touch the text when it changed: rewriting identical text makes the phone re-style the page every tick.
+        if (e.kztColor !== it.kind.c) { e.kztColor = it.kind.c; e.style.setProperty('--c', it.kind.c); }
+        const head = `${it.kind.head} ${Math.round(it.depth * 88)} m`;
+        if (e.kztHead !== head) { e.kztHead = head; e.firstChild.textContent = head; }
+        if (e.kztFull !== full) { e.kztFull = full; e.querySelector('u').textContent = full; }
         const s = Math.max(0.6, Math.min(0.85, 1.0 - it.depth * 0.5));
-        e.style.display = 'block';
+        if (e.style.display !== 'block') e.style.display = 'block';
         e.style.transform = `translate(${Math.round(cx)}px,${Math.round(y)}px) translate(-50%,-100%) scale(${s.toFixed(2)})`;
       }
       hideFrom(n);

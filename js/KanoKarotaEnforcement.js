@@ -133,11 +133,14 @@ if (!Game.prototype[PATCH]) {
     const dropBase = g.drop;
     g.drop = function dropMarkStop(zone, ...rest) { lastStopAt = Date.now(); return dropBase.call(this, zone, ...rest); };
   };
+  let playSince = 0;
   setInterval(hookGame, 300);
   setInterval(() => {
     try {
       const g = window.kanoGame; const s = g?.s;
-      if (!s || g.state !== 'PLAY') { stillFor = 0; return; }
+      if (!s || g.state !== 'PLAY') { stillFor = 0; playSince = 0; return; }
+      if (!playSince) playSince = Date.now();
+      if (Date.now() - playSince < 45000) { stillFor = 0; return; } // new drivers get time to read the screen before any fine
       // Loading or dropping passengers is a legal stop: never fine it.
       if (window.kanoBoardingCamera?.w > 0 || (window.__KANO_LIFE_SCENE_UPGRADE__?.walkingPassengers || []).length || Date.now() - lastStopAt < 30000) { stillFor = 0; return; }
       const near = (s.zones || []).some((z) => z.type !== 'pothole' && z.depth > 0 && z.depth < 0.4);

@@ -1016,22 +1016,10 @@ function encodedAssetUrl(path) {
   const clean = String(path || '').replace(/^\/+/, '').replace(/^assets\/models\//, '');
   return `/assets/models/${clean.split('/').map((part) => encodeURIComponent(part)).join('/')}`;
 }
+// The old GLB inventory file is not shipped, so it is no longer requested (that was a 404 on every start).
+const LEGACY_AUDIT_URL = '/assets/models/model-catalog-audit.generated.json';
 async function discoverGoatAsset() {
-  const auditUrl = '/assets/models/model-catalog-audit.generated.json';
-  const response = await fetch(auditUrl, { cache: 'force-cache' });
-  if (!response.ok) throw new Error(`GLB inventory request failed (${response.status})`);
-  const report = await response.json();
-  const files = Array.isArray(report.files) ? report.files : Array.isArray(report.inventory) ? report.inventory : [];
-  const hits = files.map((file) => {
-    const hints = typeof file.hints === 'string' ? file.hints : JSON.stringify(file.hints || {});
-    return { file, haystack: `${file.path || ''} ${file.name || ''} ${hints}`.toLowerCase() };
-  }).filter(({ haystack }) => /\bgoat\b|caprine|dwarf[ _-]?goat|kid[ _-]?goat/i.test(haystack));
-  if (!hits.length) throw new Error(`No goat-named existing GLB was identified in ${auditUrl}`);
-  hits.sort((a, b) => {
-    const score = (text) => (/goat/i.test(text) ? 0 : /caprine/i.test(text) ? 1 : 2);
-    return score(a.haystack) - score(b.haystack);
-  });
-  return hits[0].file.path || hits[0].file.name;
+  return 'world/animals/goat.glb';
 }
 async function loadGoatTemplate() {
   if (goatTemplate) return goatTemplate;

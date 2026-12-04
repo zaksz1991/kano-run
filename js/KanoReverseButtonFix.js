@@ -88,7 +88,7 @@ if (typeof document !== 'undefined' && !window.__kanoReverseFix) {
     } else if (g?.s?.reverseToForwardSoon) g.s.reverseToForwardSoon = false;
     const btn = document.getElementById('reverse-btn');
     if (btn) {
-      const want = 'HOLD TO BACK UP';
+      const want = g?.s?.reverse ? 'BACKING UP' : 'HOLD TO BACK UP';
       if (btn.textContent !== want) btn.textContent = want;
     }
     const gasBtn = document.querySelector('#drive-controls [data-action="gas"]');

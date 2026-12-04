@@ -62,9 +62,9 @@ test('onboard game passengers are represented by real seated GLB instances when 
   assert.match(source, /kanoRootCauseSeatedPassengerGroup/);
 });
 
-test('goat replacement requires a discovered real asset and reports failure', () => {
-  assert.match(source, /model-catalog-audit\.generated\.json/);
-  assert.match(source, /No goat-named existing GLB was identified/);
+test('goat replacement loads the shipped goat GLB without asking for a missing inventory file', () => {
+  assert.match(source, /world\/animals\/goat\.glb/);
+  assert.doesNotMatch(source, /fetch\(auditUrl/);
   assert.match(source, /loaded-existing-goat-glb/);
 });
 

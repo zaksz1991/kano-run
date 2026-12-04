@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { checkRun } from './_run-check.js';
 
 const VALID_TRIBES = new Set(['hausa', 'yoruba', 'igbo']);
 const VALID_MODES = new Set(['career', 'timeAttack', 'fuel', 'matchDrop', 'potholes', 'freeRoam']);
@@ -74,13 +75,28 @@ function scoreKey(board) {
   return board === 'all' ? `${KEY_PREFIX}:all` : `${KEY_PREFIX}:tribe:${board}`;
 }
 
+
+// Handle filter: keeps clearly offensive words off the public leaderboard.
+// Strong words are matched anywhere in the squashed handle; ambiguous ones (so names like Shittu or Dickson stay allowed) only as whole words.
+const LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i' };
+const STRONG = ['fuck', 'fck', 'bitch', 'cunt', 'pussy', 'nigga', 'nigger', 'whore', 'slut', 'motherfuc', 'faggot', 'asshole', 'bastard', 'rapist', 'ashawo', 'oloshi', 'sharmuta', 'karuwa', 'wanker', 'dickhead'];
+const WHOLE = new Set(['shit', 'shits', 'shitty', 'dick', 'cock', 'ass', 'arse', 'anal', 'rape', 'sex', 'porn', 'tits', 'boob', 'boobs', 'penis', 'vagina', 'retard', 'idiot']);
+function isOffensiveHandle(value) {
+  const lower = String(value || '').toLowerCase().replace(/[01345 7@$!]/g, (c) => LEET[c] || c === ' ' ? (LEET[c] || ' ') : c);
+  const words = lower.split(/[^a-z]+/).filter(Boolean);
+  if (words.some((w) => WHOLE.has(w))) return true;
+  const squashed = lower.replace(/[^a-z]/g, '').replace(/scunthorpe|nigeria/g, '');
+  const collapsed = squashed.replace(/(.)\1+/g, '$1'); // "fuuuck" -> "fuck"
+  return STRONG.some((bad) => squashed.includes(bad) || (bad === bad.replace(/(.)\1+/g, '$1') && collapsed.includes(bad)));
+}
+
 function cleanName(value, fallback) {
   const cleaned = String(value || '')
     .replace(/[\u0000-\u001f\u007f<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 24);
-  return cleaned || fallback;
+  return cleaned && !isOffensiveHandle(cleaned) ? cleaned : fallback;
 }
 
 function clientIpHash(req) {
@@ -193,6 +209,8 @@ export default async function handler(req, res) {
   if (!Number.isFinite(distanceValue) || distanceValue < 0 || distanceValue > 10_000) {
     return sendJson(res, 400, { ok: false, error: 'invalid_distance' });
   }
+  const runProblem = checkRun({ score: scoreValue, distance: distanceValue, seconds: body?.seconds });
+  if (runProblem) return sendJson(res, 422, { ok: false, error: runProblem });
 
   try {
     const rate = await enforceRateLimit(req, sessionId);

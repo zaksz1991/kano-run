@@ -405,7 +405,9 @@
    Size it to its text and park it in the clear band under the HUD. */
 @media (max-width: 760px) {
   .toast {
-    top: clamp(250px, 34vh, 320px);
+    /* low on the screen, above the controls: the road ahead and its pick-up tags stay readable */
+    top: auto;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 138px);
     width: max-content;
     max-width: min(88vw, 340px);
     padding: 7px 12px;
@@ -502,3 +504,48 @@ body.kano-karota-stop #event-card #event-actions button { padding: 9px 6px; }
 .kano-stage-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .kano-stage-fare { position: absolute; bottom: 38%; padding: 3px 9px; border-radius: 12px; background: #18a058; color: #fff; font: 900 13px Inter, Arial, sans-serif; box-shadow: 0 3px 10px #0006; animation: kanoFare 1.7s ease-out both; }
 @keyframes kanoFare { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 15% { opacity: 1; transform: translateY(0) scale(1.1); } 100% { opacity: 0; transform: translateY(-46px) scale(1); } }
+
+/* ---- fix300: keep the road view clear, keep the pause button reachable ---- */
+/* The HUD's MORE button used to sit on top of the pause/menu button, so phones had no way to pause. */
+#kano-compact-driving-hud .kcdh-head { padding-right: 48px !important; margin-bottom: 9px !important; }
+/* The REVERSE label was cut off at the right edge of the screen. */
+#drive-controls .control.reverse { font-size: 9px !important; line-height: 1.05 !important; white-space: normal !important; padding: 0 2px !important; }
+
+/* The time-of-day banner was a 190 px tall picture card across the road ahead: now a slim label in the sky. */
+#kano-day-banner svg { display: none !important; }
+#kano-day-banner { top: 94px !important; width: min(86vw, 320px) !important; border-radius: 12px !important; }
+#kano-day-banner .txt { padding: 6px 12px 7px !important; }
+#kano-day-banner h4 { font-size: 13px !important; margin: 0 0 1px !important; }
+#kano-day-banner .fx { display: none !important; }
+
+/* Phone held sideways: the stat tiles were a full-width wall across the top of the road. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .sky-label, .render-badge { display: none !important; }
+  #kano-compact-driving-hud { left: 50% !important; right: auto !important; width: min(560px, calc(100vw - 270px)) !important; transform: translateX(-50%); top: max(4px, env(safe-area-inset-top)) !important; }
+  #kano-compact-driving-hud .kcdh-head { position: absolute !important; left: calc(100% + 6px); top: 0; margin: 0 !important; padding: 0 !important; }
+  #kano-compact-driving-hud .kcdh-brand { display: none !important; }
+  #kano-compact-driving-hud button { min-height: 30px !important; }
+  #kano-compact-driving-hud .kcdh-grid { gap: 4px !important; }
+  #kano-compact-driving-hud .kcdh-cell { min-height: 32px !important; padding: 3px 4px 2px !important; border-radius: 8px !important; }
+  #kano-compact-driving-hud .kcdh-label { font-size: 7px !important; }
+  #kano-compact-driving-hud .kcdh-value { margin-top: 1px !important; font-size: 15px !important; }
+  #kano-compact-driving-hud .kcdh-details { max-height: 58vh !important; }
+  #kano-road-navigation { top: 46px !important; }
+  #kano-radio-hud { top: 52px !important; right: 8px !important; padding: 4px 10px !important; font-size: 11px !important; }
+  .kano-day-hud { top: 86px !important; right: 8px !important; }
+  .kano-day-hud .kdh-clock { padding: 3px 8px !important; }
+  .kano-day-hud .kdh-row { padding: 1px 8px !important; }
+  #kano-hud-stack { top: 56px !important; }
+  #kano-day-banner { top: 46px !important; }
+  #kano-chatter { bottom: 74px !important; max-width: min(60vw, 340px) !important; }
+  #game-container .toast, .toast { top: auto !important; bottom: 58px !important; max-width: min(70%, 460px) !important; padding: 7px 12px !important; font-size: 12px !important; }
+  html body #game-container .kano-interaction-hint { bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important; max-width: min(420px, 52vw) !important; padding: 5px 10px !important; }
+  #kano-coin-counter { bottom: 58px !important; }
+  /* Decision pop-ups: smaller, so the road stays visible behind them while the game is paused. */
+  .event-card { width: min(540px, 92vw) !important; max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 16px !important; top: 52% !important; }
+  .event-card h2 { font-size: 19px !important; margin: 0 0 5px !important; letter-spacing: -.02em !important; }
+  .event-card p { font-size: 12px !important; line-height: 1.35 !important; margin: 0 0 3px !important; }
+  .event-card .eyebrow { margin: 0 0 4px !important; font-size: 9px !important; }
+  .event-card .event-actions { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; margin-top: 8px !important; }
+  .event-card .event-actions button { padding: 8px 6px !important; font-size: 10px !important; }
+}

@@ -74,6 +74,17 @@ async function modelsFast(request, event) {
   return refresh;
 }
 
+async function threeLib(request) {
+  const cache = await caches.open('kano-three-lib-v1');
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response && response.status === 200 && (response.type === 'cors' || response.type === 'basic')) {
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
@@ -101,6 +112,12 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
+  // The 3D library comes from a CDN. Its URL is pinned to one version, so keep a copy: later visits start
+  // without the CDN, and the game still opens if the CDN is slow or unreachable.
+  if (url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith('/npm/three@')) {
+    event.respondWith(threeLib(request));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/assets/models/audio/')) return;
 

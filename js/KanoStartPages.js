@@ -121,7 +121,9 @@ ${row('Drop-off and pay', 'Drive to the drop-off place. The customer pays. If th
 ${row('Unlock a new keke or driver', 'Earn money from fares, open GARAGE on MY LIFE. You have ₦' + money + '. Pick what you can afford.', false)}
 ${row('Flyover', 'Drive on the bridge, or stay on the side roads. Both work.', false)}
 ${row('Pedestrians and traffic', 'Slow down for people crossing, goats and cows. Karota officers check your driving.', false)}
-${row('Real life', 'Your driver gets hungry and tired, so stop to eat and rest. Rent and daily needs come out of your money.', false)}`;
+${row('Real life', 'Your driver gets hungry and tired, so stop to eat and rest. Rent and daily needs come out of your money.', false)}
+${(() => { const f = (save.lifestyle && save.lifestyle.family) || {}; const mood = (n) => (n >= 4 ? 'Very close' : n >= 1 ? 'Happy' : n <= -2 ? 'Upset' : 'Okay'); return row('Your people', 'Girlfriend: ' + mood(Number(f.girlfriend) || 0) + ' · Home: ' + mood(Number(f.home) || 0) + ' · Relatives: ' + mood(Number(f.kin) || 0) + ' · Friends: ' + (Number(save.lifestyle && save.lifestyle.friends) || 0) + '. Answer their calls and send what you can. They remember you.', false); })()}
+<details style="margin-top:10px;font:600 12px/1.5 system-ui,sans-serif;opacity:.85"><summary style="cursor:pointer">About · Privacy · Version 1.0.0</summary><p style="margin:6px 0 0">Kano Life by Ruffneck Entertainment, Lagos.</p><p style="margin:6px 0 0">Your progress is saved on this phone. If you enter a handle and play online, only your handle, score, tribe and an anonymous player ID are sent to the leaderboard. The game does not collect your name, contacts or location.</p></details>`;
   if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
 }
 

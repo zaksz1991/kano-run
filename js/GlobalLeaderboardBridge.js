@@ -103,6 +103,7 @@ function normalizeRunRecord(run, saveObject) {
   if (!run || typeof run !== 'object') return null;
   const score = Number(run.score);
   const distance = Number(run.distance);
+  const seconds = Number(run.seconds);
   const mode = VALID_MODES.has(run.mode) ? run.mode : 'career';
   const tribe = VALID_TRIBES.has(saveObject?.dialect) ? saveObject.dialect : 'hausa';
   if (!Number.isFinite(score) || score < 0 || score > 100_000_000) return null;
@@ -111,6 +112,7 @@ function normalizeRunRecord(run, saveObject) {
   return {
     score: Math.floor(score),
     distance: Number(distance.toFixed(2)),
+    seconds: Number.isFinite(seconds) && seconds >= 0 && seconds <= 86400 ? Math.round(seconds) : undefined,
     driver: cleanDisplayName(run.driver || 'RuffNeck') || 'RuffNeck',
     mode,
     tribe,
@@ -141,6 +143,7 @@ function enqueueCompletedRuns(saveObject) {
         displayName: currentDisplayName(),
         score: payloadRecord.score,
         distance: payloadRecord.distance,
+        seconds: payloadRecord.seconds,
         driver: payloadRecord.driver,
         mode: payloadRecord.mode,
         tribe: payloadRecord.tribe,
@@ -213,7 +216,7 @@ async function flushQueue() {
       // keep later records, and report the failure without blocking gameplay.
       queue.shift();
       writeQueue(queue);
-      setStatus(`One score was rejected by the leaderboard (${body?.error || response.status}). Other saved scores remain available locally.`);
+      setStatus('One score was not accepted by the shared board. It stays saved on this phone.');
     }
   } finally {
     currentlyFlushing = false;

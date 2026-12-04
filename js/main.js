@@ -32,6 +32,9 @@ import './KanoRoadsideVendors.js';
 import './KanoLandmarks.js';
 import './KanoLivestock.js';
 import './KanoStartPages.js';
+import './KanoRadioHud.js';
+import './KanoAutoPause.js';
+import './KanoDeviceComfort.js';
 import './KanoCrispText.js';
 import './KanoLeftFrontage.js';
 import './KanoRightFrontage.js';
@@ -1028,6 +1031,33 @@ function boot() {
 
   try {
     dayHud = new KanoDayHud({ container });
+
+    // The seasons turn with the world days shown on the HUD (a new season every 4 days):
+    // dry heat, harmattan dust, cool, then the rains.
+    if (!window.__kanoSeasonTimer) {
+      window.__kanoSeasonTimer = setInterval(() => {
+        try {
+          if (!atmosphere?.settings || !game?.s || game.state !== 'PLAY') return;
+          const day = Math.max(1, Math.floor(Number(game.s.__kanoScheduleCurrentDay ?? save?.lifestyle?.worldDayNumber ?? dayCycle?.state?.day) || 1));
+          const seasons = ['hotDry', 'harmattan', 'cool', 'rainy'];
+          const season = seasons[Math.floor((day - 1) / 4) % seasons.length];
+          if (window.__kanoSeasonApplied === season) return;
+          const first = window.__kanoSeasonApplied === undefined;
+          window.__kanoSeasonApplied = season;
+          atmosphere.settings.season = season;
+          atmosphere.lastProfileKey = '';
+          atmosphere.applyProfile?.(game.s);
+          if (!first || season !== 'hotDry') {
+            ui.toast?.({
+              hotDry: 'Hot dry season · the sun is fierce',
+              harmattan: 'Harmattan · dusty haze and cool mornings',
+              cool: 'Cool season · pleasant days on the road',
+              rainy: 'Rainy season · expect rain and wet roads',
+            }[season]);
+          }
+        } catch { /* decorative only */ }
+      }, 3000);
+    }
 
     dayCycle = new KanoDayCycle({
       gameMinutesPerSecond: 1.1, // Match KanoPersistentDailySchedule's existing world clock.

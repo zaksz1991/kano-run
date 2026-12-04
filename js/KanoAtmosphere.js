@@ -858,18 +858,19 @@ export class KanoAtmosphere {
     const clock = this.formatGameClock(this.getGameClockMinutes(state));
     const temperature = TIME_PROFILES[activePart]?.temperature?.[this.settings.season] || 'variable';
     const temp = this.panel.querySelector('[data-world-temp]');
-    if (temp) temp.textContent = `${season.label} · ${timeNames[this.settings.timeOfDay] || 'Auto day cycle'} · simulated feel ${temperature}`;
+    const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+    put(temp, `${season.label} · ${timeNames[this.settings.timeOfDay] || 'Auto day cycle'} · simulated feel ${temperature}`);
     const clockLabel = this.panel.querySelector('[data-world-clock]');
     const worldDay = Math.max(1, Math.floor(Number(save.lifestyle?.worldDayNumber) || 1));
-    if (clockLabel) clockLabel.textContent = `DAY ${worldDay} · GAME TIME ${clock} · ${activePart.toUpperCase()}${this.settings.timeOfDay === 'auto' ? ' · CLOCK-SYNCED' : ' · MANUAL TIME'}`;
+    put(clockLabel, `DAY ${worldDay} · GAME TIME ${clock} · ${activePart.toUpperCase()}${this.settings.timeOfDay === 'auto' ? ' · CLOCK-SYNCED' : ' · MANUAL TIME'}`);
     const routineButton = this.panel.querySelector('[data-world-routine]');
-    if (routineButton && !this.routineRunning) routineButton.textContent = `Play ${activePart} routine`;
+    if (routineButton && !this.routineRunning) put(routineButton, `Play ${activePart} routine`);
     const rent = this.panel.querySelector('[data-world-rent]');
     const pay = this.panel.querySelector('[data-world-rent-pay]');
-    if (rent) rent.textContent = this.settings.home === 'family'
+    put(rent, this.settings.home === 'family'
       ? 'Family compound: no rent. Return home to the household scene.'
-      : `Rented room: ₦${RENT_PER_WEEK.toLocaleString()} per in-game week · ${this.settings.rentWeeksPaid} week(s) paid.`;
-    if (pay) pay.hidden = this.settings.home !== 'rented';
+      : `Rented room: ₦${RENT_PER_WEEK.toLocaleString()} per in-game week · ${this.settings.rentWeeksPaid} week(s) paid.`);
+    if (pay && pay.hidden !== (this.settings.home !== 'rented')) pay.hidden = this.settings.home !== 'rented';
   }
 
   toast(message) {

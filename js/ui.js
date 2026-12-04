@@ -384,6 +384,15 @@ export class UI {
   updateReverseControl(state = this.game?.s) {
     const button = this.reverseButton || this.el('reverse-btn');
     const reversing = Boolean(state?.reverse);
+    const gearLabel = this.el('gear-label');
+    const reverseLabel = this.el('reverse-label');
+
+    // This runs on every game tick. Touching the page when nothing changed forces the
+    // phone to recalculate styles dozens of times a second, so skip unchanged state.
+    const last = this.lastReverseView;
+    if (last && last.reversing === reversing && last.button === button
+      && last.gearLabel === gearLabel && last.reverseLabel === reverseLabel) return;
+    this.lastReverseView = { reversing, button, gearLabel, reverseLabel };
 
     if (button) {
       // Support both classes used by the existing stylesheet.
@@ -391,22 +400,19 @@ export class UI {
       button.classList.toggle('reverse-engaged', reversing);
 
       button.setAttribute('aria-pressed', String(reversing));
-      button.textContent = reversing ? 'REVERSE ON' : 'REVERSE';
+      // Same wording as KanoReverseButtonFix so the label never flips between two texts.
+      button.textContent = reversing ? 'BACKING UP' : 'HOLD TO BACK UP';
 
       button.title = reversing
         ? 'Reverse gear is engaged. Hold BRAKE to move backwards.'
         : 'Engage reverse gear when the keke has stopped.';
     }
 
-    const gearLabel = this.el('gear-label');
-
     if (gearLabel) {
       gearLabel.textContent = reversing
         ? 'REVERSE GEAR'
         : 'FORWARD GEAR';
     }
-
-    const reverseLabel = this.el('reverse-label');
 
     if (reverseLabel) {
       reverseLabel.textContent = reversing
@@ -781,7 +787,7 @@ export class UI {
 
     ['wallet-balance', 'garage-wallet'].forEach((id) => {
       const element = this.el(id);
-      if (element) element.textContent = text;
+      if (element && element.textContent !== text) element.textContent = text;
     });
   }
 
@@ -1077,9 +1083,12 @@ export class UI {
   // ----------------------------------------------------------
 
   update(state, route, driver) {
+    // The HUD refreshes many times a second. Writing identical text still makes the phone
+    // re-style and re-layout the page, so only touch an element when its value changed.
     const set = (id, value) => {
       const element = this.el(id);
-      if (element) element.textContent = value;
+      const text = String(value);
+      if (element && element.textContent !== text) element.textContent = text;
     };
 
     set('score', Math.floor(state.score).toLocaleString());
@@ -1145,7 +1154,8 @@ export class UI {
     const speedElement = this.el('speed');
 
     if (speedElement) {
-      speedElement.dataset.gear = reversing ? 'reverse' : 'forward';
+      const gear = reversing ? 'reverse' : 'forward';
+      if (speedElement.dataset.gear !== gear) speedElement.dataset.gear = gear;
     }
 
     this.updateReverseControl(state);
@@ -1165,34 +1175,40 @@ export class UI {
     const passengerList = this.el('passenger-list');
 
     if (passengerList) {
-      passengerList.replaceChildren();
+      const lines = state.passengers.slice(0, 5).map((passenger) =>
+        `${passenger.name} → ${passenger.dest} · ${passenger.seats} seat${passenger.seats === 1 ? '' : 's'} · ₦${Math.floor(passenger.fare).toLocaleString()}`);
+      const signature = lines.join('\n');
+
+      // Rebuild the list only when a line actually changed.
+      if (this.lastPassengerListSignature !== signature || this.lastPassengerListNode !== passengerList) {
+        this.lastPassengerListSignature = signature;
+        this.lastPassengerListNode = passengerList;
+        passengerList.replaceChildren();
+        lines.forEach((text) => {
+          const line = document.createElement('div');
+          line.textContent = text;
+          passengerList.append(line);
+        });
+      }
 
       passengerList.classList.toggle(
         'hidden',
         state.passengers.length === 0,
       );
-
-      state.passengers.slice(0, 5).forEach((passenger) => {
-        const line = document.createElement('div');
-
-        line.textContent =
-          `${passenger.name} → ${passenger.dest} · ${passenger.seats} seat${passenger.seats === 1 ? '' : 's'} · ₦${Math.floor(passenger.fare).toLocaleString()}`;
-
-        passengerList.append(line);
-      });
     }
 
     const fuelMeter = this.el('fuel-meter');
 
     if (fuelMeter) {
-      fuelMeter.style.width = `${Math.max(0, state.fuel)}%`;
+      const width = `${Math.max(0, state.fuel)}%`;
+      if (fuelMeter.style.width !== width) fuelMeter.style.width = width;
     }
 
     const conditionMeter = this.el('condition-meter');
 
     if (conditionMeter) {
-      conditionMeter.style.width =
-        `${Math.max(0, state.condition)}%`;
+      const width = `${Math.max(0, state.condition)}%`;
+      if (conditionMeter.style.width !== width) conditionMeter.style.width = width;
     }
 
     const mission = state.missions.find((item) => !item.done);
