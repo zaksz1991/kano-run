@@ -694,6 +694,9 @@ function updateFork(renderer, state) {
           box.setFromObject(o);
           if (box.isEmpty() || box.max.z < pz - 26 || box.min.z > pz + 16) return;
           if (box.max.x < lo || box.min.x > hi) return;
+          // Frontage that only brushes the edge of the corridor stays. Hiding it left the whole outer side of the
+          // service road as bare sand; only things that really stand in the road are removed.
+          if (dir < 0 ? box.max.x < lo + 2.0 : box.min.x > hi - 2.0) return;
           const w = box.max.x - box.min.x;
           if (box.max.y < 0.7 || w > 24 || box.max.z - box.min.z > 40) return; // ground, paint and long road strips stay
           let p = o;
