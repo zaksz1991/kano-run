@@ -562,3 +562,26 @@ body.kano-karota-stop #event-card #event-actions button { padding: 9px 6px; }
   #over-screen .over-panel > .menu-actions button { grid-column: auto !important; min-height: 34px !important; padding: 6px 4px !important; font-size: 10px !important; }
   #over-screen .over-panel { padding: 12px 18px !important; }
 }
+
+/* Start screen on a phone held sideways: START DRIVING sat below the screen. Two columns put everything in view. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #start-screen { align-items: flex-start !important; padding: 6px 8px 64px !important; }
+  #start-screen .start-card {
+    width: min(100%, 760px) !important; max-height: none !important; overflow: visible !important;
+    height: auto !important; padding: 8px 16px !important;
+    column-count: 2; column-gap: 22px; column-fill: balance;
+  }
+  #start-screen .start-card > * { break-inside: avoid; }
+  #start-screen .start-card > .brand-mark { display: none !important; }
+  #start-screen .start-card > .eyebrow { margin-top: 2px !important; }
+  #start-screen .start-card > h1 { font-size: 40px !important; margin: 2px 0 4px !important; }
+  #start-screen .start-card > .subtitle { font-size: 12px !important; margin: 0 0 6px !important; }
+  #start-screen .start-card .kano-keke-hero { height: 112px !important; margin: 4px auto 0 !important; }
+  #start-screen .start-card > .start-fields { break-before: column; margin: 0 0 6px !important; gap: 5px !important; }
+  #start-screen .start-card .start-fields label { gap: 8px; }
+  #start-screen .start-card .start-fields input,
+  #start-screen .start-card .start-fields select { padding-top: 7px !important; padding-bottom: 7px !important; font-size: 12px !important; }
+  #start-screen .start-card #kano-road-choice { margin: 0 0 6px !important; }
+  #start-screen .start-card #kano-road-choice button { min-height: 32px !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+  #start-screen .start-card .start-actions button { min-height: 40px !important; }
+}

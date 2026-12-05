@@ -28,3 +28,8 @@ test('time-of-day banner no longer shows the tall picture', () => {
 test('run report buttons sit in one compact row on landscape phones', () => {
   assert.match(css, /#over-screen \.over-panel > \.menu-actions \{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\) !important;/);
 });
+
+test('start screen uses two columns on landscape phones so START DRIVING is on screen', () => {
+  assert.match(css, /#start-screen \.start-card \{[^}]*column-count: 2;/);
+  assert.match(css, /#start-screen \.start-card > \.start-fields \{ break-before: column;/);
+});
