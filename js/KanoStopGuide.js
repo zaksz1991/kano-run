@@ -82,8 +82,13 @@ function render() {
     if (!challenge || (challenge.until && Date.now() > challenge.until)) newChallenge();
     const c = challenge;
     const goal = c.kind === 'drop' ? `Drop ${c.n} passengers at ${c.dest}` : `Pick up ${c.n} passengers at ${c.stop}`;
-    board.innerHTML = c.until ? 'Level complete! Next level coming…' : `🎯 Level ${c.level}: ${goal} · ${c.done}/${c.n} · ${naira(c.reward)}`;
+    const html = c.until ? 'Level complete! Next level coming…' : `🎯 Level ${c.level}: ${goal} · ${c.done}/${c.n} · ${naira(c.reward)}`;
+    if (board.dataset.shown !== html) { board.dataset.shown = html; board.innerHTML = html; } // only touch the page when the words change
     board.style.display = 'block';
+    // Sit just under the pick-up card even when a long road name makes that card three lines tall.
+    const stack = document.getElementById('kano-hud-stack');
+    const stackBox = stack && stack.getBoundingClientRect();
+    board.style.top = stackBox && stackBox.height > 0 ? `${Math.max(56, Math.round(stackBox.bottom + 6))}px` : '';
   } catch { /* cosmetic */ }
 }
 

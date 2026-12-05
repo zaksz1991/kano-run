@@ -16,5 +16,9 @@
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/kano-narrow.jpg", "sizes": "720x1440", "type": "image/jpeg", "form_factor": "narrow", "label": "Pick up passengers on a busy Kano road" },
+    { "src": "/screenshots/kano-wide.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Drive your keke napep through Kano" }
   ]
 }

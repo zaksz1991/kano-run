@@ -518,6 +518,31 @@ body.kano-karota-stop #event-card #event-actions button { padding: 9px 6px; }
 #kano-day-banner h4 { font-size: 13px !important; margin: 0 0 1px !important; }
 #kano-day-banner .fx { display: none !important; }
 
+/* Every screen size: the old background label and the render badge printed over the KANO LIFE title on tablets and laptops. */
+.sky-label, .render-badge { display: none !important; }
+
+/* The radio chip sat at a percentage of the screen height, so on short phones (360x640, 360x720) and 1280x720 screens
+   it landed on the Fatigue bar. A fixed offset keeps it just under the day panel on every size. */
+#kano-radio-hud { top: 202px !important; }
+
+/* Decision pop-ups: while one is open, nothing else may print on top of it. The radio chip used to sit across the card. */
+body:has(#event-card:not(.hidden)) #kano-radio-hud,
+body:has(#event-card:not(.hidden)) #kano-chatter,
+body:has(#event-card:not(.hidden)) #kano-day-banner,
+body:has(#event-card:not(.hidden)) .kano-interaction-hint { display: none !important; }
+
+/* Short portrait phones (360x640, 360x720): smaller pop-ups so more of the road stays visible behind them. */
+@media (orientation: portrait) and (max-height: 740px) {
+  .event-card { padding: 14px 16px !important; }
+  .event-card h2 { font-size: 21px !important; margin: 0 0 6px !important; }
+  .event-card p { font-size: 13px !important; line-height: 1.38 !important; margin: 0 0 4px !important; }
+  .event-card .eyebrow { margin: 0 0 4px !important; font-size: 9px !important; }
+  .event-card .event-actions { margin-top: 10px !important; gap: 6px !important; }
+  .event-card .event-actions button { padding: 9px 8px !important; }
+  .event-card .kano-break-scene { margin: -14px -16px 8px !important; }
+  .event-card .kano-break-scene svg { height: 58px !important; }
+}
+
 /* Phone held sideways: the stat tiles were a full-width wall across the top of the road. */
 @media (orientation: landscape) and (max-height: 520px) {
   .sky-label, .render-badge { display: none !important; }

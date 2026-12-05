@@ -45,3 +45,30 @@ test('flood rain slides on the GPU instead of repainting the screen every frame'
   assert.ok(rain.includes('translate3d'), 'rain uses a transform animation');
   assert.ok(!rain.includes('background-position'), 'rain no longer animates background-position');
 });
+
+test('radio chip is placed under the day panel at every screen height, not at a percentage', () => {
+  assert.match(css, /#kano-radio-hud \{ top: 202px !important; \}/);
+  // the landscape rule that follows must still be able to move it up
+  assert.ok(css.indexOf('#kano-radio-hud { top: 202px') < css.indexOf('#kano-radio-hud { top: 52px'));
+});
+
+test('background label and render badge never print over the title on wide screens', () => {
+  assert.match(css, /\n\.sky-label, \.render-badge \{ display: none !important; \}/);
+});
+
+test('challenge card follows the pick-up card instead of a fixed top', () => {
+  const guide = readFileSync(new URL('../js/KanoStopGuide.js', import.meta.url), 'utf8');
+  assert.ok(guide.includes("getElementById('kano-hud-stack')"), 'reads the stack position');
+  assert.ok(guide.includes('board.dataset.shown !== html'), 'does not rewrite unchanged text');
+});
+
+test('nothing prints over an open decision pop-up', () => {
+  for (const sel of ['#kano-radio-hud', '#kano-chatter', '#kano-day-banner', '.kano-interaction-hint']) {
+    assert.ok(css.includes(`body:has(#event-card:not(.hidden)) ${sel}`), `${sel} hidden while a pop-up is open`);
+  }
+});
+
+test('pop-ups are compact on short portrait phones', () => {
+  assert.match(css, /@media \(orientation: portrait\) and \(max-height: 740px\) \{\s*\.event-card \{ padding: 14px 16px !important; \}/);
+  assert.match(css, /\.event-card \.kano-break-scene svg \{ height: 58px !important; \}/);
+});
