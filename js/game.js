@@ -752,7 +752,9 @@ export class Game {
       let el = document.getElementById('kano-rain');
       if (!el) {
         const style = document.createElement('style');
-        style.textContent = '@keyframes kanoRain{from{background-position:0 0}to{background-position:-60px 240px}}#kano-rain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .8s;background:repeating-linear-gradient(105deg,rgba(210,225,245,.0) 0 14px,rgba(210,225,245,.28) 15px 16px,rgba(210,225,245,0) 17px 30px);background-size:60px 240px;animation:kanoRain .35s linear infinite}#kano-rain.on{opacity:.55}';
+        // The streaks live on an oversized layer that only slides with a transform, so the phone's
+        // GPU moves it and the screen is not repainted every frame (sliding the background itself did).
+        style.textContent = '@keyframes kanoRain{from{transform:translate3d(0,0,0)}to{transform:translate3d(60px,240px,0)}}#kano-rain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .8s;overflow:hidden;contain:strict}#kano-rain.on{opacity:.55}#kano-rain::before{content:"";position:absolute;left:-60px;top:-240px;right:0;bottom:0;background:repeating-linear-gradient(105deg,rgba(210,225,245,0) 0 14px,rgba(210,225,245,.28) 15px 16px,rgba(210,225,245,0) 17px 30px);background-size:60px 240px;will-change:transform;animation:kanoRain .35s linear infinite}#kano-rain:not(.on)::before{animation-play-state:paused}';
         document.head.appendChild(style);
         el = document.createElement('div');
         el.id = 'kano-rain';

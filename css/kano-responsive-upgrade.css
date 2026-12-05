@@ -541,6 +541,8 @@ body.kano-karota-stop #event-card #event-actions button { padding: 9px 6px; }
   #game-container .toast, .toast { top: auto !important; bottom: 58px !important; max-width: min(70%, 460px) !important; padding: 7px 12px !important; font-size: 12px !important; }
   html body #game-container .kano-interaction-hint { bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important; max-width: min(420px, 52vw) !important; padding: 5px 10px !important; }
   #kano-coin-counter { bottom: 58px !important; }
+  /* The end-of-shift button is placed from script; on a short screen it covered the hunger and fatigue bars. */
+  #kano-end-shift { bottom: 100px !important; right: 8px !important; padding: 6px 10px !important; font-size: 11px !important; }
   /* Decision pop-ups: smaller, so the road stays visible behind them while the game is paused. */
   .event-card { width: min(540px, 92vw) !important; max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 16px !important; top: 52% !important; }
   .event-card h2 { font-size: 19px !important; margin: 0 0 5px !important; letter-spacing: -.02em !important; }

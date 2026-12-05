@@ -33,3 +33,15 @@ test('start screen uses two columns on landscape phones so START DRIVING is on s
   assert.match(css, /#start-screen \.start-card \{[^}]*column-count: 2;/);
   assert.match(css, /#start-screen \.start-card > \.start-fields \{ break-before: column;/);
 });
+
+test('end-of-shift button moves clear of the hunger and fatigue bars on landscape phones', () => {
+  assert.match(css, /#kano-end-shift \{ bottom: 100px !important;/);
+});
+
+test('flood rain slides on the GPU instead of repainting the screen every frame', async () => {
+  const { readFileSync } = await import('node:fs');
+  const game = readFileSync(new URL('../js/game.js', import.meta.url), 'utf8');
+  const rain = game.slice(game.indexOf('showRain('), game.indexOf('rememberPeople()'));
+  assert.ok(rain.includes('translate3d'), 'rain uses a transform animation');
+  assert.ok(!rain.includes('background-position'), 'rain no longer animates background-position');
+});
