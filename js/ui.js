@@ -1293,11 +1293,16 @@ export class UI {
     setText('over-drops', run.drops);
     setText('over-best', `₦${Math.floor(best).toLocaleString()}`);
 
+    const totalSeconds = Math.max(0, Math.floor(Number(run.elapsed) || 0));
+    const playTime = totalSeconds >= 60
+      ? `${Math.floor(totalSeconds / 60)} min ${totalSeconds % 60} s`
+      : `${totalSeconds} s`;
+    const lead = soft
+      ? 'Run paused by a crash. Earnings are not banked until the run ends permanently.'
+      : `Banked ₦${earned.toLocaleString()} · tribe score submitted.`;
     setText(
       'over-message',
-      `${soft
-        ? 'Run paused by a crash. Earnings are not banked until the run ends permanently.'
-        : `Banked ₦${earned.toLocaleString()} · tribe score submitted.`} · ${run.driver} · ${run.mode} · ${Math.floor(run.elapsed)} seconds · fuel ${Math.round(run.fuel)}% · condition ${Math.round(run.condition)}%.`,
+      `${lead} ${run.driver} · ${run.mode} · ${playTime} · fuel ${Math.round(run.fuel)}% · condition ${Math.round(run.condition)}%.`,
     );
 
     const standingHost = this.el('tribe-standing');

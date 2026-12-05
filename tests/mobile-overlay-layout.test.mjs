@@ -24,3 +24,7 @@ test('landscape phones get a slim HUD strip and compact pop-ups', () => {
 test('time-of-day banner no longer shows the tall picture', () => {
   assert.match(css, /#kano-day-banner svg \{ display: none !important; \}/);
 });
+
+test('run report buttons sit in one compact row on landscape phones', () => {
+  assert.match(css, /#over-screen \.over-panel > \.menu-actions \{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\) !important;/);
+});

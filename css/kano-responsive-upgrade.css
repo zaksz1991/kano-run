@@ -549,3 +549,16 @@ body.kano-karota-stop #event-card #event-actions button { padding: 9px 6px; }
   .event-card .event-actions { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; margin-top: 8px !important; }
   .event-card .event-actions button { padding: 8px 6px !important; font-size: 10px !important; }
 }
+
+/* Run report on a phone held sideways: the four buttons took a third of the screen and covered the numbers. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #over-screen .over-panel > .menu-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin-top: 6px !important;
+    padding: 6px 4px max(6px, env(safe-area-inset-bottom)) !important;
+    background: rgba(13, 24, 39, 0.98) !important;
+  }
+  #over-screen .over-panel > .menu-actions button { grid-column: auto !important; min-height: 34px !important; padding: 6px 4px !important; font-size: 10px !important; }
+  #over-screen .over-panel { padding: 12px 18px !important; }
+}
