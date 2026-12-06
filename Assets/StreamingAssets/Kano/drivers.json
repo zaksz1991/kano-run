@@ -1,0 +1,74 @@
+{
+ "items": [
+  {
+   "id": "ruffneck",
+   "name": "Ruffneck",
+   "blurb": "Good all-round driver. Faster, earns more, luckier.",
+   "speedMod": 1.08,
+   "fareMult": 1.12,
+   "capacityMod": 0,
+   "damageTakenMod": 0.95,
+   "luck": 1.12
+  },
+  {
+   "id": "baba",
+   "name": "Baba",
+   "blurb": "Veteran driver. Careful and takes less damage.",
+   "speedMod": 0.91,
+   "fareMult": 1,
+   "capacityMod": 0,
+   "damageTakenMod": 0.72,
+   "luck": 1
+  },
+  {
+   "id": "mama",
+   "name": "Mama",
+   "blurb": "Steady driver with trusted passenger service.",
+   "speedMod": 0.96,
+   "fareMult": 1.08,
+   "capacityMod": 0,
+   "damageTakenMod": 0.8,
+   "luck": 1
+  },
+  {
+   "id": "mayen-mata",
+   "name": "Mayen Mata",
+   "blurb": "Prioritises women passengers; bonus fare for women.",
+   "speedMod": 0.97,
+   "fareMult": 1.04,
+   "capacityMod": 0,
+   "damageTakenMod": 0.92,
+   "luck": 1
+  },
+  {
+   "id": "uztaz",
+   "name": "Uztaz",
+   "blurb": "Measured driving, modest interactions, low scandal risk.",
+   "speedMod": 0.94,
+   "fareMult": 1.03,
+   "capacityMod": 0,
+   "damageTakenMod": 0.78,
+   "luck": 1
+  },
+  {
+   "id": "dan-yaro",
+   "name": "Dan Yaro",
+   "blurb": "Bold youth: quicker acceleration, riskier repairs.",
+   "speedMod": 1.13,
+   "fareMult": 1.02,
+   "capacityMod": 0,
+   "damageTakenMod": 1.15,
+   "luck": 1
+  },
+  {
+   "id": "radio-lover",
+   "name": "Radio Lover",
+   "blurb": "Radio fan with a small fare bonus.",
+   "speedMod": 1,
+   "fareMult": 1.06,
+   "capacityMod": 0,
+   "damageTakenMod": 1,
+   "luck": 1
+  }
+ ]
+}

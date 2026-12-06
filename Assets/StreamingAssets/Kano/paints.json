@@ -1,0 +1,46 @@
+{
+ "items": [
+  {
+   "id": "gold",
+   "name": "Kano Gold",
+   "color": "#f5c542",
+   "price": 0,
+   "blurb": "The classic Adaidaita Sahu"
+  },
+  {
+   "id": "arewa-green",
+   "name": "Arewa Green",
+   "color": "#188b62",
+   "price": 900,
+   "blurb": "Deep northern green"
+  },
+  {
+   "id": "desert-red",
+   "name": "Desert Red",
+   "color": "#b94235",
+   "price": 1400,
+   "blurb": "Market-road red"
+  },
+  {
+   "id": "night-blue",
+   "name": "Night Blue",
+   "color": "#245a9a",
+   "price": 1900,
+   "blurb": "Blue-hour finish"
+  },
+  {
+   "id": "clean-white",
+   "name": "Clean White",
+   "color": "#ece8dc",
+   "price": 2400,
+   "blurb": "Fresh paint, careful driver"
+  },
+  {
+   "id": "royal-purple",
+   "name": "Royal Purple",
+   "color": "#7247a8",
+   "price": 3200,
+   "blurb": "A standout custom paint"
+  }
+ ]
+}

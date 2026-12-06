@@ -1,0 +1,28 @@
+{
+ "items": [
+  {
+   "name": "Vision FM",
+   "freq": "92.1"
+  },
+  {
+   "name": "Rahama Radio",
+   "freq": "97.3"
+  },
+  {
+   "name": "Freedom Radio",
+   "freq": "99.5"
+  },
+  {
+   "name": "Cool FM Kano",
+   "freq": "96.9"
+  },
+  {
+   "name": "Arewa Radio",
+   "freq": "93.1"
+  },
+  {
+   "name": "Express Radio Kano",
+   "freq": "90.3"
+  }
+ ]
+}

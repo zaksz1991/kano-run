@@ -1,0 +1,186 @@
+{
+ "items": [
+  {
+   "id": "drops5",
+   "text": "Drop 5 passengers",
+   "target": 5,
+   "key": "drops",
+   "reward": 900
+  },
+  {
+   "id": "board5",
+   "text": "Board 5 passengers",
+   "target": 5,
+   "key": "boards",
+   "reward": 700
+  },
+  {
+   "id": "fares1500",
+   "text": "Earn ₦1,500 in fares",
+   "target": 1500,
+   "key": "fares",
+   "reward": 650
+  },
+  {
+   "id": "matched3",
+   "text": "Complete 3 destination-matched drops",
+   "target": 3,
+   "key": "matchedDrops",
+   "reward": 850
+  },
+  {
+   "id": "near3",
+   "text": "Near-miss traffic 3 times",
+   "target": 3,
+   "key": "nearMisses",
+   "reward": 500
+  },
+  {
+   "id": "km2",
+   "text": "Drive 2 km",
+   "target": 2,
+   "key": "distance",
+   "reward": 600
+  },
+  {
+   "id": "karota1",
+   "text": "Resolve a KAROTA checkpoint",
+   "target": 1,
+   "key": "checkpoints",
+   "reward": 800
+  },
+  {
+   "id": "karota3",
+   "text": "Resolve 3 KAROTA checkpoints",
+   "target": 3,
+   "key": "checkpoints",
+   "reward": 1200
+  },
+  {
+   "id": "fuel1",
+   "text": "Refill at a fuel pad",
+   "target": 1,
+   "key": "refills",
+   "reward": 450
+  },
+  {
+   "id": "fuel2",
+   "text": "Refill fuel twice",
+   "target": 2,
+   "key": "refills",
+   "reward": 800
+  },
+  {
+   "id": "vip1",
+   "text": "Board a VIP passenger",
+   "target": 1,
+   "key": "vip",
+   "reward": 750
+  },
+  {
+   "id": "vip2",
+   "text": "Board 2 VIP passengers",
+   "target": 2,
+   "key": "vip",
+   "reward": 1100
+  },
+  {
+   "id": "combo4",
+   "text": "Reach a 4x combo",
+   "target": 4,
+   "key": "combo",
+   "reward": 500
+  },
+  {
+   "id": "combo8",
+   "text": "Reach an 8x combo",
+   "target": 8,
+   "key": "combo",
+   "reward": 950
+  },
+  {
+   "id": "aishat",
+   "text": "Board Aishat and Hibba",
+   "target": 1,
+   "key": "aishat",
+   "reward": 1200
+  },
+  {
+   "id": "streak3",
+   "text": "Keep a Match Drop streak of 3",
+   "target": 3,
+   "key": "streak",
+   "reward": 800
+  },
+  {
+   "id": "near5",
+   "text": "Near-miss traffic 5 times",
+   "target": 5,
+   "key": "nearMisses",
+   "reward": 900
+  },
+  {
+   "id": "safeSpeed",
+   "text": "Hold 30 km/h without a crash for 12 seconds",
+   "target": 12,
+   "key": "safeSpeedSeconds",
+   "reward": 800
+  },
+  {
+   "id": "cleanRoad",
+   "text": "Drive 1.5 km without a vehicle collision",
+   "target": 1.5,
+   "key": "noCollisionKm",
+   "reward": 850
+  },
+  {
+   "id": "horn3",
+   "text": "Use the horn near traffic 3 times",
+   "target": 3,
+   "key": "horns",
+   "reward": 350
+  },
+  {
+   "id": "richDrama",
+   "text": "Resolve a rich-man vehicle drama",
+   "target": 1,
+   "key": "richDramas",
+   "reward": 1000
+  },
+  {
+   "id": "clean1",
+   "text": "Drive 1 km with condition above 80%",
+   "target": 1,
+   "key": "cleanKm",
+   "reward": 600
+  },
+  {
+   "id": "endFuel",
+   "text": "End the run with at least 30% fuel",
+   "target": 1,
+   "key": "endFuel",
+   "terminal": "fuel",
+   "threshold": 30,
+   "reward": 600
+  },
+  {
+   "id": "endCondition",
+   "text": "End the run with 75% condition",
+   "target": 1,
+   "key": "endCondition",
+   "terminal": "condition",
+   "threshold": 75,
+   "reward": 650
+  },
+  {
+   "id": "potholesClean",
+   "text": "Finish 3 km with fewer than 8 pothole hits",
+   "target": 1,
+   "key": "potholesClean",
+   "terminal": "cleanPotholes",
+   "distance": 3,
+   "maxHits": 8,
+   "reward": 900
+  }
+ ]
+}

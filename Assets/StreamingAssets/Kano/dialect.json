@@ -1,0 +1,91 @@
+{
+ "items": [
+  {
+   "lang": "hausa",
+   "lines": [
+    {
+     "key": "greet",
+     "text": "Sannu! Ina za ka?"
+    },
+    {
+     "key": "fare",
+     "text": "Ka rage farashin mana!"
+    },
+    {
+     "key": "ok",
+     "text": "To, mu je."
+    },
+    {
+     "key": "fuel",
+     "text": "Man fetur ya kusa ƙarewa!"
+    },
+    {
+     "key": "argue",
+     "text": "Yanzu wannan kuɗin ne?"
+    },
+    {
+     "key": "thanks",
+     "text": "Nagode, Allah ya saka da alheri."
+    }
+   ]
+  },
+  {
+   "lang": "yoruba",
+   "lines": [
+    {
+     "key": "greet",
+     "text": "Ẹ káàbọ̀! Ẹ n lọ síbo?"
+    },
+    {
+     "key": "fare",
+     "text": "Ẹ jọ̀ọ́, dín owó kù!"
+    },
+    {
+     "key": "ok",
+     "text": "Ó dáa, ẹ jẹ́ ká lọ."
+    },
+    {
+     "key": "fuel",
+     "text": "Epo ti fẹ́ tán!"
+    },
+    {
+     "key": "argue",
+     "text": "Owó yìí kò tó o!"
+    },
+    {
+     "key": "thanks",
+     "text": "Ẹ ṣé, ẹ kú iṣẹ́."
+    }
+   ]
+  },
+  {
+   "lang": "igbo",
+   "lines": [
+    {
+     "key": "greet",
+     "text": "Nnọọ! Ebee ka ị na-aga?"
+    },
+    {
+     "key": "fare",
+     "text": "Biko, belata ego!"
+    },
+    {
+     "key": "ok",
+     "text": "Ọ dị mma, ka anyị gawa."
+    },
+    {
+     "key": "fuel",
+     "text": "Mmanụ ọkụ na-agwụ!"
+    },
+    {
+     "key": "argue",
+     "text": "Ego a ezughị!"
+    },
+    {
+     "key": "thanks",
+     "text": "Daalụ, i meela."
+    }
+   ]
+  }
+ ]
+}

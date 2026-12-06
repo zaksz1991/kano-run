@@ -1,0 +1,34 @@
+{
+ "items": [
+  {
+   "id": "career",
+   "label": "Career",
+   "target": 0
+  },
+  {
+   "id": "timeAttack",
+   "label": "Time Attack",
+   "target": 3.5
+  },
+  {
+   "id": "fuel",
+   "label": "Fuel Gauge Challenge",
+   "target": 4
+  },
+  {
+   "id": "matchDrop",
+   "label": "Match Drop",
+   "target": 0
+  },
+  {
+   "id": "potholes",
+   "label": "Potholes Challenge",
+   "target": 3
+  },
+  {
+   "id": "freeRoam",
+   "label": "Free roam",
+   "target": 0
+  }
+ ]
+}
