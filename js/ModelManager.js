@@ -843,12 +843,73 @@ function disposeModelResources(roots) {
 
 // Several keys share one file (a woman model is the fallback for three different people): download each file once.
 const FETCH_ONCE = new Map();
+
+// Slow connections: about fifty model files used to start downloading in the same moment and share a thin link
+// equally, so the player's own keke arrived behind goats and market stalls. Now the keke goes first and only a few
+// files download at a time; the rest wait in the order they were asked for.
+const GLB_PARALLEL = 4;
+const GLB_SLOT_TIMEOUT_MS = 40000; // a stalled download never holds a place in the queue longer than this
+const glbWaiting = [];
+let glbActive = 0;
+let glbSeq = 0;
+// 0 = the player's keke, 1 = the street the player drives through (people, buildings, roadside props, stalls),
+// 2 = everything that can arrive a little later (animals, landmarks, traffic and special vehicles, trees).
+function glbRank(url) {
+  if (/\/vehicles\/keke\/keke-\d+\.glb/.test(url)) return 0;
+  if (/\/(?:world\/animals|world\/landmarks|vehicles\/special|vehicles\/cars)\/|\/props\/trees/.test(url)) return 2;
+  return 1;
+}
+const GLB_OTHERS_BEFORE_KEKE = 1; // until the keke is in, everything else shares one place so the keke is never starved
+let glbOthersActive = 0;
+const GLB_KEKE_GRACE_MS = 25000; // if no keke is asked for within this long, stop holding the others back
+let glbKekeDone = false;
+let glbFirstAt = 0;
+function glbPump() {
+  if (!glbFirstAt) glbFirstAt = Date.now();
+  while (glbActive < GLB_PARALLEL && glbWaiting.length) {
+    glbWaiting.sort((a, b) => a.rank - b.rank || a.seq - b.seq);
+    const next = glbWaiting[0];
+    if (next.rank > 0 && !glbKekeDone && Date.now() - glbFirstAt < GLB_KEKE_GRACE_MS && glbOthersActive >= GLB_OTHERS_BEFORE_KEKE) break;
+    glbWaiting.shift();
+    glbActive += 1;
+    if (next.rank > 0) glbOthersActive += 1;
+    next.start();
+  }
+}
+function withGlbSlot(url, job) {
+  return new Promise((resolve, reject) => {
+    glbWaiting.push({
+      rank: glbRank(url),
+      seq: glbSeq++,
+      start() {
+        const self = this;
+        let released = false;
+        let timer = 0;
+        const release = () => {
+          if (released) return;
+          released = true;
+          clearTimeout(timer);
+          glbActive -= 1;
+          if (self.rank > 0) glbOthersActive -= 1; else glbKekeDone = true;
+          glbPump();
+        };
+        timer = setTimeout(release, GLB_SLOT_TIMEOUT_MS);
+        if (timer && typeof timer.unref === 'function') timer.unref();
+        let run;
+        try { run = Promise.resolve(job()); } catch (error) { run = Promise.reject(error); }
+        run.then(resolve, reject).then(release, release);
+      },
+    });
+    glbPump();
+  });
+}
+
 function fetchOnce(rawUrl) {
   const url = new URL(rawUrl, (typeof document !== 'undefined' && document.baseURI) || location.href).href;
   let pending = FETCH_ONCE.get(url);
   if (!pending) {
-    pending = fetch(url, { credentials: 'same-origin' })
-      .then(async (r) => ({ ok: r.ok, status: r.status, statusText: r.statusText, url: r.url, headers: r.headers, buffer: r.ok ? await r.arrayBuffer() : null }))
+    pending = withGlbSlot(url, () => fetch(url, { credentials: 'same-origin', priority: ['high', 'auto', 'low'][glbRank(url)] })
+      .then(async (r) => ({ ok: r.ok, status: r.status, statusText: r.statusText, url: r.url, headers: r.headers, buffer: r.ok ? await r.arrayBuffer() : null })))
       .catch((error) => { FETCH_ONCE.delete(url); throw error; });
     FETCH_ONCE.set(url, pending);
     pending.then((r) => { if (!r.ok) FETCH_ONCE.delete(url); });
