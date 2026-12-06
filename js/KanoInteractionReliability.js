@@ -742,6 +742,7 @@ export class KanoInteractionReliability {
     style.textContent = `
       #game-container .kano-interaction-hint{position:absolute;z-index:11;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(92%,390px);padding:10px 13px;border:1px solid rgba(245,197,66,.6);border-radius:13px;background:rgba(10,24,37,.93);color:#f7f8f7;box-shadow:0 8px 26px rgba(0,0,0,.24);text-align:center;pointer-events:none;font:800 11px/1.35 system-ui,sans-serif;letter-spacing:.025em;backdrop-filter:blur(7px);white-space:normal}
       #game-container .kano-interaction-hint[hidden],#game-container .kano-scene-diagnostics[hidden]{display:none!important}
+      #game-container .toast{margin-bottom:var(--kano-hint-lift,0px)!important}
       #game-container .kano-interaction-hint[data-kind="hazard"]{border-color:rgba(255,134,110,.78)}
       #game-container .kano-interaction-hint[data-kind="ready"]{border-color:rgba(40,196,165,.72)}
       #game-container .kano-interaction-hint small{display:block;margin-top:3px;color:#b9c8d5;font:600 10px/1.35 system-ui,sans-serif}
@@ -1397,16 +1398,24 @@ export class KanoInteractionReliability {
     }
   }
 
+  // A pop-up message must never sit on top of the guidance banner: while the banner is showing, messages ride just above it.
+  setHintLift(px) {
+    if (this.hintLift === px) return;
+    this.hintLift = px;
+    this.container?.style?.setProperty('--kano-hint-lift', `${px}px`);
+  }
+
   updateHint(state) {
     if (!this.hint) return;
     const advice = getInteractionAdvice(state, this.game.state);
-    if (!advice) { if (!this.hint.hidden) this.hint.hidden = true; this.lastHintText = ''; return; }
+    if (!advice) { if (!this.hint.hidden) this.hint.hidden = true; this.lastHintText = ''; this.setHintLift(0); return; }
     // The game also toasts "Keke full · drop a passenger first" when you reach the stop: never print the same words twice.
     const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
     const toastText = toastEl && toastEl.classList.contains('show') ? String(toastEl.textContent || '').trim().toLowerCase() : '';
     if (toastText && toastText === String(advice.message).trim().toLowerCase()) {
       if (!this.hint.hidden) this.hint.hidden = true;
       this.lastHintText = '';
+      this.setHintLift(0);
       return;
     }
     const nextText = `${advice.message}\n${advice.detail}`;
@@ -1420,6 +1429,10 @@ export class KanoInteractionReliability {
       detail.textContent = advice.detail;
       this.hint.replaceChildren(title, detail);
       this.lastHintText = nextText;
+    }
+    if (this.hintLift === 0 || this.hintLift === undefined || this.lastLiftText !== nextText) {
+      this.lastLiftText = nextText;
+      this.setHintLift(Math.ceil(this.hint.offsetHeight || 0) + 4);
     }
   }
 
@@ -1502,6 +1515,7 @@ export class KanoInteractionReliability {
     this.restoreGameContinue?.();
     this.sceneUpgradePatched = null;
     this.characterRenderer = null;
+    this.container?.style?.removeProperty('--kano-hint-lift');
     this.hint?.remove();
     this.diagnostics?.remove();
     this.challengeStartPanel?.remove();
