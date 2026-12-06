@@ -11,6 +11,9 @@ const TYPES = ['keke', 'car', 'taxi', 'suv', 'truck', 'bus', 'motorcycle', 'poli
 const MAX_TRIS = 16000;                       // bake-time guard for phones
 const baked = new Map();                       // type -> BufferGeometry
 const requested = new Set();
+// The renderer reads this: until a type is 'ready' (or has 'failed' for good) it draws nothing for that type
+// instead of the generated stand-in vehicle.
+const bakeState = (typeof window !== 'undefined') ? (window.__kanoGlbBakeState = window.__kanoGlbBakeState || { ready: new Set(), failed: new Set() }) : { ready: new Set(), failed: new Set() };
 const tmp = new THREE.Color();
 
 function averageMapColor(map) {
@@ -100,11 +103,11 @@ function ensure(R) {
     requested.add(type);
     R.models.load(key).then(() => {
       const m = R.models.getInstance(key);
-      if (!m) return;
+      if (!m) { bakeState.failed.add(type); return; }
       if (type === 'keke') yellowize(m);
       const g = bake(m, type === 'keke' || type === 'bus' || type === 'truck' || type === 'motorcycle');
-      if (g) baked.set(type, g);
-    }).catch(() => { requested.delete(type); });
+      if (g) { baked.set(type, g); bakeState.ready.add(type); } else bakeState.failed.add(type);
+    }).catch(() => { requested.delete(type); bakeState.failed.add(type); });
   }
 }
 

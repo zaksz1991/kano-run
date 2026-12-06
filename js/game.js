@@ -416,7 +416,7 @@ export class Game {
       type = 'pickup';
     } else if (
       this.s.environment === 'rainPuddles' &&
-      roll < 0.12
+      roll < 0.06
     ) {
       type = 'pothole';
     } else if (this.s.environment === 'fuelQueue') {
@@ -425,7 +425,7 @@ export class Game {
           ? 'pickup'
           : roll < 0.70
             ? 'drop'
-            : roll < 0.92
+            : roll < 0.96
               ? 'fuel'
               : 'pothole';
     } else {
@@ -442,10 +442,13 @@ export class Game {
             ? 'drop'
             : roll < fuelCut
               ? 'fuel'
-              : roll < 0.98
+              : roll < 0.99
                 ? 'pickup'
                 : 'pothole';
     }
+
+    // One bad patch at a time: never queue a pothole while another is still ahead.
+    if (type === 'pothole' && this.s.zones.some((z) => z.type === 'pothole')) type = 'pickup';
 
     if (
       type !== 'drop' &&
@@ -2708,7 +2711,7 @@ export class Game {
 
           roadside: false,
 
-          depth: 1.1 + index * 0.1,
+          depth: 1.1 + index * 0.4,
 
           dest: this.route.name,
           seats: 0,

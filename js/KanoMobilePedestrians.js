@@ -132,7 +132,14 @@ export function bakedPerson(renderer, keys, index, height) {
   mesh.name = 'kano_real_person_baked';
   mesh.userData.kanoGait = 0;
   mesh.onBeforeRender = () => { gaitUniform.value = mesh.userData.kanoGait || 0; material.uniformsNeedUpdate = true; };
-  mesh.scale.setScalar(height / HEIGHT);
+  // Size by the model's real height (they differ by key, 1.62-1.78 m), so every adult comes out the same height;
+  // women stand a little shorter than men, as on any street.
+  if (!g.userData.kanoBakedHeight) {
+    g.computeBoundingBox();
+    g.userData.kanoBakedHeight = Math.max(0.5, g.boundingBox.max.y - Math.min(0, g.boundingBox.min.y));
+  }
+  const womanKey = /woman|hijab|girl|female/i.test(key);
+  mesh.scale.setScalar((height * (womanKey ? 0.96 : 1.02)) / g.userData.kanoBakedHeight);
   const holder = new THREE.Group();
   holder.name = 'kano_real_person';
   // These two GLBs face -z; the rest face +z. The street-life walker uses this to turn people the way they walk.

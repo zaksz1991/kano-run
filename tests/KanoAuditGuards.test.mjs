@@ -10,7 +10,7 @@ const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8');
 test('every public asset URL the 3D renderer requests actually exists in public/', () => {
   const renderer = read('js/renderer3d.js');
   const urls = [...renderer.matchAll(/'(\/assets\/[^']+\.(?:jpg|jpeg|png|webp))'/g)].map((m) => m[1]);
-  assert.ok(urls.length >= 2, 'renderer requests the asphalt and market-stall textures');
+  assert.ok(urls.length >= 1, 'renderer requests the asphalt texture (the roadside stalls are GLBs and need no canopy texture)');
   for (const url of urls) {
     assert.ok(fs.existsSync(path.join(ROOT, 'public', url)), `missing public file for ${url}`);
   }

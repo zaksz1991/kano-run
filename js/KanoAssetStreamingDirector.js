@@ -27,7 +27,7 @@ const DEFAULTS = {
 const DEFAULT_PLACEMENT = {
   shop: { side: [-1, 1], x: [16, 22], z: [-34, 34], scale: [0.85, 1.2], yaw: [0, Math.PI * 2] },
   stall: { side: [-1, 1], x: [11.5, 14.5], z: [-34, 34], scale: [0.8, 1.1], yaw: [0, Math.PI * 2] },
-  pedestrian: { side: [-1, 1], x: [7.5, 11], z: [-34, 34], scale: [0.88, 1.08], yaw: [0, Math.PI * 2] },
+  pedestrian: { side: [-1, 1], x: [7.5, 11], z: [-34, 34], scale: [0.97, 1.03], yaw: [0, Math.PI * 2] },
   goat: { side: [-1, 1], x: [7.2, 10.5], z: [-34, 34], scale: [0.8, 1.0], yaw: [0, Math.PI * 2] },
   motorcycle: { side: [-1, 1], x: [9.5, 13], z: [-34, 34], scale: [0.8, 1.05], yaw: [0, Math.PI * 2] },
   parkedKeke: { side: [-1, 1], x: [10.5, 13.2], z: [-34, 34], scale: [0.88, 1.05], yaw: [0, Math.PI * 2] },

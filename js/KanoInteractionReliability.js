@@ -374,11 +374,9 @@ function installCharacterFallbacks(renderer) {
       const bestKey = pickCachedKey(models, keys);
       if (!bestKey) continue;
       const currentKey = pedestrian.actor.userData?.characterType || pedestrian.actor.userData?.modelKey || null;
-      if (pedestrian.usingModel && currentKey) {
-        const oldRank = keys.indexOf(currentKey);
-        const bestRank = keys.indexOf(bestKey);
-        if (oldRank >= 0 && bestRank >= oldRank) continue;
-      }
+      // A person already on the street keeps their own model. Upgrading a visible walker to a "better" model as more
+      // GLBs finish loading made people change shirt and face colour in front of the player.
+      if (pedestrian.usingModel && currentKey) continue;
       const currentActor = pedestrian.actor;
       const replacement = swapActor(this.world, currentActor, bestKey, models);
       if (!replacement) continue;
@@ -403,14 +401,12 @@ function installCharacterFallbacks(renderer) {
       const bestKey = pickCachedKey(models, keys);
       if (!bestKey) continue;
       const currentKey = currentActor.userData?.characterType || currentActor.userData?.modelKey || actor.userData?.waitingModelKeyActive || null;
+      // Same rule at a pickup: once a real person stands at the stop they stay that person. Swapping to a higher-ranked
+      // model when it finished loading changed the waiting passenger's shirt and face colour while you drove up.
       if (currentKey) {
-        const currentRank = keys.indexOf(currentKey);
-        const bestRank = keys.indexOf(bestKey);
-        if (currentRank >= 0 && bestRank >= currentRank) {
-          actor.userData.waitingUsingModel = Boolean(currentActor.userData?.modelManagerInstance);
-          actor.userData.waitingModelKeyActive = currentKey;
-          continue;
-        }
+        actor.userData.waitingUsingModel = Boolean(currentActor.userData?.modelManagerInstance);
+        actor.userData.waitingModelKeyActive = currentKey;
+        continue;
       }
       const replacement = swapActor(actor, currentActor, bestKey, models);
       if (!replacement) continue;
@@ -1405,6 +1401,14 @@ export class KanoInteractionReliability {
     if (!this.hint) return;
     const advice = getInteractionAdvice(state, this.game.state);
     if (!advice) { if (!this.hint.hidden) this.hint.hidden = true; this.lastHintText = ''; return; }
+    // The game also toasts "Keke full · drop a passenger first" when you reach the stop: never print the same words twice.
+    const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+    const toastText = toastEl && toastEl.classList.contains('show') ? String(toastEl.textContent || '').trim().toLowerCase() : '';
+    if (toastText && toastText === String(advice.message).trim().toLowerCase()) {
+      if (!this.hint.hidden) this.hint.hidden = true;
+      this.lastHintText = '';
+      return;
+    }
     const nextText = `${advice.message}\n${advice.detail}`;
     // Only write when something changed: this runs every frame and each write makes the phone re-style the page.
     if (this.hint.dataset.kind !== advice.type) this.hint.dataset.kind = advice.type;

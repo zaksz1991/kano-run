@@ -224,10 +224,10 @@ function ensureSinglePickupPassenger(renderer, zone, actor) {
   root.userData.kanoStep99PoseSafePassenger = true;
   root.userData.kanoPassengerPose = 'arms-down-natural';
   root.userData.kanoPassengerZoneId = zoneId;
-  root.position.set(sideSign > 0 ? 2.3 : -1.7, 0, 0.18); // on the grey shoulder deck, 6 m off the road centre
+  root.position.set(sideSign > 0 ? 2.8 : -2.4, 0, 0.18); // on the kerb-side of the shoulder deck (x = 5.8 m from the road centre), a clear 1.5 m+ from a keke in the bay
   // Face the road, not away from the approaching keke.
   root.rotation.y = sideSign < 0 ? Math.PI / 2 : -Math.PI / 2;
-  root.scale.multiplyScalar(renderer.mobile ? 0.88 : 0.94);
+  // Same height as the pedestrians (it was shrunk to 88-94%, so waiting passengers looked small next to them).
   actor.add(root);
 
   actor.userData.kanoStep99PassengerRoot = root;
@@ -303,7 +303,7 @@ function animateSinglePickupPassengers(renderer, dt) {
     // Step out towards the road (along the facing direction) as the keke comes, step back once it has passed.
     if (ud.kanoBaseX === undefined) { ud.kanoBaseX = root.position.x; ud.kanoBaseZ = root.position.z; }
     const faceY = finite(zoneActor.userData.kanoStep99PassengerBaseRotationY);
-    const step = ud.kanoHail * 0.55 - ud.kanoPassed * 0.1;
+    const step = ud.kanoHail * 0.35 - ud.kanoPassed * 0.1; // small step toward the road: never into the keke's side
     root.position.x = ud.kanoBaseX + Math.sin(faceY) * step;
     root.position.z = ud.kanoBaseZ + Math.cos(faceY) * step;
     for (const arm of parts.arms || []) {

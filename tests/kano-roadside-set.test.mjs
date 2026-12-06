@@ -49,7 +49,6 @@ test('bus fallback adds a minibus window row and Kano green stripe', () => {
 
 test('optional road and market textures use the asset manifest folder', () => {
   assert.match(renderer, /\/assets\/models\/environment\/ground\/asphalt\.jpg/);
-  assert.match(renderer, /\/assets\/models\/environment\/ground\/market-stall\.jpg/);
   assert.doesNotMatch(renderer, /\/assets\/environment\/ground\/(?:asphalt|market-stall)\.jpg/);
 });
 

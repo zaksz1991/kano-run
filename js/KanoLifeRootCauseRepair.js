@@ -741,7 +741,24 @@ if (KanoSceneUpgrade?.prototype) {
       const actor = item.rig?.kanoImportedActor;
       // The primitive placeholder parts get merged into one 'merged_flat_scenery' mesh later: keep it hidden (it read as a bag).
       if (actor && item.rig.root) for (const child of item.rig.root.children) if (child !== actor && child.visible) child.visible = false;
-      if (actor && !actor.userData?.kanoEmbeddedAnimationActive) poseActor(actor, Number(item.elapsed) || 0, 'walk');
+      if (actor && !actor.userData?.kanoEmbeddedAnimationActive) {
+        // The feet follow the ground: step by the distance actually covered, not by the clock. On the clock the legs
+        // kept flapping while the walk eased in/out or while the passenger stood hailing, so they seemed to slide.
+        const root = item.rig.root;
+        const px = Number(root?.position?.x) || 0;
+        const pz = Number(root?.position?.z) || 0;
+        const step = Math.max(0.001, Number(dt) || 0.016);
+        const moved = item.kanoPrevPos ? Math.min(0.4, Math.hypot(px - item.kanoPrevPos.x, pz - item.kanoPrevPos.z)) : 0;
+        item.kanoPrevPos = { x: px, z: pz };
+        item.kanoStridePhase = (item.kanoStridePhase || 0) + moved * 5.4;
+        item.kanoPace = (item.kanoPace || 0) + ((moved / step) - (item.kanoPace || 0)) * Math.min(1, step * 8);
+        if (item.kanoPace < 0.12) {
+          // standing: settle with the legs together instead of freezing mid-stride
+          const rest = Math.round(item.kanoStridePhase / Math.PI) * Math.PI;
+          item.kanoStridePhase += (rest - item.kanoStridePhase) * Math.min(1, step * 6);
+        }
+        poseActor(actor, item.kanoStridePhase / 7.5, 'walk');
+      }
     }
     for (const rig of this.lifeRigs || []) {
       const actor = rig.kanoImportedActor;

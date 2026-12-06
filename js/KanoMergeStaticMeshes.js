@@ -82,7 +82,20 @@ export function mergeActor(root) {
 
 const KEEP_SEPARATE = /wheel|tyre|tire|(^|[^a-z])rim([^a-z]|$)|steer|handlebar|propeller|rotor|driver/i;
 
+const PERSON_KEY = /^(passenger|pedestrian|hijab|hausa|security|karotaOfficer|womanShaped)/i;
+/** True for any mesh that belongs to a person: people move, turn and get replaced, so they must never be baked into scenery. */
+function belongsToPerson(mesh, root) {
+  for (let node = mesh; node && node !== root.parent; node = node.parent) {
+    const data = node.userData || {};
+    if (data.kanoStreetPerson || data.kanoRealPerson || data.kanoImportedActor || data.kanoKeepLive) return true;
+    if (/characters\//i.test(String(data.modelPath || '')) || PERSON_KEY.test(String(data.modelKey || ''))) return true;
+    if (node === root) break;
+  }
+  return false;
+}
+
 function keepSeparate(mesh, root) {
+  if (belongsToPerson(mesh, root)) return true;
   for (let node = mesh; node && node !== root.parent; node = node.parent) {
     if (KEEP_SEPARATE.test(String(node.name || ''))) return true;
     if (node === root) break;

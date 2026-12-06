@@ -47,12 +47,70 @@ function recolour(map) {
   return tex;
 }
 
+
+/**
+ * The keke body GLB carries two small flat round discs at the windscreen pillars (about 6 cm across, at roof height,
+ * out beside the hood). From behind they read as yellow headlights floating on either side of the keke. Drop any
+ * such isolated thin disc from the baked body so nothing floats beside the roof. Runs once per geometry.
+ */
+export function stripRoofDiscs(mesh) {
+  try {
+    const g = mesh?.geometry;
+    if (!g || !g.index || g.userData.kanoRoofDiscsStripped) return 0;
+    g.userData.kanoRoofDiscsStripped = true;
+    const pos = g.attributes.position;
+    const idx = g.index;
+    const parent = new Int32Array(pos.count).map((_, i) => i);
+    const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+    const weld = new Map();
+    for (let i = 0; i < pos.count; i += 1) {
+      const key = `${Math.round(pos.getX(i) * 400)}|${Math.round(pos.getY(i) * 400)}|${Math.round(pos.getZ(i) * 400)}`;
+      const seen = weld.get(key);
+      if (seen === undefined) weld.set(key, i); else parent[find(i)] = find(seen);
+    }
+    const tris = idx.count / 3;
+    for (let t = 0; t < tris; t += 1) {
+      const a = idx.getX(t * 3); const b = idx.getX(t * 3 + 1); const c = idx.getX(t * 3 + 2);
+      parent[find(b)] = find(a); parent[find(c)] = find(a);
+    }
+    const comps = new Map();
+    for (let t = 0; t < tris; t += 1) {
+      const root = find(idx.getX(t * 3));
+      let comp = comps.get(root);
+      if (!comp) { comp = { tris: [], min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] }; comps.set(root, comp); }
+      comp.tris.push(t);
+      for (let k = 0; k < 3; k += 1) {
+        const vi = idx.getX(t * 3 + k);
+        const xyz = [pos.getX(vi), pos.getY(vi), pos.getZ(vi)];
+        for (let d = 0; d < 3; d += 1) { comp.min[d] = Math.min(comp.min[d], xyz[d]); comp.max[d] = Math.max(comp.max[d], xyz[d]); }
+      }
+    }
+    const drop = new Set();
+    for (const comp of comps.values()) {
+      if (comp.tris.length < 10 || comp.tris.length > 80) continue;
+      const size = comp.max.map((m, d) => m - comp.min[d]);
+      const centre = comp.max.map((m, d) => (m + comp.min[d]) / 2);
+      const thin = Math.min(...size);
+      const wide = Math.max(...size);
+      if (thin < 0.035 && wide > 0.04 && wide < 0.16 && Math.abs(centre[0]) > 0.45 && centre[1] > 1.1 && centre[1] < 1.7) {
+        for (const t of comp.tris) drop.add(t);
+      }
+    }
+    if (!drop.size) return 0;
+    const kept = [];
+    for (let t = 0; t < tris; t += 1) if (!drop.has(t)) kept.push(idx.getX(t * 3), idx.getX(t * 3 + 1), idx.getX(t * 3 + 2));
+    g.setIndex(pos.count > 65535 ? new THREE.Uint32BufferAttribute(kept, 1) : new THREE.Uint16BufferAttribute(kept, 1));
+    return drop.size;
+  } catch (_) { return 0; }
+}
+
 const cache = new WeakMap();
 /** Recolour any keke GLB instance (race rivals) to the same yellow/black livery. */
 export function yellowize(root) {
   try {
     root.traverse((o) => {
       if (!o.isMesh || o.name !== 'merged_by_material') return;
+      stripRoofDiscs(o);
       const m0 = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!m0?.map) return;
       const src = m0.map.image;
@@ -71,6 +129,7 @@ function apply(R) {
   let done = false;
   root.traverse((o) => {
     if (done || !o.isMesh || o.name !== 'merged_by_material') return;
+    stripRoofDiscs(o);
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     if (!m?.map) return;
     const tex = recolour(m.map);

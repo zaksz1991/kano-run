@@ -1992,49 +1992,8 @@ export class Renderer3D {
           group.add(leg);
         }
       } else if (key === 'marketStall') {
-        for (const postX of [-0.80, 0.80]) {
-          for (const postZ of [-0.48, 0.48]) {
-            const post = new THREE.Mesh(
-              new THREE.BoxGeometry(0.075, 1.75, 0.075),
-              postMaterial,
-            );
-
-            post.position.set(postX, 0.88, postZ);
-            group.add(post);
-          }
-        }
-
-        const canopyMaterial = this.material(colors[index % colors.length]);
-
-        this.loadOptionalTexture(
-          '/assets/models/environment/ground/market-stall.jpg',
-          canopyMaterial,
-          [1, 1],
-        );
-
-        const canopy = new THREE.Mesh(
-          new THREE.BoxGeometry(1.85, 0.13, 1.2),
-          canopyMaterial,
-        );
-
-        canopy.position.y = 1.83;
-        group.add(canopy);
-
-        const counter = new THREE.Mesh(
-          new THREE.BoxGeometry(1.55, 0.16, 0.52),
-          this.material(0xb88a59),
-        );
-
-        counter.position.set(0, 0.83, 0.28);
-        group.add(counter);
-
-        const crates = new THREE.Mesh(
-          new THREE.BoxGeometry(0.34, 0.25, 0.30),
-          this.material(0x7a512f),
-        );
-
-        crates.position.set(-0.45, 0.55, -0.05);
-        group.add(crates);
+        // No generated table: it was a box counter with a single crate on it ("empty tables"). The slot is filled by
+        // one of your own market-stall GLBs (veg, fish, pots, meat), which already carry their goods.
       } else if (key === 'busStop') {
         const roof = new THREE.Mesh(
           new THREE.BoxGeometry(2.0, 0.14, 1.3),
@@ -2132,17 +2091,24 @@ export class Renderer3D {
 
       this.world.add(group);
 
+      const STALL_KEYS = ['marketStallVeg', 'marketStallFish', 'marketStallPots', 'marketStallMeat1', 'marketStallMeat2'];
+      const modelKey = key === 'marketStall'
+        ? STALL_KEYS[(index * 3 + (side > 0 ? 1 : 0)) % STALL_KEYS.length]
+        : key;
       this.roadProps.push({
         key,
+        modelKey,
+        side,
         actor: group,
         replaced: false,
-        targetHeight: {
-          bench: 0.72,
-          busStop: 3,
-          trafficLight: 3.8,
-          stopSign: 2.1,
-          marketStall: 2.45,
-        }[key],
+        targetHeight: key === 'marketStall'
+          ? (/Meat/.test(modelKey) ? 1.9 : 2.2)
+          : {
+            bench: 0.72,
+            busStop: 3,
+            trafficLight: 3.8,
+            stopSign: 2.1,
+          }[key],
       });
     }
   }
@@ -2399,6 +2365,12 @@ export class Renderer3D {
     const type = actor.userData?.vehicleType || actor.userData?.modelKey;
     if (type && type !== 'motorcycle') return;
 
+    // The riders were capsule-and-sphere stand-ins glued onto the bike (and only the nearest bikes got them, so a
+    // far bike had none). No generated people on the road: the bike is drawn as your own GLB, nothing added.
+    actor.userData.achabaRidersAttached = true;
+    actor.userData.achabaRiderCount = 0;
+    return;
+    // eslint-disable-next-line no-unreachable
     const alreadyHasBaseRider = Boolean(actor.userData?.kanoSingleRider);
     const baseZNames = [];
     actor.traverse((node) => {
@@ -2648,9 +2620,14 @@ export class Renderer3D {
 
     for (const slot of this.roadProps) {
       // Phones use the project's own GLB props too (all are tiny).
-      if (slot.replaced || !this.models.cache.has(slot.key)) continue;
+      const modelKey = slot.modelKey || slot.key;
+      if (slot.replaced) continue;
+      if (!this.models.cache.has(modelKey)) {
+        if (!slot.loadRequested) { slot.loadRequested = true; this.models.load?.(modelKey)?.catch?.(() => {}); }
+        continue;
+      }
 
-      const model = this.models.getInstance(slot.key);
+      const model = this.models.getInstance(modelKey);
       if (!model) continue;
 
       const normalizedHeight =
@@ -2662,6 +2639,8 @@ export class Renderer3D {
 
       model.position.copy(slot.actor.position);
       model.rotation.copy(slot.actor.rotation);
+      // A stall faces the road: its counter side toward the carriageway on either side.
+      if (slot.key === 'marketStall') model.rotation.y = (slot.side < 0 ? Math.PI / 2 : -Math.PI / 2) + (slot.actor.rotation.y || 0);
       model.userData.roadPropKey = slot.key;
 
       this.world.remove(slot.actor);
@@ -4426,7 +4405,7 @@ export class Renderer3D {
    */
   makePotholeActor(zone) {
     const group = new THREE.Group();
-    const radius = zone.hub ? 1.25 : 0.82;
+    const radius = zone.hub ? 1.25 : 0.9;
     // Deterministic jagged outline so every pothole is irregular but stable.
     let seed = 0;
     for (const ch of String(zone.id || 'p')) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
@@ -4448,18 +4427,19 @@ export class Renderer3D {
       group.add(mesh);
       return mesh;
     };
-    // Cracked, lighter patch of broken asphalt around the hole.
-    const rimPts = outline(1.28, 0.35);
-    const rim = flat(new THREE.Shape(rimPts), 0x2b2a28, 0.012);
+    // Cracked, lighter patch of broken asphalt around the hole. The asphalt is drawn with a polygon offset, so these
+    // flat decals sit ~8 cm above it; at 0.01 m they were swallowed by the road and only the chunks showed.
+    const rimPts = outline(1.5, 0.3);
+    const rim = flat(new THREE.Shape(rimPts), 0xa39d8f, 0.075);
     // Dark hole with a deeper core.
     const holePts = outline(0.8, 0.5);
-    flat(new THREE.Shape(holePts), 0x14120f, 0.02);
-    flat(new THREE.Shape(outline(0.55, 0.45)), 0x050505, 0.024);
+    flat(new THREE.Shape(holePts), 0x0c0b0a, 0.09);
+    flat(new THREE.Shape(outline(0.55, 0.45)), 0x050505, 0.099);
     // Damp mud at the bottom for depth cues.
-    const mud = flat(new THREE.Shape(outline(0.32, 0.4)), 0x2a2218, 0.027);
+    const mud = flat(new THREE.Shape(outline(0.32, 0.4)), 0x2a2218, 0.106);
     mud.position.x = radius * 0.1;
     // Raised broken asphalt chunks on the rim.
-    const chunkMat = this.material(0x3c3a36);
+    const chunkMat = this.material(0xa49e90);
     const chunkGeo = new THREE.DodecahedronGeometry(1, 0);
     for (let i = 0; i < 9; i += 1) {
       const a = rnd() * Math.PI * 2;
@@ -4467,7 +4447,7 @@ export class Renderer3D {
       const chunk = new THREE.Mesh(chunkGeo, chunkMat);
       const sz = 0.05 + rnd() * 0.08;
       chunk.scale.set(sz * 1.6, sz * 0.7, sz * 1.2);
-      chunk.position.set(Math.cos(a) * d * 1.1, 0.03 + sz * 0.3, Math.sin(a) * d * 0.88);
+      chunk.position.set(Math.cos(a) * d * 1.1, 0.11 + sz * 0.3, Math.sin(a) * d * 0.88);
       chunk.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
       group.add(chunk);
     }
@@ -4479,9 +4459,9 @@ export class Renderer3D {
       const len = radius * (0.5 + rnd() * 0.6);
       const mid = a + (rnd() - 0.5) * 0.5;
       const pts = [
-        new THREE.Vector3(Math.cos(a) * start, 0.018, Math.sin(a) * start * 0.8),
-        new THREE.Vector3(Math.cos(mid) * (start + len * 0.5), 0.018, Math.sin(mid) * (start + len * 0.5) * 0.8),
-        new THREE.Vector3(Math.cos(a) * (start + len), 0.018, Math.sin(a) * (start + len) * 0.8),
+        new THREE.Vector3(Math.cos(a) * start, 0.082, Math.sin(a) * start * 0.8),
+        new THREE.Vector3(Math.cos(mid) * (start + len * 0.5), 0.082, Math.sin(mid) * (start + len * 0.5) * 0.8),
+        new THREE.Vector3(Math.cos(a) * (start + len), 0.082, Math.sin(a) * (start + len) * 0.8),
       ];
       group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), crackMat));
     }
@@ -4499,38 +4479,9 @@ export class Renderer3D {
     const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.2), new THREE.MeshBasicMaterial({ color: 0xd9381e, side: THREE.DoubleSide }));
     rag.position.set(radius * 0.9 + 0.15, 0.82, -radius * 0.6);
     group.add(rag);
-    // Proper warning: a tall red triangle sign on a post just before the hole, and a taper of orange cones leading to it.
-    {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.7, 6), this.material(0x8a8d91));
-      post.position.set(radius * 1.55, 0.85, radius * 3.6);
-      group.add(post);
-      const tri = new THREE.Shape();
-      tri.moveTo(0, 0.62); tri.lineTo(-0.56, -0.34); tri.lineTo(0.56, -0.34); tri.lineTo(0, 0.62);
-      const outerTri = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshBasicMaterial({ color: 0xd8261c, side: THREE.DoubleSide }));
-      const inner = new THREE.Shape();
-      inner.moveTo(0, 0.46); inner.lineTo(-0.4, -0.25); inner.lineTo(0.4, -0.25); inner.lineTo(0, 0.46);
-      const innerTri = new THREE.Mesh(new THREE.ShapeGeometry(inner), new THREE.MeshBasicMaterial({ color: 0xfff4d6, side: THREE.DoubleSide }));
-      innerTri.position.z = 0.004;
-      const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.3), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide }));
-      bar.position.set(0, 0.06, 0.008);
-      const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x151515, side: THREE.DoubleSide }));
-      dot.position.set(0, -0.15, 0.008);
-      const signGroup = new THREE.Group();
-      signGroup.add(outerTri, innerTri, bar, dot);
-      signGroup.position.set(radius * 1.55, 1.95, radius * 3.6);
-      signGroup.scale.setScalar(1.35);
-      group.add(signGroup);
-      const coneMat = this.material(0xf36a14);
-      const bandMat = this.material(0xf4f1e8);
-      for (let c = 0; c < 4; c += 1) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.5, 8), coneMat);
-        const cz = radius * (1.7 + c * 0.9);
-        cone.position.set(radius * (1.1 - c * 0.22), 0.25, cz);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.115, 0.09, 8), bandMat);
-        band.position.set(cone.position.x, 0.3, cz);
-        group.add(cone, band);
-      }
-    }
+    // Warning: a taper of cones (your own construction-cone.glb) leading to the hole. The old tall triangle sign
+    // stood in the carriageway and, twice per pothole, made the road look full of them.
+    try { group.add(this.makePotholeWarning(radius)); } catch { /* cones are extra */ }
 
     void rim;
     group.userData.zoneType = 'pothole';
@@ -4761,7 +4712,9 @@ export class Renderer3D {
           );
 
           pad.position.y = 0.035;
-          actor.add(pad);
+          // Ordinary stops are marked by the painted bay and sign on the shoulder deck. The round pad at the
+          // actor's origin sat out on the road as an unexplained green disc, so only the checkpoint bay and fuel stops keep one.
+          if (checkpointBay || zone.type === 'fuel') actor.add(pad);
 
           const labelCanvas = document.createElement('canvas');
           labelCanvas.width = 512;
@@ -5150,10 +5103,17 @@ export class Renderer3D {
       typeKeys.clear();
       for (const type of this._mobileTrafficBatches.keys()) typeKeys.add(type);
       for (const type of fallbackByType.keys()) typeKeys.add(type);
+      const bakeState = globalThis.__kanoGlbBakeState;
       for (const type of typeKeys) {
         const vehicles = fallbackByType.get(type) || [];
         const existing = this._mobileTrafficBatches.get(type);
         if (!vehicles.length) {
+          if (existing) existing.mesh.count = 0;
+          continue;
+        }
+        // Never draw the generated one-piece stand-in: wait until your own GLB for this type is baked into the batch.
+        // (If a type's GLB cannot be baked at all, it is marked failed and only then is the stand-in used.)
+        if (bakeState && !bakeState.ready.has(type) && !bakeState.failed.has(type)) {
           if (existing) existing.mesh.count = 0;
           continue;
         }

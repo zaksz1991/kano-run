@@ -10,7 +10,9 @@ import { createProceduralGoat } from './KanoCulturalStreetEventsUpgrade.js';
 import { mergeActor } from './KanoMergeStaticMeshes.js';
 
 const PATCH = Symbol.for('kano.life.funnyPickupProps.v1');
-export const FUNNY_PROPS = ['tomatoBasket', 'chicken', 'goat', 'radio', 'sack', 'none', 'none'];
+// Every prop here was built from spheres, cones and boxes (the 'lemon' sack on the road was one). The game
+// only shows models from the project's own GLB files, so no prop is placed until real GLB props replace them.
+export const FUNNY_PROPS = ['none'];
 
 const mat = (color, rough = 0.9) => new THREE.MeshStandardMaterial({ color, roughness: rough });
 const add = (parent, geo, material, pos, scale = [1, 1, 1], rot = [0, 0, 0]) => {

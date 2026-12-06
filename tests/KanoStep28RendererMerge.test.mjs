@@ -60,7 +60,6 @@ test('police and bus fallbacks are Kano pickup/Hiace shapes while valid speciali
 
 test('texture paths resolve under the models/environment folder', () => {
   assert.match(renderer, /\/assets\/models\/environment\/ground\/asphalt\.jpg/);
-  assert.match(renderer, /\/assets\/models\/environment\/ground\/market-stall\.jpg/);
   assert.doesNotMatch(renderer, /\/assets\/environment\/ground\/(?:asphalt|market-stall)\.jpg/);
 });
 

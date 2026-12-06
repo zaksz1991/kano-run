@@ -131,11 +131,15 @@ function legacyCapsulePerson(variant, { waiting = false } = {}) {
 
   // Clothing and body shapes remain separate meshes, which makes the silhouette readable
   // and leaves room to replace this temporary articulated crowd with InstantMesh assets.
-  root.scale.setScalar(isWoman ? 0.96 : (style.kind === 'young-man' ? 0.93 : 0.98));
+  root.scale.setScalar(1);
   // Merge the many small body meshes (colours baked as vertex colours): ~15 draw calls -> ~5 per person.
   // The tiny head-wrap sway is dropped because that mesh is merged into the body.
   mergeActor(root);
   root.userData.kanoAnimationParts = { arms, legs, headCover: null, isWoman, waiting, variant, phase: variant * 1.13 };
+  // This capsule figure is only a stand-in while your people GLBs stream in. It is never shown: swapForRealPerson
+  // replaces it with the real person (it removes these children), so nobody sees a generated placeholder pedestrian.
+  for (const child of root.children) child.visible = false;
+  root.userData.kanoCapsulePlaceholder = true;
   return root;
 }
 
@@ -268,7 +272,7 @@ function addCheckpointPassengerCrowd(renderer, zone, actor) {
 // ---------------------------------------------------------------------------
 // Repeats set how often each look appears: plenty of hijab women and Hausa men in kaftan, as on a real Kano street.
 const PEOPLE_MODEL_KEYS = ['passengerMan', 'hijabWomanA', 'hausaFlagger', 'pedestrianWoman', 'hijabWomanB', 'pedestrian', 'womanShaped', 'hijabWomanC', 'hausaFlagger', 'passengerWoman', 'hijabWomanA', 'hijabWomanB'];
-const REAL_PEOPLE_BUDGET = { mobile: 10, desktop: 12 }; // phones use cheap baked copies of the same GLB people
+const REAL_PEOPLE_BUDGET = { mobile: 14, desktop: 14 }; // phones use cheap baked copies of the same GLB people
 const CROWD_REAL_BUDGET = { mobile: 3, desktop: 5 };
 
 function availablePeopleKeys(renderer) {
@@ -311,7 +315,7 @@ function fillPendingPeople(renderer, keys) {
   for (const root of [...PENDING_PEOPLE]) {
     if (root.userData.kanoRealPerson) { PENDING_PEOPLE.delete(root); continue; }
     if (root.userData.kanoPersonDisposed) { PENDING_PEOPLE.delete(root); continue; }
-    if (swapForRealPerson(renderer, root, keys, root.userData.kanoPersonVariant || 0, root.userData.kanoWaitingPassenger ? 1.62 : 1.68)) {
+    if (swapForRealPerson(renderer, root, keys, root.userData.kanoPersonVariant || 0, 1.68)) {
       PENDING_PEOPLE.delete(root);
     }
   }
@@ -351,7 +355,7 @@ function promoteRealPeople(renderer) {
         disposeRemovedTree(entry.root);
         continue;
       }
-      if (swapForRealPerson(renderer, entry.root, keys, i + 1, 1.62)) crowdUsed += 1;
+      if (swapForRealPerson(renderer, entry.root, keys, i + 1, 1.68)) crowdUsed += 1;
     }
     zoneActor.userData.kanoPassengerCrowd = crowd.filter((c) => !c.removed);
     zoneActor.userData.kanoPassengerCrowdCount = zoneActor.userData.kanoPassengerCrowd.length;

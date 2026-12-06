@@ -1086,7 +1086,12 @@ export class KanoSceneUpgrade {
 
       // Calm gait on the pavement; arms and legs settle while stepping through the door (no flailing limbs in the cab).
       const doorPhase = item.kind === 'board' ? clamp((t - split) / 0.2, 0, 1) : clamp(1 - t / 0.2, 0, 1) * (t < 1 - split ? 1 : 0);
-      const stride = Math.sin(item.elapsed * 4.2) * 0.3 * (1 - 0.85 * doorPhase);
+      // Step by distance covered (not the clock) so the feet never skate on the ease-in / ease-out of the walk.
+      const movedNow = item.prevStepPos ? Math.hypot(x - item.prevStepPos.x, z - item.prevStepPos.z) : 0;
+      item.prevStepPos = { x, z };
+      item.stepPhase = (item.stepPhase || 0) + Math.min(0.4, movedNow) * 6.0;
+      item.stepPace = (item.stepPace || 0) + ((movedNow / Math.max(0.001, dt)) - (item.stepPace || 0)) * Math.min(1, dt * 8);
+      const stride = Math.sin(item.stepPhase) * 0.3 * clamp(item.stepPace / 0.45, 0, 1) * (1 - 0.85 * doorPhase);
       for (const arm of item.rig.arms) arm.pivot.rotation.x = arm.side * stride * 0.38;
       for (const leg of item.rig.legs) leg.pivot.rotation.x = -armSafe(stride, leg.side);
       item.rig.head.rotation.y = Math.sin(item.elapsed * 1.8) * 0.08;

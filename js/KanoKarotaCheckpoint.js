@@ -73,15 +73,15 @@ async function build(renderer) {
     } catch (_) { /* optional model */ }
     return null;
   };
-  // The officer model's front faces +z (towards the driver) when its yaw is 0.
-  const FACE = 0;
+  // Measured on the real GLB: at yaw 0 the officer's BACK is toward the driver (his front is -z), so he needs half a turn to face you.
+  const FACE = Math.PI;
   const holders = await Promise.all([
     place('karota', 2.0, 5.9, -7, Math.PI),
-    place('karotaOfficer', 1.8, 4.7, 0, FACE + 0.25),      // 0: waving traffic in
-    place('karotaOfficer', 1.8, 2.6, -3.2, FACE - 0.3),    // 1: walks the cone line, checking vehicles
-    place('karotaOfficer', 1.8, 6.6, -4.6, FACE + 0.5),    // 2: by the KAROTA vehicle, watching
-    place('karotaOfficer', 1.8, 0.2, -8.2, FACE),          // 3: stands in the lane, hand up to stop
-    place('karotaOfficer', 1.8, 5.4, -9.4, FACE - 0.6),    // 4: checking papers at the rear
+    place('karotaOfficer', 1.72, 4.7, 0, FACE + 0.25),      // 0: waving traffic in
+    place('karotaOfficer', 1.72, 2.6, -3.2, FACE - 0.3),    // 1: walks the cone line, checking vehicles
+    place('karotaOfficer', 1.72, 6.6, -4.6, FACE + 0.5),    // 2: by the KAROTA vehicle, watching
+    place('karotaOfficer', 1.72, 0.2, -8.2, FACE),          // 3: stands in the lane, hand up to stop
+    place('karotaOfficer', 1.72, 5.4, -9.4, FACE - 0.6),    // 4: checking papers at the rear
 
     place('cone', 0.75, 4.0, -1.6, 0),
     place('cone', 0.75, 3.0, -4.2, 0),
@@ -181,9 +181,9 @@ function frame() {
               h.rotation.z = Math.sin(t * 3.4) * 0.04;
               moving = 0.8;
             }
-            // look at the driver, with a little glance around
-            const want = facing(h) + Math.sin(t * 0.7 + i * 1.7) * 0.12;
-            h.rotation.y += (want - h.rotation.y) * 0.12;
+            // look at the driver, with a little glance around (turn the short way round, never spin)
+            const want = facing(h) + Math.PI + Math.sin(t * 0.7 + i * 1.7) * 0.12;
+            h.rotation.y += Math.atan2(Math.sin(want - h.rotation.y), Math.cos(want - h.rotation.y)) * 0.12;
             h.position.y = moving ? stepBob(6.2, 0.06 * moving) : Math.abs(Math.sin(t * 2 + i)) * 0.02;
             try { stepCharacterGait(h.children[0], t * 6.2 + i, moving > 0); } catch { /* cosmetic */ }
           });

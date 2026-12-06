@@ -59,7 +59,8 @@ test('optional ground textures resolve to their actual public folder', () => {
   for (const file of ['js/KanoAtmosphere.js', 'js/renderer3d.js']) {
     const source = read(file);
     assert.match(source, /\/assets\/models\/environment\/ground\/asphalt\.jpg/);
-    assert.match(source, /\/assets\/models\/environment\/ground\/market-stall\.jpg/);
+    // The roadside stalls are now your market-stall GLBs, so the renderer no longer needs the canopy texture.
+    if (file !== 'js/renderer3d.js') assert.match(source, /\/assets\/models\/environment\/ground\/market-stall\.jpg/);
     assert.doesNotMatch(source, /\/assets\/environment\/ground\/(?:asphalt\.jpg|market-stall\.jpg)/);
   }
 });

@@ -180,8 +180,8 @@ function upgradeOfficersToGlb(system, state) {
       const box = new THREE.Box3().setFromObject(model);
       const height = box.max.y - box.min.y;
       if (!(height > 0.1)) continue;
-      model.scale.multiplyScalar(1.75 / height);
-      model.rotation.y = Math.PI / 2;
+      model.scale.multiplyScalar(1.72 / height);
+      model.rotation.y = Math.PI;
       model.traverse((n) => {
         if (!n.isMesh) return;
         if (/^Tops/i.test(n.name || '')) { const m = Array.isArray(n.material) ? n.material[0] : n.material; m.map = null; m.color.setHex(0xf2c200); m.needsUpdate = true; }
@@ -264,7 +264,8 @@ function update(system, dt, snap) {
     if (o.model && !o.rigged) {
       // The decimated KAROTA model has no skeleton, so it cannot swing its legs: he stands his post facing the road instead of sliding along the kerb.
       o.model.position.set(0, 0, 0);
-      o.model.rotation.set(0, 0, Math.sin(o.phase * 1.6) * 0.012);
+      // Yaw PI: the officer's front is -z, so this turns him to face the road (the root is already turned to it).
+      o.model.rotation.set(0, Math.PI, Math.sin(o.phase * 1.6) * 0.012);
     } else if (o.model) {
       // Patrol the kerb for real: walk along it, face the way he is walking, and tie the leg swing to distance covered so the feet never skate.
       const R = r.rotation.y;

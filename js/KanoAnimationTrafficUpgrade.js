@@ -600,9 +600,10 @@ export class KanoGLBAnimationManager {
 
       // Keep the best available role-appropriate model. This also lets a
       // preferred female/male GLB replace a generic model that loaded first.
-      if (currentKey === availableKey) {
+      if (currentKey) {
+        // Never swap a person who is already standing there (it changed their shirt and face in view).
         actor.userData.waitingUsingModel = true;
-        actor.userData.waitingActiveModelKey = availableKey;
+        actor.userData.waitingActiveModelKey = currentKey;
         continue;
       }
 
