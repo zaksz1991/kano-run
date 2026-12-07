@@ -659,7 +659,15 @@ export class KanoAtmosphere {
     }
     this.puddles.instanceMatrix.needsUpdate = true;
     const fog = this.renderer3d?.scene?.fog;
-    if (fog?.color && this.puddleMaterial) this.puddleMaterial.color.copy(fog.color).multiplyScalar(0.92);
+    if (this.puddleMaterial) {
+      if (this.puddleMud) {
+        this.puddleMaterial.color.setHex(0x5e4328);
+        this.puddleMaterial.opacity = 0.78;
+      } else if (fog?.color) {
+        this.puddleMaterial.color.copy(fog.color).multiplyScalar(0.92);
+        this.puddleMaterial.opacity = 0.58;
+      }
+    }
   }
 
   // Wet tarmac: a little gloss and a darker tone while it rains, then back to dry.
@@ -1351,7 +1359,10 @@ export class KanoAtmosphere {
     const dusty = this.enabled && activeScene && (this.settings.season === 'harmattan' || ['harmattan', 'badRoad', 'muddy'].includes(env)) && (sceneName === 'road' || inGame);
     if (this.rain) this.rain.visible = rainy;
     if (this.dust) this.dust.visible = dusty;
-    if (this.puddles) this.puddles.visible = rainy;
+    // A muddy stretch shows the same flat patches, brown instead of rain-blue.
+    const muddy = this.enabled && activeScene && env === 'muddy' && (sceneName === 'road' || inGame);
+    this.puddleMud = muddy && !rainy;
+    if (this.puddles) this.puddles.visible = rainy || muddy;
     this.setWetRoad(rainy);
     if (!rainy && !dusty) return;
     this.particleAccumulator += delta;

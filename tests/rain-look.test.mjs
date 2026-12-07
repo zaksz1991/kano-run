@@ -28,3 +28,9 @@ test('rain turns the sky and haze overcast', () => {
   assert.match(renderer, /const raining = state\.environment === 'rainPuddles'/);
   assert.match(renderer, /raining \? 0x9db0ba : 0x8ccde5/);
 });
+
+test('a muddy stretch shows brown mud patches with the same one-draw-call mesh', () => {
+  assert.match(atmosphere, /env === 'muddy' && \(sceneName === 'road' \|\| inGame\)/);
+  assert.match(atmosphere, /this\.puddles\.visible = rainy \|\| muddy/);
+  assert.match(atmosphere, /setHex\(0x5e4328\)/);
+});
