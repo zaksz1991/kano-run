@@ -11,7 +11,7 @@ const PAGES = [
   { id: 'missions', label: 'MISSIONS', icon: '🎯' },
 ];
 
-const PLAY = '.brand-mark,.eyebrow,h1,.subtitle,.kano-keke-hero,.start-fields,.start-actions,#kano-resume-run-button';
+const PLAY = '.brand-mark,.eyebrow,h1,.subtitle,.kano-keke-hero,.start-fields,.start-actions,#kano-resume-run-button,.kano-legal';
 const CAREER = '.start-meta,#kano-career-progress,#kano-economy-guidance,#kano-social-drama-btn,#life-career-btn,.kano-wallet,.kano-daily';
 
 function css() {
@@ -36,12 +36,15 @@ function css() {
 #kano-missions-panel .m b{display:block;font-size:14px}
 #kano-missions-panel .m span{opacity:.85;font-size:12.5px}
 #start-screen .start-card .start-extra{display:contents!important}
+#start-screen .start-card .kano-legal{display:flex;justify-content:center;gap:8px;margin:10px 0 2px;font:700 11px system-ui,sans-serif;letter-spacing:.1em}
+#start-screen .start-card .kano-legal a{padding:6px 4px;min-height:32px;display:inline-flex;align-items:center}
 #start-screen[data-kpage] .start-card #kano-economy-guidance,#start-screen[data-kpage] .start-card #kano-career-progress>span,#start-screen[data-kpage] .start-card .kano-tribe-challenges-note,#start-screen[data-kpage] .start-card #daily-streak,#start-screen[data-kpage] .start-card #kano-resume-run-button:empty{display:none!important}
 #start-screen[data-kpage="career"] .start-card .start-meta{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
 #start-screen[data-kpage="career"] .start-card #kano-career-progress{display:block!important;margin:4px 0 10px}
 #start-screen[data-kpage="career"] .start-card button[data-kp="career"]{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:58px;margin:0 0 10px;font-size:16px;letter-spacing:.06em}
 #start-screen[data-kpage="play"] .start-card>.kano-keke-hero{height:min(23vh,178px)!important;margin:2px 0 8px!important}
 #start-screen[data-kpage="play"] .start-card>.subtitle{margin-bottom:4px!important}
+#start-screen[data-kpage="play"] .start-card .kano-legal{display:flex!important;justify-content:center;gap:8px;margin:6px 0 0!important;opacity:.7}
 #start-screen[data-kpage="play"] .start-card>#kano-resume-run-button[data-kp]:not(:empty){display:block!important}
 #kano-start-tabs{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;display:flex;gap:6px;width:min(94%,440px);padding:6px;border-radius:16px;background:rgba(9,14,20,.94);border:1px solid rgba(245,196,49,.5);box-shadow:0 8px 24px #0009}
 #kano-start-tabs button{flex:1;min-height:44px;border-radius:11px;border:1px solid transparent;background:transparent;color:#cfd8df;font:800 12px/1.1 system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;touch-action:manipulation}
@@ -123,7 +126,7 @@ ${row('Flyover', 'Drive on the bridge, or stay on the side roads. Both work.', f
 ${row('Pedestrians and traffic', 'Slow down for people crossing, goats and cows. Karota officers check your driving.', false)}
 ${row('Real life', 'Your driver gets hungry and tired, so stop to eat and rest. Rent and daily needs come out of your money.', false)}
 ${(() => { const f = (save.lifestyle && save.lifestyle.family) || {}; const mood = (n) => (n >= 4 ? 'Very close' : n >= 1 ? 'Happy' : n <= -2 ? 'Upset' : 'Okay'); return row('Your people', 'Girlfriend: ' + mood(Number(f.girlfriend) || 0) + ' · Home: ' + mood(Number(f.home) || 0) + ' · Relatives: ' + mood(Number(f.kin) || 0) + ' · Friends: ' + (Number(save.lifestyle && save.lifestyle.friends) || 0) + '. Answer their calls and send what you can. They remember you.', false); })()}
-<details style="margin-top:10px;font:600 12px/1.5 system-ui,sans-serif;opacity:.85"><summary style="cursor:pointer">About · Privacy · Version 1.0.0</summary><p style="margin:6px 0 0">Kano Life by Ruffneck Entertainment, Lagos.</p><p style="margin:6px 0 0">Your progress is saved on this phone. If you enter a handle and play online, only your handle, score, tribe and an anonymous player ID are sent to the leaderboard. The game does not collect your name, contacts or location.</p></details>`;
+<details style="margin-top:10px;font:600 12px/1.5 system-ui,sans-serif;opacity:.85"><summary style="cursor:pointer">About · Privacy · Version 1.0.0</summary><p style="margin:6px 0 0">Kano Life by Ruffneck Entertainment, Lagos.</p><p style="margin:6px 0 0">Your progress is saved on this phone. If you enter a handle and play online, only your handle, score, tribe and an anonymous player ID are sent to the leaderboard. The game does not collect your name, contacts or location.</p><p style="margin:6px 0 0"><a href="/privacy" target="_blank" rel="noopener" style="color:inherit">Read the full Privacy Policy</a> · <a href="/terms" target="_blank" rel="noopener" style="color:inherit">Terms of Use</a></p></details>`;
   if (el.__html !== html) { el.__html = html; el.innerHTML = html; }
 }
 

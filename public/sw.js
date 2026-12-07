@@ -96,15 +96,20 @@ async function cacheFirst(request, cacheName) {
 
 async function networkFirstPage(request) {
   const cache = await caches.open(SHELL);
+  // Only the game page itself is the offline shell. Other pages (privacy, terms) are cached under their own address,
+  // so opening one of them can never replace the cached game page.
+  const path = new URL(request.url).pathname;
+  const isGamePage = path === '/' || path === '/index.html';
+  const key = isGamePage ? '/' : path;
   try {
     const response = await Promise.race([
       fetch(request),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000)),
     ]);
-    if (cacheable(response)) await cache.put('/', response.clone());
+    if (cacheable(response)) await cache.put(key, response.clone());
     return response;
   } catch {
-    return (await cache.match('/')) || Response.error();
+    return (await cache.match(key)) || Response.error();
   }
 }
 
