@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-12-07T20:19:02.818Z",
+  "tracks": [
+    {
+      "file": "engine.mp3",
+      "purpose": "engine loop",
+      "bitrate": "40k",
+      "originalBytes": 873370,
+      "opusBytes": 311758,
+      "savedBytes": 561612,
+      "status": "installed"
+    },
+    {
+      "file": "horn.mp3",
+      "purpose": "horn effect",
+      "bitrate": "48k",
+      "originalBytes": 34213,
+      "opusBytes": 13657,
+      "savedBytes": 20556,
+      "status": "installed"
+    },
+    {
+      "file": "radio-kano.mp3",
+      "purpose": "Vision FM (default station)",
+      "bitrate": "24k",
+      "originalBytes": 902836,
+      "opusBytes": 736665,
+      "savedBytes": 166171,
+      "status": "installed"
+    },
+    {
+      "file": "freedom.mp3",
+      "purpose": "Freedom Radio",
+      "bitrate": "32k",
+      "originalBytes": 1430300,
+      "opusBytes": 752262,
+      "savedBytes": 678038,
+      "status": "installed"
+    }
+  ],
+  "originalBytes": 3240719,
+  "opusBytes": 1814342,
+  "servedBytes": 1814342,
+  "savedBytes": 1426377,
+  "variantCount": 4,
+  "sourcesPreserved": true
+}

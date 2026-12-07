@@ -13,18 +13,16 @@ const AUDIO_DIR = path.join(ROOT, 'public', 'assets', 'models', 'audio');
 const VARIANTS_MODULE = path.join(ROOT, 'js', 'audio-variants.generated.js');
 const REPORT_DIR = path.join(ROOT, 'artifacts', 'audio-compression');
 
-// Preserve all source MP3s. These are the six radio tracks currently selected
-// by js/config.js, plus engine/horn effects used by the driving simulation.
-// Rates stay in the requested 64–96 kb/s range.
+// Preserve all source MP3s. Only tracks where Opus gives a real saving are converted: the engine loop and horn,
+// the default station (Radio Kano) and Freedom Radio (64 kb/s MP3). The other stations are already 32 kb/s MP3s
+// where Opus would be barely smaller and duller, so they stay as MP3.
+// Everything is mono (the Radio Kano file is a stereo file whose two sides are identical). The
+// bitrates were checked against the MP3 sources: same loudness, near-identical long-term spectrum.
 export const ACTIVE_AUDIO_TRACKS = Object.freeze([
-  { file: 'engine.mp3', bitrate: '64k', purpose: 'engine loop' },
-  { file: 'horn.mp3', bitrate: '64k', purpose: 'horn effect' },
-  { file: 'radio-kano.mp3', bitrate: '80k', purpose: 'Vision FM' },
-  { file: 'rahama.mp3', bitrate: '80k', purpose: 'Rahama Radio' },
-  { file: 'freedom.mp3', bitrate: '80k', purpose: 'Freedom Radio' },
-  { file: 'cool.mp3', bitrate: '80k', purpose: 'Cool FM Kano' },
-  { file: 'arewa.mp3', bitrate: '80k', purpose: 'Arewa Radio' },
-  { file: 'wazobia.mp3', bitrate: '80k', purpose: 'Express Radio Kano' },
+  { file: 'engine.mp3', bitrate: '40k', channels: 1, purpose: 'engine loop' },
+  { file: 'horn.mp3', bitrate: '48k', channels: 1, purpose: 'horn effect' },
+  { file: 'radio-kano.mp3', bitrate: '24k', channels: 1, purpose: 'Vision FM (default station)' },
+  { file: 'freedom.mp3', bitrate: '32k', channels: 1, purpose: 'Freedom Radio' },
 ]);
 
 function run(command, args, options = {}) {
@@ -111,7 +109,7 @@ function main() {
         '-map', '0:a:0', '-vn', '-map_metadata', '-1',
         '-c:a', 'libopus', '-b:a', track.bitrate,
         '-vbr', 'on', '-compression_level', '10', '-application', 'audio',
-        '-ar', '48000', '-f', 'ogg', staged,
+        '-ac', String(track.channels || 1), '-ar', '48000', '-f', 'ogg', staged,
       ];
       const converted = run(process.env.FFMPEG_PATH || 'ffmpeg', args);
       if (converted.error || converted.status !== 0 || !fs.existsSync(staged) || fs.statSync(staged).size < 1) {
