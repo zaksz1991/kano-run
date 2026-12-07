@@ -311,6 +311,7 @@ export class KanoAtmosphere {
     this.installEnvironmentSurfaces();
     this.createSkyDome();
     this.createWeatherParticles();
+    this.createPuddles();
     this.createInstancedInsects();
     this.createWorldLifePanel();
     this.sceneActivatedHandler = (event) => this.onSceneActivated(event?.detail?.scene);
@@ -600,6 +601,77 @@ export class KanoAtmosphere {
     }
   }
 
+  // Rain puddles: soft, flat patches on the tarmac that slide past with the road. Purely cosmetic (the wet-road
+  // handling already comes from the rainPuddles event); one instanced draw call, lifted 8 cm so the asphalt never hides them.
+  createPuddles() {
+    const world = this.renderer3d?.world;
+    if (!world?.add || typeof document === 'undefined') return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const gradient = ctx.createRadialGradient(32, 32, 3, 32, 32, 31);
+      gradient.addColorStop(0, 'rgba(255,255,255,0.95)');
+      gradient.addColorStop(0.6, 'rgba(255,255,255,0.8)');
+      gradient.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 64, 64);
+      const texture = new THREE.CanvasTexture(canvas);
+      const geometry = new THREE.PlaneGeometry(1, 1);
+      geometry.rotateX(-Math.PI / 2);
+      this.puddleMaterial = new THREE.MeshBasicMaterial({
+        map: texture, color: 0x9fb4be, transparent: true, opacity: 0.58, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      });
+      const count = this.mobile ? 10 : 16;
+      this.puddleLoop = 200;
+      this.puddleSpecs = Array.from({ length: count }, (_, i) => ({
+        offset: (i + Math.random() * 0.8) * (this.puddleLoop / count),
+        x: rand(-4.4, 4.4), sx: rand(1.6, 3.4), sz: rand(1.1, 2.5), rot: rand(-0.35, 0.35),
+      }));
+      this.puddles = new THREE.InstancedMesh(geometry, this.puddleMaterial, count);
+      this.puddles.name = 'KANO_RAIN_PUDDLES';
+      this.puddles.frustumCulled = false;
+      this.puddles.renderOrder = 4;
+      this.puddles.visible = false;
+      this.puddleDummy = new THREE.Object3D();
+      world.add(this.puddles);
+      this.updatePuddles(true);
+    } catch (error) {
+      this.puddles = null;
+    }
+  }
+
+  updatePuddles(force = false) {
+    if (!this.puddles || (!force && !this.puddles.visible)) return;
+    const loop = this.puddleLoop;
+    const dummy = this.puddleDummy;
+    for (let i = 0; i < this.puddleSpecs.length; i += 1) {
+      const spec = this.puddleSpecs[i];
+      const along = (((spec.offset + this.scrollDistance) % loop) + loop) % loop;
+      dummy.position.set(spec.x, 0.085, -190 + along);
+      dummy.rotation.set(0, spec.rot, 0);
+      dummy.scale.set(spec.sx, 1, spec.sz);
+      dummy.updateMatrix();
+      this.puddles.setMatrixAt(i, dummy.matrix);
+    }
+    this.puddles.instanceMatrix.needsUpdate = true;
+    const fog = this.renderer3d?.scene?.fog;
+    if (fog?.color && this.puddleMaterial) this.puddleMaterial.color.copy(fog.color).multiplyScalar(0.92);
+  }
+
+  // Wet tarmac: a little gloss and a darker tone while it rains, then back to dry.
+  setWetRoad(on) {
+    if (this.wetRoad === on) return;
+    this.wetRoad = on;
+    const road = this.environmentSurfaces?.road;
+    if (!this.environmentSurfaces?.roadTexture || !road?.material || Array.isArray(road.material)) return;
+    road.material.roughness = on ? 0.5 : 0.94;
+    road.material.color?.set?.(on ? 0xb9bec2 : 0xffffff);
+  }
+
   updateSurfaceScroll(signedSpeed, delta) {
     const speed = Number(signedSpeed) || 0;
     this.scrollDistance += speed * delta * 0.28;
@@ -616,22 +688,45 @@ export class KanoAtmosphere {
   createWeatherParticles() {
     const camera = this.renderer3d?.camera;
     if (!camera) return;
-    const rainCount = this.mobile ? 82 : 150;
+    // Anything parented to the camera is only drawn when the camera itself is in the scene, and it is not. So the rain and
+    // dust ride on a small group in the scene that is snapped to the camera just before each draw.
+    const scene = this.renderer3d?.scene;
+    this.weatherRig = null;
+    if (scene?.add) {
+      this.weatherRig = new THREE.Group();
+      this.weatherRig.name = 'KANO_WEATHER_RIG';
+      this.weatherRig.userData.kanoWorldLifeOwned = true;
+      scene.add(this.weatherRig);
+    }
+    const rigHost = this.weatherRig || camera;
+    const followCamera = function followCamera(_renderer, _scene, drawCamera) {
+      const rig = this.parent;
+      if (!rig || rig === drawCamera || !drawCamera) return;
+      rig.position.copy(drawCamera.position);
+      rig.quaternion.copy(drawCamera.quaternion);
+      rig.updateMatrixWorld(true);
+    };
+    const rainCount = this.mobile ? 120 : 200;
     const dustCount = this.mobile ? 100 : 190;
 
+    // Rain streaks are thin quads facing the camera: a 1 px line is invisible on a high-density phone screen.
     this.rainParticles = Array.from({ length: rainCount }, () => ({
-      x: rand(-14, 14), y: rand(-7, 10), z: rand(-25, -5), speed: rand(7, 14), drift: rand(-0.7, 0.7), length: rand(0.16, 0.36),
+      x: rand(-14, 14), y: rand(-7, 10), z: rand(-25, -5), speed: rand(9, 16), drift: rand(-0.7, 0.7), length: rand(0.5, 1.1),
     }));
-    this.rainPositions = new Float32Array(rainCount * 2 * 3);
+    this.rainPositions = new Float32Array(rainCount * 4 * 3);
     this.rainGeometry = new THREE.BufferGeometry();
     this.rainGeometry.setAttribute('position', new THREE.BufferAttribute(this.rainPositions, 3));
-    this.rainMaterial = new THREE.LineBasicMaterial({ color: 0xd9edf9, transparent: true, opacity: 0.45, depthTest: false, depthWrite: false });
-    this.rain = new THREE.LineSegments(this.rainGeometry, this.rainMaterial);
+    const rainIndex = new Uint16Array(rainCount * 6);
+    for (let i = 0; i < rainCount; i += 1) rainIndex.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+    this.rainGeometry.setIndex(new THREE.BufferAttribute(rainIndex, 1));
+    this.rainMaterial = new THREE.MeshBasicMaterial({ color: 0xdcecf6, transparent: true, opacity: 0.36, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    this.rain = new THREE.Mesh(this.rainGeometry, this.rainMaterial);
     this.rain.name = 'KANO_LIGHTWEIGHT_RAIN';
     this.rain.frustumCulled = false;
     this.rain.renderOrder = 988;
     this.rain.visible = false;
-    camera.add(this.rain);
+    this.rain.onBeforeRender = followCamera;
+    rigHost.add(this.rain);
 
     this.dustParticles = Array.from({ length: dustCount }, () => ({
       x: rand(-16, 16), y: rand(-7, 12), z: rand(-24, -5), drift: rand(-0.6, 0.6), rise: rand(-0.06, 0.08), phase: rand(0, Math.PI * 2),
@@ -645,7 +740,8 @@ export class KanoAtmosphere {
     this.dust.frustumCulled = false;
     this.dust.renderOrder = 987;
     this.dust.visible = false;
-    camera.add(this.dust);
+    this.dust.onBeforeRender = followCamera;
+    rigHost.add(this.dust);
   }
 
   createInstancedInsects() {
@@ -1187,6 +1283,9 @@ export class KanoAtmosphere {
       profile.fogFar = Math.min(profile.fogFar, 125);
     }
     if (this.settings.season === 'rainy' || env === 'rainPuddles') {
+      // Overcast: take the colour out of the sky but keep the time-of-day brightness (so night stays dark).
+      const lum = bg.r * 0.3 + bg.g * 0.59 + bg.b * 0.11;
+      bg.lerp(new THREE.Color(lum * 0.9, lum * 0.95, lum), 0.7);
       fog.lerp(new THREE.Color(0x9db5c0), 0.20);
       profile.fogNear = Math.min(profile.fogNear, 30);
       profile.fogFar = Math.min(profile.fogFar, 155);
@@ -1238,7 +1337,7 @@ export class KanoAtmosphere {
     if (webgl && 'toneMappingExposure' in webgl) {
       webgl.toneMappingExposure = profile.time === 'night' ? 1.4 : profile.time === 'evening' ? 1.15 : 1.08;
     }
-    if (this.rain) this.rainMaterial.opacity = this.settings.season === 'rainy' || profile.env === 'rainPuddles' ? 0.50 : 0.40;
+    if (this.rain) this.rainMaterial.opacity = this.settings.season === 'rainy' || profile.env === 'rainPuddles' ? 0.42 : 0.34;
     if (this.dustMaterial) this.dustMaterial.opacity = this.settings.season === 'harmattan' || ['harmattan', 'badRoad', 'muddy'].includes(profile.env) ? 0.36 : 0.27;
     this.refreshPanel();
   }
@@ -1252,6 +1351,8 @@ export class KanoAtmosphere {
     const dusty = this.enabled && activeScene && (this.settings.season === 'harmattan' || ['harmattan', 'badRoad', 'muddy'].includes(env)) && (sceneName === 'road' || inGame);
     if (this.rain) this.rain.visible = rainy;
     if (this.dust) this.dust.visible = dusty;
+    if (this.puddles) this.puddles.visible = rainy;
+    this.setWetRoad(rainy);
     if (!rainy && !dusty) return;
     this.particleAccumulator += delta;
     if (this.particleAccumulator < (this.mobile ? 0.075 : 0.045)) return;
@@ -1267,12 +1368,13 @@ export class KanoAtmosphere {
         if (item.x > 16) item.x = -16;
         if (item.x < -16) item.x = 16;
         const tailY = item.y + item.length;
-        this.rainPositions[offset++] = item.x;
-        this.rainPositions[offset++] = item.y;
-        this.rainPositions[offset++] = item.z;
-        this.rainPositions[offset++] = item.x - 0.055;
-        this.rainPositions[offset++] = tailY;
-        this.rainPositions[offset++] = item.z;
+        const half = 0.012 + Math.abs(item.z) * 0.0016;      // about 2 to 3 px wide at any distance
+        const lean = -item.length * 0.18;
+        const rp = this.rainPositions;
+        rp[offset++] = item.x - half; rp[offset++] = item.y; rp[offset++] = item.z;
+        rp[offset++] = item.x + half; rp[offset++] = item.y; rp[offset++] = item.z;
+        rp[offset++] = item.x + half + lean; rp[offset++] = tailY; rp[offset++] = item.z;
+        rp[offset++] = item.x - half + lean; rp[offset++] = tailY; rp[offset++] = item.z;
       }
       this.rainGeometry.attributes.position.needsUpdate = true;
       this.rainGeometry.computeBoundingSphere();
@@ -1330,6 +1432,7 @@ export class KanoAtmosphere {
         ? state.signedSpeed
         : state.reverse ? -Math.abs(Number(state.speed) || 0) : Math.abs(Number(state.speed) || 0);
       this.updateSurfaceScroll(signedSpeed, delta);
+      this.updatePuddles();
     }
     this.syncSky(this.renderer3d?.scene, this.renderer3d?.camera);
 
@@ -1374,7 +1477,7 @@ export class KanoAtmosphere {
     this.panel?.remove();
     this.panel = null;
     const camera = this.renderer3d?.camera;
-    for (const object of [this.rain, this.dust, this.insectBodies, this.insectWings, this.skyDome, this.sunSprite]) {
+    for (const object of [this.rain, this.dust, this.weatherRig, this.puddles, this.insectBodies, this.insectWings, this.skyDome, this.sunSprite]) {
       try { if (object?.parent) object.parent.remove(object); } catch {}
     }
     for (const shoulder of this.environmentSurfaces?.shoulders || []) {
@@ -1396,7 +1499,7 @@ export class KanoAtmosphere {
       if (Number.isFinite(this.environmentSurfaces.originalGroundMetalness)) ground.material.metalness = this.environmentSurfaces.originalGroundMetalness;
       ground.material.needsUpdate = true;
     }
-    for (const resource of [this.rainGeometry, this.rainMaterial, this.dustGeometry, this.dustMaterial]) {
+    for (const resource of [this.rainGeometry, this.rainMaterial, this.dustGeometry, this.dustMaterial, this.puddles?.geometry, this.puddleMaterial?.map, this.puddleMaterial]) {
       try { resource?.dispose?.(); } catch {}
     }
     const insectGeometry = this.insectBodies?.geometry;

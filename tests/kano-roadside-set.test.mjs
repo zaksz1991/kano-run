@@ -53,7 +53,7 @@ test('optional road and market textures use the asset manifest folder', () => {
 });
 
 test('night lighting is lifted and harmattan sky remains pale', () => {
-  assert.match(renderer, /state\.night\s*\? 0x45638f/);
-  assert.match(renderer, /state\.night\s*\? 0x5a78a3/);
+  assert.match(renderer, /state\.night\s*\?\s*\(raining \? 0x38506e : 0x45638f\)/);
+  assert.match(renderer, /state\.night\s*\?\s*\(raining \? 0x445b78 : 0x5a78a3\)/);
   assert.match(renderer, /0xbdb9aa/);
 });

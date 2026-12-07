@@ -64,8 +64,8 @@ test('texture paths resolve under the models/environment folder', () => {
 });
 
 test('mobile fog keeps a short rendering horizon instead of resetting to desktop range', () => {
-  assert.match(renderer, /state\.environment === 'harmattan' \? 70 : 105/);
-  assert.match(renderer, /state\.environment === 'harmattan' \? 100 : 195/);
+  assert.match(renderer, /state\.environment === 'harmattan' \? 70 : raining \? 92 : 105/);
+  assert.match(renderer, /state\.environment === 'harmattan' \? 100 : raining \? 160 : 195/);
 });
 
 test('shared Achaba geometry is released during renderer disposal', () => {

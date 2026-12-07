@@ -5611,29 +5611,31 @@ export class Renderer3D {
     // --------------------------------------------------------
 
     // Night stays readable on a phone in daylight; harmattan is a pale, dusty haze.
+    // Rain: an overcast grey-blue sky and a closer haze instead of the clear blue one.
+    const raining = state.environment === 'rainPuddles';
     const sky = state.night
-      ? 0x45638f
+      ? (raining ? 0x38506e : 0x45638f)
       : state.environment === 'harmattan'
         ? 0xbdb9aa
-        : 0x8ccde5;
+        : raining ? 0x9db0ba : 0x8ccde5;
 
     this.scene.background.set(sky);
 
     this.scene.fog.color.set(
       state.night
-        ? 0x5a78a3
+        ? (raining ? 0x445b78 : 0x5a78a3)
         : state.environment === 'harmattan'
           ? 0xbdb9aa
-          : 0x8ccde5,
+          : raining ? 0x9db0ba : 0x8ccde5,
     );
 
     this.scene.fog.near = this.mobile
-      ? (state.environment === 'harmattan' ? 16 : 38)
-      : (state.environment === 'harmattan' ? 20 : 60);
+      ? (state.environment === 'harmattan' ? 16 : raining ? 30 : 38)
+      : (state.environment === 'harmattan' ? 20 : raining ? 48 : 60);
 
     this.scene.fog.far = this.mobile
-      ? (state.environment === 'harmattan' ? 70 : 105)
-      : (state.environment === 'harmattan' ? 100 : 195);
+      ? (state.environment === 'harmattan' ? 70 : raining ? 92 : 105)
+      : (state.environment === 'harmattan' ? 100 : raining ? 160 : 195);
 
     // --------------------------------------------------------
     // PLAYER POSITION AND STEERING
