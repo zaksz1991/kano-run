@@ -45,16 +45,47 @@
   })();
   </script>
   <script>
-  // Load watchdog: on a dead connection or a failed download, show a clear message with a Reload button instead of a frozen screen.
+  // Load screen: the first visit downloads the game once and then keeps it on the phone. On a slow connection show real
+  // progress instead of a frozen start screen, and only offer TRY AGAIN when nothing has arrived for a long time.
   (function () {
-    setTimeout(function () {
-      if (window.kanoGame && window.kanoRenderer) return;
-      var d = document.createElement('div');
-      d.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0c1a2b;color:#fff;font:600 17px/1.5 system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center';
-      d.innerHTML = '<div style="font-size:26px;font-weight:800;color:#f5c431;margin-bottom:12px">KANO LIFE</div>The game is taking too long to load.<br>Check your data connection, then try again.<br><br><button style="font:800 17px system-ui;padding:14px 28px;border:0;border-radius:14px;background:#f5c431;color:#0c1a2b" onclick="location.reload()">TRY AGAIN</button>';
-      (document.body || document.documentElement).appendChild(d);
-      var t = setInterval(function () { if (window.kanoGame && window.kanoRenderer) { d.remove(); clearInterval(t); } }, 1000);
-    }, 45000);
+    var box, bar, label, note, btn, lastDone = -1, lastMove = Date.now();
+    function ready() { return !!(window.kanoGame && window.kanoRenderer); }
+    function done() {
+      var n = 0;
+      try {
+        var list = performance.getEntriesByType('resource');
+        for (var i = 0; i < list.length; i++) { var u = list[i].name; if (u.indexOf('/js/') > -1 || u.indexOf('three.module') > -1) n++; }
+      } catch (e) {}
+      return n;
+    }
+    function build() {
+      box = document.createElement('div');
+      box.setAttribute('role', 'status');
+      box.style.cssText = 'position:fixed;inset:0;z-index:99998;background:#0c1a2b;color:#fff;font:600 17px/1.5 system-ui,sans-serif;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center';
+      box.innerHTML = '<div style="font-size:26px;font-weight:800;color:#f5c431;margin-bottom:14px">KANO LIFE</div>' +
+        '<div id="kano-load-label" style="font-size:19px;font-weight:800;margin-bottom:10px">Loading the game&hellip;</div>' +
+        '<div style="width:min(78vw,320px);height:10px;border-radius:6px;background:#22344a;overflow:hidden"><div id="kano-load-bar" style="height:100%;width:3%;background:#f5c431;border-radius:6px;transition:width .6s"></div></div>' +
+        '<div id="kano-load-note" style="margin-top:16px;max-width:320px;font-size:15px;font-weight:600;color:#b9c7d6">Your connection is slow, so the first visit takes a few minutes. It is saved on your phone, so next time it opens fast. Keep this page open.</div>' +
+        '<button id="kano-load-retry" style="display:none;margin-top:20px;font:800 17px system-ui;padding:14px 28px;border:0;border-radius:14px;background:#f5c431;color:#0c1a2b" onclick="location.reload()">TRY AGAIN</button>';
+      (document.body || document.documentElement).appendChild(box);
+      bar = box.querySelector('#kano-load-bar'); label = box.querySelector('#kano-load-label'); btn = box.querySelector('#kano-load-retry'); note = box.querySelector('#kano-load-note');
+    }
+    function tick() {
+      if (ready()) { if (box) box.remove(); return; }
+      var total = window.__kanoPreloadCount || 0, n = done();
+      if (n !== lastDone) { lastDone = n; lastMove = Date.now(); }
+      if (!box) build();
+      var pct = total ? Math.max(3, Math.min(99, Math.round(n / total * 100))) : 3;
+      bar.style.width = pct + '%';
+      label.textContent = 'Loading the game\u2026 ' + pct + '%';
+      if (Date.now() - lastMove > 90000) {
+        label.textContent = 'The connection seems to have stopped.';
+        note.textContent = 'Check your data or Wi-Fi, then try again. What already downloaded is kept.';
+        btn.style.display = '';
+      } else { btn.style.display = 'none'; }
+      setTimeout(tick, 1000);
+    }
+    setTimeout(tick, 6000);
   })();
   </script>
   <script type="importmap">
@@ -188,8 +219,16 @@
       });
       console.info('[Boot] deferred modules loading', tags.length);
     }
-    if (window.requestIdleCallback) requestIdleCallback(loadAll, { timeout: 5000 });
-    else setTimeout(loadAll, 2500);
+    // The life/career/social modules wait until the game itself is ready, so on a slow connection they cannot slow its start.
+    var waited = 0;
+    (function waitForGame() {
+      if ((window.kanoGame && window.kanoRenderer) || waited > 240000) {
+        setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(loadAll, { timeout: 3000 }); else loadAll(); }, 1200);
+        return;
+      }
+      waited += 500;
+      setTimeout(waitForGame, 500);
+    })();
   })();
   </script>
   <script type="module" src="/js/main.js"></script>
