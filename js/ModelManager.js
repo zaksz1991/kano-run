@@ -864,6 +864,8 @@ let glbOthersActive = 0;
 const GLB_KEKE_GRACE_MS = 25000; // if no keke is asked for within this long, stop holding the others back
 let glbKekeDone = false;
 let glbFirstAt = 0;
+// Lets other systems (the radio) wait politely while the street's models are still arriving on a slow link.
+if (typeof window !== 'undefined') window.__kanoGlbState = () => ({ busy: glbActive + glbWaiting.length, started: glbFirstAt > 0 });
 function glbPump() {
   if (!glbFirstAt) glbFirstAt = Date.now();
   while (glbActive < GLB_PARALLEL && glbWaiting.length) {

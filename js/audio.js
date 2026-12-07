@@ -15,6 +15,27 @@ const HORN_START_OFFSET = 0.74;
 
 const RADIO_ROOT = '/assets/models/audio/';
 
+// On a slow connection the radio waits until the models have finished downloading (at most 4 minutes), so the music
+// does not take the bandwidth the keke and the street need. Pressing the radio button always plays at once.
+const RADIO_WAIT_MAX_MS = 240000;
+let radioWaitSince = 0;
+function slowConnection() {
+  try {
+    const c = typeof navigator !== 'undefined' ? navigator.connection : null;
+    if (!c) return false;
+    return Boolean(c.saveData) || /^(slow-2g|2g|3g)$/.test(c.effectiveType || '') || (c.downlink > 0 && c.downlink < 1);
+  } catch { return false; }
+}
+function radioShouldWait() {
+  if (!slowConnection()) return false;
+  if (!radioWaitSince) radioWaitSince = Date.now();
+  if (Date.now() - radioWaitSince > RADIO_WAIT_MAX_MS) return false;
+  try {
+    const state = typeof window !== 'undefined' && typeof window.__kanoGlbState === 'function' ? window.__kanoGlbState() : null;
+    return Boolean(state && (state.busy > 0 || !state.started));
+  } catch { return false; }
+}
+
 // Order must match js/config.js RADIO. These exact filenames exist in the
 // project's asset manifest. Do not probe guessed directories or aliases.
 const RADIO_FILES = [
@@ -569,6 +590,7 @@ export class AudioManager {
 
   async syncRadioStation(force = false) {
     if (this.disposed || !this.enabled || !this.radioEnabled) return false;
+    if (!force && radioShouldWait()) return false;
     const index = this.currentRadioIndex();
     if (!force && index === this.radioIndex && this.radioAudio) return true;
     if (!force && index === this.radioRequestIndex) return false;
