@@ -32,6 +32,9 @@ namespace Kano
         public static AchievementDef[] Achievements = new AchievementDef[0];
         public static DialectDef[] Dialects = new DialectDef[0];
         public static ModelEntry[] Models = new ModelEntry[0];
+        public static WorldDef World;
+        public static EnvironmentDef Env;
+        public static PlayDef Play;
 
         public static bool Ready;
 
@@ -48,7 +51,28 @@ namespace Kano
             yield return Load<AchievementDef>("achievements.json", v => Achievements = v, onError);
             yield return Load<DialectDef>("dialect.json", v => Dialects = v, onError);
             yield return Load<ModelEntry>("models.json", v => Models = v, onError);
-            Ready = Routes.Length > 0 && Drivers.Length > 0 && Models.Length > 0;
+            yield return LoadObject<WorldDef>("world.json", v => World = v, onError);
+            yield return LoadObject<EnvironmentDef>("environment.json", v => Env = v, onError);
+            yield return LoadObject<PlayDef>("play.json", v => Play = v, onError);
+            Ready = Routes.Length > 0 && Drivers.Length > 0 && Models.Length > 0 && World != null && Env != null && Play != null;
+        }
+
+        // Files that are one object (world.json, environment.json, play.json) rather than a list.
+        static IEnumerator LoadObject<T>(string file, Action<T> assign, Action<string> onError) where T : class
+        {
+            string path = Application.streamingAssetsPath + "/Kano/" + file;
+            if (!path.Contains("://")) path = "file://" + path;
+            using (UnityWebRequest req = UnityWebRequest.Get(path))
+            {
+                yield return req.SendWebRequest();
+                if (req.result != UnityWebRequest.Result.Success)
+                {
+                    onError?.Invoke(file + ": " + req.error);
+                    yield break;
+                }
+                T value = JsonUtility.FromJson<T>(req.downloadHandler.text);
+                if (value != null) assign(value);
+            }
         }
 
         static IEnumerator Load<T>(string file, Action<T[]> assign, Action<string> onError)

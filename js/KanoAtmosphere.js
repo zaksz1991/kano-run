@@ -782,7 +782,21 @@ export class KanoAtmosphere {
       insect.index = index;
     });
     if (this.insectBodies.instanceColor) this.insectBodies.instanceColor.needsUpdate = true;
-    camera.add(this.insectBodies, this.insectWings);
+    // Like the rain and dust: the camera is not in the scene, so anything parented to it is never drawn. The insects ride on
+    // the weather rig (a group in the scene) that is snapped to the camera just before each draw.
+    const rigHost = this.weatherRig || camera;
+    const followCamera = function followCamera(_renderer, _scene, drawCamera) {
+      const rig = this.parent;
+      if (!rig || rig === drawCamera || !drawCamera) return;
+      rig.position.copy(drawCamera.position);
+      rig.quaternion.copy(drawCamera.quaternion);
+      rig.updateMatrixWorld(true);
+    };
+    this.insectBodies.onBeforeRender = followCamera;
+    this.insectWings.onBeforeRender = followCamera;
+    this.insectBodies.visible = false;
+    this.insectWings.visible = false;
+    rigHost.add(this.insectBodies, this.insectWings);
     this.updateInsectMatrices(0);
   }
 
@@ -1449,7 +1463,13 @@ export class KanoAtmosphere {
 
     const scene = this.renderer3d?.lifeScene || 'road';
     const environmentAllowsInsects = ['road', 'household', 'breakfast', 'bedroom', 'street'].includes(scene);
-    const bugsOn = this.enabled && this.settings.insects && environmentAllowsInsects;
+    // On the road they hover around a stopped or slow keke and are left behind at speed (with a gap so they do not flicker),
+    // and none fly in an active downpour.
+    const roadSpeed = Math.abs(Number(state.speed) || 0);
+    if (roadSpeed <= 24) this.insectsHover = true;
+    else if (roadSpeed >= 34) this.insectsHover = false;
+    const hoverAllowed = scene !== 'road' || (this.insectsHover !== false && String(state.environment || '') !== 'rainPuddles');
+    const bugsOn = this.enabled && this.settings.insects && environmentAllowsInsects && hoverAllowed;
     const part = this.settings.timeOfDay === 'auto' ? this.inferDayPart(state.gameClockMinutes, state.night) : this.settings.timeOfDay;
     const fliesOn = bugsOn && this.settings.season !== 'harmattan' && ['morning', 'afternoon', 'evening'].includes(part) && ['road', 'breakfast', 'street', 'household'].includes(scene);
     if (this.insectBodies) this.insectBodies.visible = bugsOn;

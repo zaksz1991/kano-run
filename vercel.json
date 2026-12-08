@@ -6,6 +6,23 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/(tests|scripts|docs|artifacts|integration|patches)/(.*)",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/(zz_sheet|chars_tmp|polish_tmp|slice_tmp|glb-model-review|INDEX_SCRIPT_ORIGINAL_SNIPPET|INDEX_SCRIPT_REPLACEMENT)(\\.html)?",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/(APPLY|DELETE_THESE|ZIP-STATUS-Task27)\\.txt",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/assets/:filename([^/]+-[A-Za-z0-9_-]{8,}\\.(?:js|css))",

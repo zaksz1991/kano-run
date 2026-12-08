@@ -1,0 +1,22 @@
+# Files that only the developer needs. Players never request them, and keeping them out of the deployment makes uploads
+# faster and stops test pages, notes and review tools being reachable at kano-run.vercel.app/<name>.
+# Every pattern starts with "/" so it only matches the project root. tests/vercel-ignore.test.mjs checks that nothing
+# the game loads is listed here.
+/.github
+/tests
+/scripts
+/docs
+/artifacts
+/integration
+/patches
+/vite.config.js
+/APPLY.txt
+/DELETE_THESE.txt
+/ZIP-STATUS-Task27.txt
+/INDEX_SCRIPT_ORIGINAL_SNIPPET.html
+/INDEX_SCRIPT_REPLACEMENT.html
+/chars_tmp.html
+/polish_tmp.html
+/slice_tmp.html
+/zz_sheet.html
+/glb-model-review.html

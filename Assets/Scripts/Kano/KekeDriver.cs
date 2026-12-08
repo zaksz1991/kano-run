@@ -39,6 +39,8 @@ namespace Kano
         public bool reverse;
         public bool reverseToForward;
         public float steer;                          // smoothed lane position, -1..1
+        public float pullOverSide;                   // -1..1, eases toward pullOverTarget; the keke slides 2.35 m toward the kerb
+        public float pullOverTarget;                 // set by PlaySession while stopping at a roadside stop
         public float distanceKm;
         public float brakeHold;
         public float MaxSpeed { get; private set; }
@@ -121,8 +123,10 @@ namespace Kano
             if (fuel <= 0f) speed = Mathf.Max(0f, speed - 28f * dt);
 
             // Move. Forward is +Z in Unity.
+            // Same formula as js/game.js: lane position plus the pull-over slide, kept inside +-4.5 m.
+            pullOverSide += (pullOverTarget - pullOverSide) * Mathf.Min(1f, dt * 5.8f);
             Vector3 p = transform.position;
-            p.x = steer * LaneWidth;
+            p.x = Mathf.Clamp(steer * LaneWidth + pullOverSide * 2.35f, -4.5f, 4.5f);
             p.z += SignedSpeed / 3.6f * dt;
             transform.position = p;
         }

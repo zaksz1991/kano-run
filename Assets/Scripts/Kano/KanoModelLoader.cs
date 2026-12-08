@@ -2,6 +2,7 @@
 // scaled so its height equals the catalog target, feet on the ground, centred on x and z.
 // Package: com.unity.cloud.gltfast (Window > Package Manager > + > Add package by name).
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using GLTFast;
 using UnityEngine;
@@ -57,6 +58,106 @@ namespace Kano
             if (Mathf.Abs(yaw) > 0.0001f) content.transform.localRotation = Quaternion.Euler(0f, YawSign * yaw * Mathf.Rad2Deg, 0f);
 
             Normalise(holder.transform, content.transform, entry.target);
+            return holder;
+        }
+
+        // ---- Templates: each GLB is read from disk once; every building, tree or car in the world is a cheap copy. ----
+        static readonly Dictionary<string, Task<GameObject>> templates = new Dictionary<string, Task<GameObject>>();
+        static Transform templateRoot;
+
+        // The editor can enter Play mode without reloading the domain; forget templates from the last run.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { templates.Clear(); templateRoot = null; }
+
+        static Transform TemplateRoot()
+        {
+            if (templateRoot == null)
+            {
+                // Loaded active and far below the world so renderer bounds are valid, then switched off per template.
+                var go = new GameObject("KanoTemplates");
+                go.transform.position = new Vector3(0f, -1000f, 0f);
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                templateRoot = go.transform;
+            }
+            return templateRoot;
+        }
+
+        static async Task<GameObject> LoadTemplate(string key, int variant)
+        {
+            GameObject holder = await Spawn(key, variant, TemplateRoot());
+            if (holder != null) holder.SetActive(false);
+            return holder;
+        }
+
+        public static Task<GameObject> Template(string key, int variant)
+        {
+            string id = key + "#" + variant;
+            Task<GameObject> task;
+            if (!templates.TryGetValue(id, out task))
+            {
+                task = LoadTemplate(key, variant);
+                templates[id] = task;
+            }
+            return task;
+        }
+
+        /// <summary>
+        /// A copy of a catalog model placed under parent at a local position and yaw, scaled by heightScale (1 = catalog height).
+        /// Returns null if the GLB is missing or the parent was destroyed while the model was loading.
+        /// </summary>
+        public static async Task<GameObject> Clone(string key, int variant, Transform parent, Vector3 localPosition, float yawDegrees, float heightScale = 1f)
+        {
+            GameObject template = await Template(key, variant);
+            if (template == null || parent == null) return null;
+            GameObject copy = UnityEngine.Object.Instantiate(template, parent, false);
+            copy.name = key;
+            copy.transform.localPosition = localPosition;
+            copy.transform.localRotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            copy.transform.localScale = Vector3.one * heightScale;
+            copy.SetActive(true);
+            return copy;
+        }
+
+        public static int VariantCount(string key)
+        {
+            ModelEntry entry = KanoData.Model(key);
+            return entry == null || entry.files == null ? 0 : entry.files.Length;
+        }
+
+        /// <summary>A GLB that is not in the catalog (for example the neem tree), fitted to a height. Cached like the others.</summary>
+        public static async Task<GameObject> ClonePath(string relativePath, float fitHeight, Transform parent, Vector3 localPosition, float yawDegrees, float scale = 1f)
+        {
+            string id = "path:" + relativePath;
+            Task<GameObject> task;
+            if (!templates.TryGetValue(id, out task))
+            {
+                task = LoadPathTemplate(relativePath, fitHeight);
+                templates[id] = task;
+            }
+            GameObject template = await task;
+            if (template == null || parent == null) return null;
+            GameObject copy = UnityEngine.Object.Instantiate(template, parent, false);
+            copy.name = System.IO.Path.GetFileNameWithoutExtension(relativePath);
+            copy.transform.localPosition = localPosition;
+            copy.transform.localRotation = Quaternion.Euler(0f, yawDegrees, 0f);
+            copy.transform.localScale = Vector3.one * scale;
+            copy.SetActive(true);
+            return copy;
+        }
+
+        static async Task<GameObject> LoadPathTemplate(string relativePath, float fitHeight)
+        {
+            var gltf = new GltfImport();
+            bool loaded = await gltf.Load(UriFor(relativePath));
+            if (!loaded) { Debug.LogWarning("Kano: could not load " + relativePath); return null; }
+            var holder = new GameObject(System.IO.Path.GetFileNameWithoutExtension(relativePath));
+            holder.transform.SetParent(TemplateRoot(), false);
+            var content = new GameObject("model");
+            content.transform.SetParent(holder.transform, false);
+            bool placed = await gltf.InstantiateMainSceneAsync(content.transform);
+            if (!placed) { UnityEngine.Object.Destroy(holder); return null; }
+            Normalise(holder.transform, content.transform, fitHeight);
+            holder.SetActive(false);
             return holder;
         }
 
