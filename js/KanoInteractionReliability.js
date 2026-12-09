@@ -174,11 +174,13 @@ function disposeOwnedActor(root) {
   );
   root.traverse((node) => {
     if (
-      !rootUsesSharedGeometry &&
-      !node.userData?.sharedGeometry &&
-      !node.userData?.modelManagerInstance &&
       node.geometry &&
-      !geometries.has(node.geometry)
+      !geometries.has(node.geometry) &&
+      (node.geometry.userData?.kanoOwnedGeometry === true || (
+        !rootUsesSharedGeometry &&
+        !node.userData?.sharedGeometry &&
+        !node.userData?.modelManagerInstance
+      ))
     ) {
       geometries.add(node.geometry);
       node.geometry.dispose?.();

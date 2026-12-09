@@ -64,6 +64,7 @@ export function mergeChildMeshes(group) {
   merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   merged.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   merged.setIndex(base > 65535 ? new THREE.Uint32BufferAttribute(indices, 1) : new THREE.Uint16BufferAttribute(indices, 1));
+  merged.userData.kanoOwnedGeometry = true;
   const result = new THREE.Mesh(merged, sharedMaterial(meshes[0].material));
   result.name = 'merged_static_parts';
   result.castShadow = false;
@@ -187,6 +188,7 @@ export function mergeTexturedByMaterial(root) {
     merged.setIndex(vertexCount > 65535 ? new THREE.Uint32BufferAttribute(indices, 1) : new THREE.Uint16BufferAttribute(indices, 1));
     merged.computeBoundingSphere();
     merged.computeBoundingBox();
+    merged.userData.kanoOwnedGeometry = true;
     const result = new THREE.Mesh(merged, meshes[0].material);
     result.name = 'merged_by_material';
     root.add(result);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Game } from './game.js';
 import { Renderer3D } from './renderer3d.js';
+import { removeAndRelease } from './KanoReleaseNodeGraphics.js';
 
 /**
  * KANO LIFE — Step 98: persistent world anchors for fuel stops, keke parks,
@@ -114,7 +115,8 @@ function trimRecords(renderer) {
     let removed = false;
     for (const [key, record] of records) {
       if (record.kind === 'sidewalk-pedestrian') continue;
-      record.node?.parent?.remove(record.node);
+      // Dropped for good: free its own geometry too, not just its place in the scene.
+      removeAndRelease(record.node);
       records.delete(key);
       removed = true;
       break;
@@ -316,7 +318,7 @@ function resetForNewRun(game) {
       record.node.userData.kanoStep98WalkOffsetZ = 0;
       keep.set(key, record);
     } else {
-      record.node?.parent?.remove(record.node);
+      removeAndRelease(record.node);
       const source = record.sourceActor;
       if (source?.userData) {
         if (record.kind === 'fuel-station') {

@@ -8,13 +8,26 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..') + '/';
 
+// Loaded by js/main.js through import() on a timer or behind a debug flag, so the game does not need them to
+// start. Preloading them made slow connections download a developer-only panel and three screens that main.js
+// itself waits 3.5-4 s to open, ahead of the game. They still load on demand when main.js asks for them.
+export const LAZY_DYNAMIC_IMPORTS = new Set([
+  'js/ModelAuditPanel.js',
+  'js/LiveUserCounter.js',
+  'js/KanoWorkshopPanel.js',
+]);
+
 export function importsOf(file) {
   const src = readFileSync(file, 'utf8');
   const found = [];
   const add = (spec) => { const p = resolve(dirname(file), spec); if (existsSync(p)) found.push(p); };
   for (const m of src.matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"`;]*?from\s*['"](\.{1,2}\/[^'"]+)['"]/g)) add(m[1]);
   for (const m of src.matchAll(/(?:^|[;\n])\s*import\s*['"](\.{1,2}\/[^'"]+)['"]/g)) add(m[1]);
-  for (const m of src.matchAll(/import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) add(m[1]);
+  for (const m of src.matchAll(/import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) {
+    const target = resolve(dirname(file), m[1]);
+    if (LAZY_DYNAMIC_IMPORTS.has(relative(root, target).split('\\').join('/'))) continue;
+    add(m[1]);
+  }
   return found;
 }
 

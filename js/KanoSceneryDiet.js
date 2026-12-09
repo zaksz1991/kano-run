@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { mergeTexturedByMaterial } from './KanoMergeStaticMeshes.js';
+import { ownedGeometriesOf, disposeGeometries } from './KanoReleaseNodeGraphics.js';
 
 const DONE = new WeakSet();
 const SHARED = new Map();
@@ -75,9 +76,14 @@ export function mergeFlatDeep(group) {
   merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   merged.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   merged.setIndex(base > 65535 ? new THREE.Uint32BufferAttribute(indices, 1) : new THREE.Uint16BufferAttribute(indices, 1));
+  merged.userData.kanoOwnedGeometry = true; // made for this group alone: freed with it, even under a shared model clone
   const result = new THREE.Mesh(merged, sharedMaterial(roughness));
   result.name = 'merged_flat_scenery';
+  // The pieces have already been drawn, so their buffers are on the GPU. Free the ones this group owns
+  // once they are baked in (otherwise every merged stop leaves its old parts behind for the whole session).
+  const freeable = ownedGeometriesOf(meshes);
   for (const mesh of meshes) mesh.parent?.remove(mesh);
+  disposeGeometries(freeable);
   group.add(result);
   return meshes.length - 1;
 }

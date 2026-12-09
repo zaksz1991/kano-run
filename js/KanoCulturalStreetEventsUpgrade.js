@@ -13,6 +13,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { Renderer3D } from './renderer3d.js';
 import { KanoSceneUpgrade } from './KanoSceneUpgrade.js';
 import { Game } from './game.js';
+import { removeAndRelease } from './KanoReleaseNodeGraphics.js';
 
 const PATCH_TAG = Symbol.for('kano.life.culturalStreetEvents.v1');
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 0));
@@ -42,6 +43,7 @@ function modelPathOf(root) {
 }
 
 function addOwnedMesh(parent, geometry, material, position) {
+  if (geometry && geometry.userData) geometry.userData.kanoOwnedGeometry = true;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(position[0], position[1], position[2]);
   mesh.castShadow = false;
@@ -49,6 +51,19 @@ function addOwnedMesh(parent, geometry, material, position) {
   mesh.userData.kanoCulturalOwned = true;
   parent.add(mesh);
   return mesh;
+}
+
+// Wedding cars are GLB clones, so the renderer's cleanup skips their geometry (it belongs to the model).
+// The decoration is ours, so it is freed here once the car has left the road.
+const decoratedWeddingActors = new Set();
+function releaseGoneWeddingDecor() {
+  for (const actor of decoratedWeddingActors) {
+    if (actor.parent) continue;
+    decoratedWeddingActors.delete(actor);
+    for (const child of [...(actor.children || [])]) {
+      if (child.userData?.kanoWeddingConvoyId && child.userData?.kanoCulturalOwned) removeAndRelease(child);
+    }
+  }
 }
 
 function attachWeddingDecoration(actor, vehicle) {
@@ -106,6 +121,7 @@ function attachWeddingDecoration(actor, vehicle) {
   decor.userData.kanoWeddingMaterials = [ivory, gold, green, flowerWhite, lampMaterial];
   actor.add(decor);
   actor.userData.kanoWeddingDecorated = true;
+  decoratedWeddingActors.add(actor);
   actor.userData.kanoWeddingConvoyId = String(vehicle?.id || 'wedding');
   cultureAudit.weddingVehiclesDecorated += 1;
   return true;
@@ -559,6 +575,7 @@ if (!Renderer3D.prototype[PATCH_TAG]) {
   if (typeof originalSyncTraffic === 'function') {
     Renderer3D.prototype.syncTraffic = function syncTrafficWithKanoWeddingConvoy(state, ...args) {
       const result = originalSyncTraffic.call(this, state, ...args);
+      if (decoratedWeddingActors.size) releaseGoneWeddingDecor();
       const elapsed = Number(this.kanoCulturalElapsed) || 0;
       this.kanoCulturalElapsed = elapsed + 1 / 60;
       for (const vehicle of state?.traffic || []) {

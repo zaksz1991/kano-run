@@ -74,9 +74,11 @@ function disposeSceneTree(root, { disposeTextures = false } = {}) {
       inheritedSharedGeometry ||
       object.userData?.sharedGeometry === true;
 
+    // Geometry flagged kanoOwnedGeometry (a merged mesh or event decoration made for this actor alone) is freed
+    // even when the actor around it is a shared model clone.
     if (
       object.geometry &&
-      !sharedGeometry &&
+      (!sharedGeometry || object.geometry.userData?.kanoOwnedGeometry === true) &&
       !geometries.has(object.geometry)
     ) {
       geometries.add(object.geometry);
@@ -4785,7 +4787,12 @@ export class Renderer3D {
           actor.add(sign);
           try {
             if (zone.type === 'fuel') this.addFuelStation(actor, stopSide);
-            else if (zone.hub) this.addKekeQueue(actor, stopSide, 3);
+            else if (zone.hub) {
+              // Each queued keke is a full model (about 8 draw calls and 9,000 triangles). Phones keep the queue
+              // readable with fewer: three on strong phones, two on mid-range, one on weak GPUs such as Mali-G52.
+              const queued = !this.mobile ? 3 : this.mobileTier === 'high' ? 3 : this.mobileTier === 'mid' ? 2 : 1;
+              this.addKekeQueue(actor, stopSide, queued);
+            }
           } catch { /* decorative only */ }
           actor.userData.labelTexture = labelTexture;
 

@@ -73,7 +73,7 @@ test('passenger idle animation continues after the zone actor is recycled', () =
 
 test('new runs rebase walkers and remove prior-run persistent stop visuals', () => {
   assert.match(source, /function resetForNewRun/);
-  assert.match(source, /record\.node\?\.parent\?\.remove\(record\.node\)/);
+  assert.match(source, /removeAndRelease\(record\.node\)/);
   assert.match(source, /record\.anchorKm = km \+ \(REFERENCE_Z - z\) \/ WORLD_UNITS_PER_KM/);
   assert.match(source, /Game\.prototype\.start = function startWithInfrastructureWorldReset/);
 });

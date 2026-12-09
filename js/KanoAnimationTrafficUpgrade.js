@@ -112,7 +112,7 @@ function disposeRemovedCharacter(root) {
       object.userData?.sharedGeometry === true ||
       object.userData?.modelManagerInstance === true;
 
-    if (object.geometry && !shared && !geometries.has(object.geometry)) {
+    if (object.geometry && (!shared || object.geometry.userData?.kanoOwnedGeometry === true) && !geometries.has(object.geometry)) {
       geometries.add(object.geometry);
       object.geometry.dispose?.();
     }

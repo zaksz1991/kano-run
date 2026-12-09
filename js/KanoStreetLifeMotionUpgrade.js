@@ -173,7 +173,7 @@ function disposeRemovedTree(root) {
   const materials = new Set();
   const visit = (node, inheritedShared = false) => {
     const shared = inheritedShared || node.userData?.sharedGeometry === true;
-    if (node.geometry && !shared && !geometries.has(node.geometry)) {
+    if (node.geometry && (!shared || node.geometry.userData?.kanoOwnedGeometry === true) && !geometries.has(node.geometry)) {
       geometries.add(node.geometry);
       node.geometry.dispose();
     }

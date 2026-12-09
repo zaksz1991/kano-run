@@ -1,5 +1,6 @@
 import { kanoLateBoundMethod } from './KanoLateBound.js';
 import * as THREE from 'three';
+import { removeAndRelease } from './KanoReleaseNodeGraphics.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const rand = (min, max) => min + Math.random() * (max - min);
@@ -82,6 +83,8 @@ export class KanoSceneUpgrade {
   ownGeometry(geometry) {
     this.ownedGeometries ||= new Set();
     this.ownedGeometries.add(geometry);
+    // Pooled: many meshes share this geometry, so per-mesh cleanup (scenery merge, rig removal) must not free it.
+    if (geometry && geometry.userData) geometry.userData.kanoPooled = true;
     return geometry;
   }
 
@@ -963,7 +966,7 @@ export class KanoSceneUpgrade {
     // Bound the transient animation pool to avoid bursts causing allocations.
     while (this.walkingPassengers.length >= 4) {
       const oldest = this.walkingPassengers.shift();
-      this.renderer.world.remove(oldest.rig.root);
+      removeAndRelease(oldest.rig.root);
     }
 
     const type = passenger?.female ? 'woman' : 'man';
@@ -1111,7 +1114,7 @@ export class KanoSceneUpgrade {
       }
 
       if (t >= 1) {
-        this.renderer.world.remove(item.rig.root);
+        removeAndRelease(item.rig.root);
         this.walkingPassengers.splice(index, 1);
       }
     }
