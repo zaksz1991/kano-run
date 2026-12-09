@@ -1516,7 +1516,8 @@ export class Game {
 
           s.zones.splice(index, 1);
 
-          this.spawnZone();
+          // A pothole that an event added is not replaced, or every event would leave the road with more stops for good.
+          if (!zone.temporary) this.spawnZone();
 
           continue;
         }
@@ -1570,7 +1571,7 @@ export class Game {
       ) {
         s.zones.splice(index, 1);
 
-        this.spawnZone();
+        if (!zone.temporary) this.spawnZone();
       }
     }
   }
@@ -2700,6 +2701,9 @@ export class Game {
           id: `${Date.now()}-pothole-${index}-${Math.random()}`,
 
           type: 'pothole',
+
+          // Added by this event only: when it is passed or hit it goes away without a replacement stop.
+          temporary: true,
 
           prop: index === 0
             ? 'dirtmound'
