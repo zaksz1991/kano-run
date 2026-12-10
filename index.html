@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- three.js is the biggest single download. Open its connection and start fetching it now, before the
+       stylesheets: the script that preloads the rest (kano-preload.js) only runs once those have arrived,
+       which on a slow phone connection is several seconds later. -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js" crossorigin="anonymous" />
   <meta name="theme-color" content="#101a26" />
   <meta name="description" content="Drive an Adaidaita Sahu through Kano. Pick passengers, earn fares and survive the streets." />
   <meta property="og:title" content="KANO LIFE — Adaidaita Sahu" />
