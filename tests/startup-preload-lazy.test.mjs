@@ -49,3 +49,13 @@ test('start-up scripts stay within a download budget for 3G connections', () => 
   // About 338 KB today. Raise this deliberately, not by accident: players are on 3-18 KB/s.
   assert.ok(kb <= 360, `start-up scripts are ${kb.toFixed(0)} KB brotli-compressed (budget 360 KB)`);
 });
+
+test('the stylesheet is not preloaded as a script (it is linked in index.html)', async () => {
+  const { startupFiles } = await import('../scripts/generate-preload.mjs');
+  const list = startupFiles();
+  assert.ok(list.length > 90, `${list.length} start-up scripts`);
+  assert.deepEqual(list.filter((f) => f.endsWith('.css')), [], 'no .css in the module preload list');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<link rel="stylesheet" href="\/css\/kano-responsive-upgrade\.css" \/>/);
+  assert.match(html, /"\/css\/kano-responsive-upgrade\.css": "\/js\/KanoNativeCssImportShim\.js"/);
+});

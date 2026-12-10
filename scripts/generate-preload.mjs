@@ -41,7 +41,9 @@ export function startupFiles(entry = root + 'js/main.js') {
     for (const dep of importsOf(file)) visit(dep);
     order.push(file);
   })(entry);
-  return order.map((f) => '/' + relative(root, f).split('\\').join('/'));
+  // main.js imports its stylesheet for Vite; in the browser index.html links it and an import map turns the import into a
+  // tiny script. Preloading the .css URL as a module only made the browser download it twice and log a MIME error.
+  return order.filter((f) => !f.endsWith('.css')).map((f) => '/' + relative(root, f).split('\\').join('/'));
 }
 
 export function buildPreloadScript(list) {
