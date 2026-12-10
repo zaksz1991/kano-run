@@ -1,0 +1,19 @@
+# Unity creates these when the project is opened; none of them belong in the repo.
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Build/
+/Builds/
+/MemoryCaptures/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+.vs/
+.idea/
+# The web game's models, copied in by Assets/Editor/KanoProjectSetup.cs (menu: Kano > Copy models from the web game).
+/Assets/StreamingAssets/Models/
+/Assets/StreamingAssets/Models.meta

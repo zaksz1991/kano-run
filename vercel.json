@@ -8,7 +8,7 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/(tests|scripts|docs|artifacts|integration|patches)/(.*)",
+      "source": "/(tests|scripts|docs|artifacts|integration|patches|unity6)/(.*)",
       "destination": "/",
       "permanent": false
     },

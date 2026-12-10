@@ -18,5 +18,5 @@ test('only a few models download at a time, and a stalled one cannot block the q
 });
 
 test('the browser is told which downloads matter most', () => {
-  assert.match(src, /priority: \['high', 'auto', 'low'\]\[glbRank\(url\)\]/);
+  assert.match(src, /priority: \['high', 'auto', 'auto', 'low'\]\[glbRank\(url\)\]/);
 });

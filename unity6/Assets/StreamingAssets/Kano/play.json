@@ -1,0 +1,181 @@
+{
+ "metresPerDepth": 88,
+ "initialZones": 5,
+ "initialFirstDepth": 0.52,
+ "initialDepthStep": 0.15,
+ "spawnDepthMin": 1.05,
+ "spawnDepthMax": 1.3,
+ "removeBehindDepth": -0.08,
+ "removeAheadDepth": 1.9,
+ "interactNear": 0.055,
+ "interactFar": 0.19,
+ "approachFar": 0.34,
+ "alignTolerance": 0.48,
+ "potholeAlignTolerance": 0.42,
+ "potholeImpactDepth": 0.005,
+ "potholeContactMin": -0.025,
+ "potholeContactMax": 0.012,
+ "stopSpeed": 12,
+ "hubStopSpeed": 6.5,
+ "hubChance": 0.32,
+ "baseCapacity": 5,
+ "fuelRefill": 42,
+ "refuelCooldown": 3,
+ "playerHalfLength": 1.15,
+ "playerHalfWidth": 0.62,
+ "stopNames": [
+  "Kofar Mata",
+  "Sabon Gari",
+  "Kantin Kwari",
+  "Yankaba",
+  "Sharada",
+  "Rimin Gado",
+  "Zoo Road",
+  "Murtala Mohammed Way",
+  "Gwarzo Road",
+  "Kofar Ruwa",
+  "Dakata",
+  "Tarauni"
+ ],
+ "names": {
+  "single": [
+   "Malam Musa",
+   "Hajiya Zainab",
+   "Amina",
+   "Bello",
+   "Fatima",
+   "Abubakar",
+   "Student Ali",
+   "Businessman Sani"
+  ],
+  "group": [
+   "Hajiya Zainab and family",
+   "Two market traders",
+   "Three students",
+   "Malam Musa and his children"
+  ],
+  "large": [
+   "Malam Lawan (large passenger)",
+   "Hajiya Hauwa (large passenger)"
+  ],
+  "special": "Aishat & 2-year-old Hibba"
+ },
+ "traffic": {
+  "types": [
+   "keke",
+   "car",
+   "taxi",
+   "suv",
+   "motorcycle",
+   "keke",
+   "car",
+   "truck",
+   "bus"
+  ],
+  "highTierExtra": [
+   "police",
+   "karota"
+  ],
+  "sameDirectionSpeed": [
+   16,
+   34
+  ],
+  "oncomingSpeed": [
+   24,
+   43
+  ],
+  "initialCount": 7,
+  "initialFirstDepth": 0.68,
+  "initialDepthStep": 0.12,
+  "spawnDepthMin": 1.02,
+  "spawnDepthMax": 1.34,
+  "halfLength": [
+   {
+    "type": "motorcycle",
+    "value": 0.78
+   },
+   {
+    "type": "keke",
+    "value": 1.18
+   },
+   {
+    "type": "car",
+    "value": 1.78
+   },
+   {
+    "type": "taxi",
+    "value": 1.72
+   },
+   {
+    "type": "suv",
+    "value": 1.9
+   },
+   {
+    "type": "police",
+    "value": 1.78
+   },
+   {
+    "type": "karota",
+    "value": 1.7
+   },
+   {
+    "type": "ambulance",
+    "value": 2.18
+   },
+   {
+    "type": "truck",
+    "value": 2.72
+   },
+   {
+    "type": "bus",
+    "value": 3
+   }
+  ],
+  "halfWidth": [
+   {
+    "type": "motorcycle",
+    "value": 0.35
+   },
+   {
+    "type": "keke",
+    "value": 0.62
+   },
+   {
+    "type": "car",
+    "value": 0.9
+   },
+   {
+    "type": "taxi",
+    "value": 0.9
+   },
+   {
+    "type": "suv",
+    "value": 0.98
+   },
+   {
+    "type": "police",
+    "value": 0.9
+   },
+   {
+    "type": "karota",
+    "value": 0.82
+   },
+   {
+    "type": "ambulance",
+    "value": 0.92
+   },
+   {
+    "type": "truck",
+    "value": 1.08
+   },
+   {
+    "type": "bus",
+    "value": 1.12
+   }
+  ],
+  "heavy": [
+   "truck",
+   "bus"
+  ]
+ }
+}

@@ -225,10 +225,25 @@
       console.info('[Boot] deferred modules loading', tags.length);
     }
     // The life/career/social modules wait until the game itself is ready, so on a slow connection they cannot slow its start.
+    // They then also wait for the player's keke: about 140 script files starting in the same seconds as the keke model
+    // made it arrive twice as late on a thin link. The wait is capped, so a keke that never arrives cannot hold them back.
     var waited = 0;
+    function kekeStillComing(since) {
+      if (Date.now() - since > 45000) return false;
+      try {
+        var s = typeof window.__kanoKekeState === 'function' ? window.__kanoKekeState() : null;
+        if (!s || s.done) return false;
+        if (!s.started) return Date.now() - since < 4000; // the renderer has just started; its first model request follows
+        return true;
+      } catch (e) { return false; }
+    }
+    function loadWhenKekeIn(since) {
+      if (kekeStillComing(since)) { setTimeout(function () { loadWhenKekeIn(since); }, 500); return; }
+      if (window.requestIdleCallback) requestIdleCallback(loadAll, { timeout: 3000 }); else loadAll();
+    }
     (function waitForGame() {
       if ((window.kanoGame && window.kanoRenderer) || waited > 240000) {
-        setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(loadAll, { timeout: 3000 }); else loadAll(); }, 1200);
+        setTimeout(function () { loadWhenKekeIn(Date.now()); }, 1200);
         return;
       }
       waited += 500;

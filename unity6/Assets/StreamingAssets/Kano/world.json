@@ -1,0 +1,87 @@
+{
+ "road": {
+  "width": 10,
+  "laneWidth": 3,
+  "shoulderWidth": 2.7,
+  "shoulderX": 6.35,
+  "kerbX": 4.86,
+  "kerbStep": 2.9,
+  "kerbLength": 2.84,
+  "kerbHeight": 0.16,
+  "dashX": 1.8,
+  "dashStep": 8.5,
+  "dashLength": 3.4,
+  "dashWidth": 0.095,
+  "dividerX": 6.34,
+  "dividerPitch": 2.4,
+  "pullOverOffset": 2.35,
+  "keepInsideX": 4.5,
+  "asphaltColor": "#343c43",
+  "groundColor": "#a59a78",
+  "shoulderColor": "#9c9d9e",
+  "kerbColor": "#cdcbc3",
+  "dashColor": "#e8e0c8",
+  "dividerColor": "#bfc1bd"
+ },
+ "buildings": {
+  "spacingPhone": 14,
+  "spacingHigh": 9,
+  "firstZ": 8,
+  "xBase": 9,
+  "xStep": 2.8,
+  "heightBase": 2.2,
+  "heightStep": 0.7,
+  "keys": [
+   "industrialBuilding",
+   "buildingFlatA",
+   "buildingFlatD",
+   "buildingFlatR",
+   "building"
+  ]
+ },
+ "trees": {
+  "file": "world/props/trees-natural.glb",
+  "fitHeight": 6.2,
+  "xBase": 12.7,
+  "xAlt": 0.65,
+  "spacingPhone": 46,
+  "spacingHigh": 26,
+  "firstZ": 20,
+  "scaleBase": 0.78,
+  "scaleStep": 0.11
+ },
+ "props": {
+  "types": [
+   "marketStall",
+   "bench",
+   "busStop",
+   "trafficLight",
+   "stopSign"
+  ],
+  "stallKeys": [
+   "marketStallVeg",
+   "marketStallFish",
+   "marketStallPots",
+   "marketStallMeat1",
+   "marketStallMeat2"
+  ],
+  "xStallAndStop": 7.05,
+  "xOther": 7.2,
+  "firstZ": 35,
+  "spacingPhone": 75,
+  "spacingHigh": 44,
+  "yawDegrees": 5.7
+ },
+ "streetLights": {
+  "key": "roadlight",
+  "x": 7.6,
+  "perSidePhone": 6,
+  "perSideHigh": 8,
+  "loopLength": 245,
+  "firstZ": 24,
+  "height": 4.1
+ },
+ "chunkLength": 100,
+ "chunksAhead": 2,
+ "chunksBehind": 1
+}

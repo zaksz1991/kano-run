@@ -852,29 +852,39 @@ const GLB_SLOT_TIMEOUT_MS = 40000; // a stalled download never holds a place in 
 const glbWaiting = [];
 let glbActive = 0;
 let glbSeq = 0;
-// 0 = the player's keke, 1 = the street the player drives through (people, buildings, roadside props, stalls),
-// 2 = everything that can arrive a little later (animals, landmarks, traffic and special vehicles, trees).
+// 0 = the player's keke,
+// 1 = the street itself (buildings, road pieces, signs, lights, benches),
+// 2 = the people and stalls on it (pedestrians, passengers, market stalls, police car),
+// 3 = everything that can arrive a little later (animals, landmarks, traffic and special vehicles, trees, manhole).
+// A slow link used to fetch about 4.5 MB of people and stalls before the first building, so the street stayed bare.
 function glbRank(url) {
   if (/\/vehicles\/keke\/keke-\d+\.glb/.test(url)) return 0;
-  if (/\/(?:world\/animals|world\/landmarks|vehicles\/special|vehicles\/cars)\/|\/props\/trees/.test(url)) return 2;
-  return 1;
+  if (/\/(?:world\/animals|world\/landmarks|vehicles\/special|vehicles\/cars)\/|\/props\/trees|\/ground\/manhole/.test(url)) return 3;
+  if (/\/world\/(?:buildings[^/]*|roads)\/|\/props\/(?:Traffic-Light|Stop-sign|Bench|electric-pole|Cone)\.glb/i.test(url)) return 1;
+  return 2;
 }
 const GLB_OTHERS_BEFORE_KEKE = 1; // until the keke is in, everything else shares one place so the keke is never starved
 let glbOthersActive = 0;
+let glbKekeActive = 0; // keke downloads running right now
 const GLB_KEKE_GRACE_MS = 25000; // if no keke is asked for within this long, stop holding the others back
 let glbKekeDone = false;
 let glbFirstAt = 0;
 // Lets other systems (the radio) wait politely while the street's models are still arriving on a slow link.
 if (typeof window !== 'undefined') window.__kanoGlbState = () => ({ busy: glbActive + glbWaiting.length, started: glbFirstAt > 0 });
+// Lets index.html keep the life/career script downloads out of the way of the player's keke on a slow link:
+// done = the keke has arrived (or its download gave up), started = the first model has been requested.
+if (typeof window !== 'undefined') window.__kanoKekeState = () => ({ done: glbKekeDone, started: glbFirstAt > 0 });
 function glbPump() {
   if (!glbFirstAt) glbFirstAt = Date.now();
   while (glbActive < GLB_PARALLEL && glbWaiting.length) {
     glbWaiting.sort((a, b) => a.rank - b.rank || a.seq - b.seq);
     const next = glbWaiting[0];
+    // While the keke itself is downloading nothing else starts: on a thin link every other file takes a share of it.
+    if (next.rank > 0 && glbKekeActive > 0) break;
     if (next.rank > 0 && !glbKekeDone && Date.now() - glbFirstAt < GLB_KEKE_GRACE_MS && glbOthersActive >= GLB_OTHERS_BEFORE_KEKE) break;
     glbWaiting.shift();
     glbActive += 1;
-    if (next.rank > 0) glbOthersActive += 1;
+    if (next.rank > 0) glbOthersActive += 1; else glbKekeActive += 1;
     next.start();
   }
 }
@@ -892,7 +902,7 @@ function withGlbSlot(url, job) {
           released = true;
           clearTimeout(timer);
           glbActive -= 1;
-          if (self.rank > 0) glbOthersActive -= 1; else glbKekeDone = true;
+          if (self.rank > 0) glbOthersActive -= 1; else { glbKekeDone = true; glbKekeActive -= 1; }
           glbPump();
         };
         timer = setTimeout(release, GLB_SLOT_TIMEOUT_MS);
@@ -910,7 +920,7 @@ function fetchOnce(rawUrl) {
   const url = new URL(rawUrl, (typeof document !== 'undefined' && document.baseURI) || location.href).href;
   let pending = FETCH_ONCE.get(url);
   if (!pending) {
-    pending = withGlbSlot(url, () => fetch(url, { credentials: 'same-origin', priority: ['high', 'auto', 'low'][glbRank(url)] })
+    pending = withGlbSlot(url, () => fetch(url, { credentials: 'same-origin', priority: ['high', 'auto', 'auto', 'low'][glbRank(url)] })
       .then(async (r) => ({ ok: r.ok, status: r.status, statusText: r.statusText, url: r.url, headers: r.headers, buffer: r.ok ? await r.arrayBuffer() : null })))
       .catch((error) => { FETCH_ONCE.delete(url); throw error; });
     FETCH_ONCE.set(url, pending);

@@ -1,0 +1,730 @@
+{
+ "items": [
+  {
+   "id": "route-1",
+   "name": "Sabon Gari",
+   "district": "Sabon Gari",
+   "baseFare": 250,
+   "landmarks": [
+    "Sabon Gari",
+    "market"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-2",
+   "name": "Kurmi Market",
+   "district": "Kurmi Market",
+   "baseFare": 325,
+   "landmarks": [
+    "Kurmi Market",
+    "junction"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-3",
+   "name": "Hotoro",
+   "district": "Hotoro",
+   "baseFare": 400,
+   "landmarks": [
+    "Hotoro",
+    "mosque"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-4",
+   "name": "Panshekara",
+   "district": "Panshekara",
+   "baseFare": 475,
+   "landmarks": [
+    "Panshekara",
+    "school"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-5",
+   "name": "Kumbotso",
+   "district": "Kumbotso",
+   "baseFare": 550,
+   "landmarks": [
+    "Kumbotso",
+    "motor park"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-6",
+   "name": "Beirut Road",
+   "district": "Beirut Road",
+   "baseFare": 625,
+   "landmarks": [
+    "Beirut Road",
+    "hospital"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-7",
+   "name": "Zoo Road",
+   "district": "Zoo Road",
+   "baseFare": 250,
+   "landmarks": [
+    "Zoo Road",
+    "market"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-8",
+   "name": "Zaria Road",
+   "district": "Zaria Road",
+   "baseFare": 325,
+   "landmarks": [
+    "Zaria Road",
+    "junction"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-9",
+   "name": "Sharada",
+   "district": "Sharada",
+   "baseFare": 400,
+   "landmarks": [
+    "Sharada",
+    "mosque"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-10",
+   "name": "Bompai",
+   "district": "Bompai",
+   "baseFare": 475,
+   "landmarks": [
+    "Bompai",
+    "school"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-11",
+   "name": "Nassarawa",
+   "district": "Nassarawa",
+   "baseFare": 550,
+   "landmarks": [
+    "Nassarawa",
+    "motor park"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-12",
+   "name": "Gyadi-Gyadi",
+   "district": "Gyadi-Gyadi",
+   "baseFare": 625,
+   "landmarks": [
+    "Gyadi-Gyadi",
+    "hospital"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-13",
+   "name": "Tarauni",
+   "district": "Tarauni",
+   "baseFare": 250,
+   "landmarks": [
+    "Tarauni",
+    "market"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-14",
+   "name": "Dala",
+   "district": "Dala",
+   "baseFare": 325,
+   "landmarks": [
+    "Dala",
+    "junction"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-15",
+   "name": "Gwale",
+   "district": "Gwale",
+   "baseFare": 400,
+   "landmarks": [
+    "Gwale",
+    "mosque"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-16",
+   "name": "Fagge",
+   "district": "Fagge",
+   "baseFare": 475,
+   "landmarks": [
+    "Fagge",
+    "school"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-17",
+   "name": "Kofar Ruwa",
+   "district": "Kofar Ruwa",
+   "baseFare": 550,
+   "landmarks": [
+    "Kofar Ruwa",
+    "motor park"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-18",
+   "name": "Kofar Mata",
+   "district": "Kofar Mata",
+   "baseFare": 625,
+   "landmarks": [
+    "Kofar Mata",
+    "hospital"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-19",
+   "name": "Kofar Nassarawa",
+   "district": "Kofar Nassarawa",
+   "baseFare": 250,
+   "landmarks": [
+    "Kofar Nassarawa",
+    "market"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-20",
+   "name": "Challawa",
+   "district": "Challawa",
+   "baseFare": 325,
+   "landmarks": [
+    "Challawa",
+    "junction"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-21",
+   "name": "Tokarawa",
+   "district": "Tokarawa",
+   "baseFare": 400,
+   "landmarks": [
+    "Tokarawa",
+    "mosque"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-22",
+   "name": "Ungogo",
+   "district": "Ungogo",
+   "baseFare": 475,
+   "landmarks": [
+    "Ungogo",
+    "school"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-23",
+   "name": "Wudil Road",
+   "district": "Wudil Road",
+   "baseFare": 550,
+   "landmarks": [
+    "Wudil Road",
+    "motor park"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-24",
+   "name": "Gwarzo Road",
+   "district": "Gwarzo Road",
+   "baseFare": 625,
+   "landmarks": [
+    "Gwarzo Road",
+    "hospital"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-25",
+   "name": "Katsina Road",
+   "district": "Katsina Road",
+   "baseFare": 250,
+   "landmarks": [
+    "Katsina Road",
+    "market"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-26",
+   "name": "BUK Gate",
+   "district": "BUK Gate",
+   "baseFare": 325,
+   "landmarks": [
+    "BUK Gate",
+    "junction"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-27",
+   "name": "Aminu Kano Teaching Hospital",
+   "district": "Aminu Kano Teaching Hospital",
+   "baseFare": 400,
+   "landmarks": [
+    "Aminu Kano Teaching Hospital",
+    "mosque"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-28",
+   "name": "Murtala Muhammad Way",
+   "district": "Murtala Muhammad Way",
+   "baseFare": 475,
+   "landmarks": [
+    "Murtala Muhammad Way",
+    "school"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-29",
+   "name": "Ibrahim Taiwo Road",
+   "district": "Ibrahim Taiwo Road",
+   "baseFare": 550,
+   "landmarks": [
+    "Ibrahim Taiwo Road",
+    "motor park"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-30",
+   "name": "France Road",
+   "district": "France Road",
+   "baseFare": 625,
+   "landmarks": [
+    "France Road",
+    "hospital"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-31",
+   "name": "New Road",
+   "district": "New Road",
+   "baseFare": 250,
+   "landmarks": [
+    "New Road",
+    "market"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-32",
+   "name": "Gidan Murtala",
+   "district": "Gidan Murtala",
+   "baseFare": 325,
+   "landmarks": [
+    "Gidan Murtala",
+    "junction"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-33",
+   "name": "Farm Centre",
+   "district": "Farm Centre",
+   "baseFare": 400,
+   "landmarks": [
+    "Farm Centre",
+    "mosque"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-34",
+   "name": "Naibawa",
+   "district": "Naibawa",
+   "baseFare": 475,
+   "landmarks": [
+    "Naibawa",
+    "school"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-35",
+   "name": "Yan Kaba",
+   "district": "Yan Kaba",
+   "baseFare": 550,
+   "landmarks": [
+    "Yan Kaba",
+    "motor park"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-36",
+   "name": "Rijiya",
+   "district": "Rijiya",
+   "baseFare": 625,
+   "landmarks": [
+    "Rijiya",
+    "hospital"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-37",
+   "name": "Kabuga",
+   "district": "Kabuga",
+   "baseFare": 250,
+   "landmarks": [
+    "Kabuga",
+    "market"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-38",
+   "name": "Rijiyar Zaki",
+   "district": "Rijiyar Zaki",
+   "baseFare": 325,
+   "landmarks": [
+    "Rijiyar Zaki",
+    "junction"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-39",
+   "name": "Kundila",
+   "district": "Kundila",
+   "baseFare": 400,
+   "landmarks": [
+    "Kundila",
+    "mosque"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-40",
+   "name": "Hausawa",
+   "district": "Hausawa",
+   "baseFare": 475,
+   "landmarks": [
+    "Hausawa",
+    "school"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-41",
+   "name": "Ja’en",
+   "district": "Ja’en",
+   "baseFare": 550,
+   "landmarks": [
+    "Ja’en",
+    "motor park"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-42",
+   "name": "Kawaji",
+   "district": "Kawaji",
+   "baseFare": 625,
+   "landmarks": [
+    "Kawaji",
+    "hospital"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-43",
+   "name": "Dakata",
+   "district": "Dakata",
+   "baseFare": 250,
+   "landmarks": [
+    "Dakata",
+    "market"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-44",
+   "name": "Mariri",
+   "district": "Mariri",
+   "baseFare": 325,
+   "landmarks": [
+    "Mariri",
+    "junction"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-45",
+   "name": "Badawa",
+   "district": "Badawa",
+   "baseFare": 400,
+   "landmarks": [
+    "Badawa",
+    "mosque"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-46",
+   "name": "Giginyu",
+   "district": "Giginyu",
+   "baseFare": 475,
+   "landmarks": [
+    "Giginyu",
+    "school"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-47",
+   "name": "Yankaba Market",
+   "district": "Yankaba Market",
+   "baseFare": 550,
+   "landmarks": [
+    "Yankaba Market",
+    "motor park"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-48",
+   "name": "Sheka",
+   "district": "Sheka",
+   "baseFare": 625,
+   "landmarks": [
+    "Sheka",
+    "hospital"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-49",
+   "name": "Dawakin Kudu Road",
+   "district": "Dawakin Kudu Road",
+   "baseFare": 250,
+   "landmarks": [
+    "Dawakin Kudu Road",
+    "market"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-50",
+   "name": "Airport Road",
+   "district": "Airport Road",
+   "baseFare": 325,
+   "landmarks": [
+    "Airport Road",
+    "junction"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-51",
+   "name": "Kano Zoo",
+   "district": "Kano Zoo",
+   "baseFare": 400,
+   "landmarks": [
+    "Kano Zoo",
+    "mosque"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-52",
+   "name": "Emir’s Palace",
+   "district": "Emir’s Palace",
+   "baseFare": 475,
+   "landmarks": [
+    "Emir’s Palace",
+    "school"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-53",
+   "name": "Kofar Wambai",
+   "district": "Kofar Wambai",
+   "baseFare": 550,
+   "landmarks": [
+    "Kofar Wambai",
+    "motor park"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-54",
+   "name": "Kofar Dan Agundi",
+   "district": "Kofar Dan Agundi",
+   "baseFare": 625,
+   "landmarks": [
+    "Kofar Dan Agundi",
+    "hospital"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-55",
+   "name": "Sani Abacha Way",
+   "district": "Sani Abacha Way",
+   "baseFare": 250,
+   "landmarks": [
+    "Sani Abacha Way",
+    "market"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-56",
+   "name": "Bayero University",
+   "district": "Bayero University",
+   "baseFare": 325,
+   "landmarks": [
+    "Bayero University",
+    "junction"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-57",
+   "name": "Gwarzo Junction",
+   "district": "Gwarzo Junction",
+   "baseFare": 400,
+   "landmarks": [
+    "Gwarzo Junction",
+    "mosque"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-58",
+   "name": "Kano City Centre",
+   "district": "Kano City Centre",
+   "baseFare": 475,
+   "landmarks": [
+    "Kano City Centre",
+    "school"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-59",
+   "name": "Dorayi",
+   "district": "Dorayi",
+   "baseFare": 550,
+   "landmarks": [
+    "Dorayi",
+    "motor park"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-60",
+   "name": "Tudun Wada",
+   "district": "Tudun Wada",
+   "baseFare": 625,
+   "landmarks": [
+    "Tudun Wada",
+    "hospital"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-61",
+   "name": "Goron Dutse",
+   "district": "Goron Dutse",
+   "baseFare": 250,
+   "landmarks": [
+    "Goron Dutse",
+    "market"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-62",
+   "name": "Jakara",
+   "district": "Jakara",
+   "baseFare": 325,
+   "landmarks": [
+    "Jakara",
+    "junction"
+   ],
+   "difficulty": 1.25
+  },
+  {
+   "id": "route-63",
+   "name": "Yakasai",
+   "district": "Yakasai",
+   "baseFare": 400,
+   "landmarks": [
+    "Yakasai",
+    "mosque"
+   ],
+   "difficulty": 1.5
+  },
+  {
+   "id": "route-64",
+   "name": "Unguwa Uku",
+   "district": "Unguwa Uku",
+   "baseFare": 475,
+   "landmarks": [
+    "Unguwa Uku",
+    "school"
+   ],
+   "difficulty": 1.75
+  },
+  {
+   "id": "route-65",
+   "name": "Rimin Kebe",
+   "district": "Rimin Kebe",
+   "baseFare": 550,
+   "landmarks": [
+    "Rimin Kebe",
+    "motor park"
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "route-66",
+   "name": "Rano Road",
+   "district": "Rano Road",
+   "baseFare": 625,
+   "landmarks": [
+    "Rano Road",
+    "hospital"
+   ],
+   "difficulty": 1.25
+  }
+ ]
+}

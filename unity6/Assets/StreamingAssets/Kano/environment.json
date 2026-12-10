@@ -1,0 +1,175 @@
+{
+ "skyDay": "#8ccde5",
+ "skyHarmattan": "#bdb9aa",
+ "skyRain": "#9db0ba",
+ "skyNight": "#45638f",
+ "skyNightRain": "#38506e",
+ "fogNight": "#5a78a3",
+ "fogNightRain": "#445b78",
+ "fogPhone": {
+  "clearNear": 38,
+  "clearFar": 105,
+  "harmattanNear": 16,
+  "harmattanFar": 70,
+  "rainNear": 30,
+  "rainFar": 92
+ },
+ "fogHigh": {
+  "clearNear": 60,
+  "clearFar": 195,
+  "harmattanNear": 20,
+  "harmattanFar": 100,
+  "rainNear": 48,
+  "rainFar": 160
+ },
+ "hemiSky": "#eaf7ff",
+ "hemiGround": "#6d5d4a",
+ "hemiBase": 1.7,
+ "sun": "#fff1d6",
+ "sunBase": 2.5,
+ "sunFrom": [
+  -8,
+  14,
+  5
+ ],
+ "rainCountPhone": 120,
+ "rainCountHigh": 200,
+ "rainColor": "#dcecf6",
+ "rainOpacity": 0.36,
+ "rainSpeedMin": 9,
+ "rainSpeedMax": 16,
+ "rainLengthMin": 0.5,
+ "rainLengthMax": 1.1,
+ "dustCountPhone": 100,
+ "dustCountHigh": 190,
+ "dustColor": "#d8c6a1",
+ "dustOpacity": 0.32,
+ "puddleLoop": 200,
+ "puddleY": 0.085,
+ "mudColor": "#5e4328",
+ "mudOpacity": 0.78,
+ "eventGapMin": 72,
+ "eventGapMax": 104,
+ "eventLengthMin": 18,
+ "eventLengthMax": 28,
+ "clockStartMinutes": 408,
+ "clockMinutesPerSecond": 1.1,
+ "events": [
+  {
+   "id": "market",
+   "message": "Market day · roadside pickups are busier"
+  },
+  {
+   "id": "wedding",
+   "message": "Bikin aure · wedding convoy ahead!"
+  },
+  {
+   "id": "harmattan",
+   "message": "Harmattan haze · visibility reduced"
+  },
+  {
+   "id": "badRoad",
+   "message": "BAD ROAD! Potholes ahead"
+  },
+  {
+   "id": "muddy",
+   "message": "Muddy stretch · grip reduced"
+  },
+  {
+   "id": "fuelQueue",
+   "message": "Fuel scarcity · save your fuel"
+  },
+  {
+   "id": "juma",
+   "message": "Juma’a traffic · drive with patience"
+  },
+  {
+   "id": "schoolGate",
+   "message": "School run rush · children near the gate, ease off"
+  },
+  {
+   "id": "mosqueJunction",
+   "message": "Mosque junction is busy · give people room to cross"
+  },
+  {
+   "id": "rainPuddles",
+   "message": "Rain puddles and broken drains · slow down, watch the edge"
+  }
+ ],
+ "times": [
+  {
+   "id": "morning",
+   "background": "#b4cfdb",
+   "fog": "#d0d6c9",
+   "fogNear": 72,
+   "fogFar": 205,
+   "hemi": 0.84,
+   "directional": 1.55,
+   "light": "#fff0d2"
+  },
+  {
+   "id": "afternoon",
+   "background": "#cbdee5",
+   "fog": "#dfdccb",
+   "fogNear": 82,
+   "fogFar": 228,
+   "hemi": 0.86,
+   "directional": 1.6,
+   "light": "#fff4df"
+  },
+  {
+   "id": "evening",
+   "background": "#e4b18b",
+   "fog": "#d7b49a",
+   "fogNear": 56,
+   "fogFar": 172,
+   "hemi": 1.15,
+   "directional": 1,
+   "light": "#ffc98f"
+  },
+  {
+   "id": "night",
+   "background": "#4d6e9c",
+   "fog": "#5f7fab",
+   "fogNear": 40,
+   "fogFar": 170,
+   "hemi": 2.1,
+   "directional": 1.6,
+   "light": "#d2e0f8"
+  }
+ ],
+ "seasons": [
+  {
+   "id": "hotDry",
+   "label": "Hot / dry season",
+   "backgroundBlend": "#efd4a7",
+   "fogBlend": "#e7cfab",
+   "hemi": 1.04,
+   "directional": 1.04
+  },
+  {
+   "id": "harmattan",
+   "label": "Harmattan / dusty-cool",
+   "backgroundBlend": "#c8c2ad",
+   "fogBlend": "#c7c0ad",
+   "hemi": 0.98,
+   "directional": 0.9
+  },
+  {
+   "id": "rainy",
+   "label": "Rainy / humid season",
+   "backgroundBlend": "#91aebd",
+   "fogBlend": "#96b0bc",
+   "hemi": 0.92,
+   "directional": 0.78
+  },
+  {
+   "id": "cool",
+   "label": "Cool season",
+   "backgroundBlend": "#a9c4d5",
+   "fogBlend": "#b5c9d7",
+   "hemi": 1.01,
+   "directional": 0.96
+  }
+ ]
+}

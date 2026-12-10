@@ -1,0 +1,20 @@
+{
+ "items": [
+  {
+   "id": "first-km",
+   "name": "First kilometre"
+  },
+  {
+   "id": "first-aishat",
+   "name": "Aishat & Hibba"
+  },
+  {
+   "id": "first-gold",
+   "name": "Gold driver"
+  },
+  {
+   "id": "tribe-score",
+   "name": "Naija contender"
+  }
+ ]
+}
