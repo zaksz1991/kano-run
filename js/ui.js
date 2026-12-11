@@ -204,6 +204,9 @@ export class UI {
 
       game.s.radio = RADIO[save.radioIndex];
       game.audio?.beep?.(540, 0.1);
+      // Start the station now, inside this tap: browsers only allow sound that begins from a tap, and on a
+      // slow connection the automatic start waits. Without this the name changed but nothing played.
+      try { void game.audio?.syncRadioStation?.(true); } catch (_) { /* the name still changes */ }
 
       this.toast(`Radio: ${game.s.radio.name} ${game.s.radio.freq}`);
     });

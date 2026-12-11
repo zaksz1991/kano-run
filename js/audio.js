@@ -15,9 +15,10 @@ const HORN_START_OFFSET = 0.74;
 
 const RADIO_ROOT = '/assets/models/audio/';
 
-// On a slow connection the radio waits until the models have finished downloading (at most 4 minutes), so the music
-// does not take the bandwidth the keke and the street need. Pressing the radio button always plays at once.
-const RADIO_WAIT_MAX_MS = 240000;
+// On a slow connection the radio starts once the player's keke has arrived (the first thing the street needs), not
+// after every model: that takes ten minutes or more on 3G, and the station would stay silent all that time.
+// The wait always ends after 90 seconds, and pressing the radio button plays at once.
+const RADIO_WAIT_MAX_MS = 90000;
 let radioWaitSince = 0;
 function slowConnection() {
   try {
@@ -31,8 +32,8 @@ function radioShouldWait() {
   if (!radioWaitSince) radioWaitSince = Date.now();
   if (Date.now() - radioWaitSince > RADIO_WAIT_MAX_MS) return false;
   try {
-    const state = typeof window !== 'undefined' && typeof window.__kanoGlbState === 'function' ? window.__kanoGlbState() : null;
-    return Boolean(state && (state.busy > 0 || !state.started));
+    const keke = typeof window !== 'undefined' && typeof window.__kanoKekeState === 'function' ? window.__kanoKekeState() : null;
+    return Boolean(keke && !keke.done);
   } catch { return false; }
 }
 
