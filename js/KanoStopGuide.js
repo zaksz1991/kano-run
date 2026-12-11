@@ -4,7 +4,8 @@
  *    with a cash reward. Stops that match the goal are made to appear more often.
  */
 import { Game } from './game.js';
-import { save } from './storage.js';
+import { save, persist } from './storage.js';
+import { grantMissionUnlocks } from './progression.js';
 import { ROUTES } from './config.js';
 
 const PATCH = Symbol.for('kano.life.stopGuide.v1');
@@ -65,8 +66,19 @@ function bump(game, amount) {
   if (challenge.done >= challenge.n) {
     game.s.fares = (Number(game.s.fares) || 0) + challenge.reward;
     game.s.score = (Number(game.s.score) || 0) + challenge.reward;
-    try { save.driveMissionLevel = Math.min(20, challenge.level + 1); } catch (_) { /* optional */ }
-    game.ui?.toast?.(`Mission level ${challenge.level} complete! +${naira(challenge.reward)}. Level ${Math.min(20, challenge.level + 1)} is next.`);
+    const nextLevel = Math.min(20, challenge.level + 1);
+    let opened = [];
+    try {
+      save.driveMissionLevel = nextLevel;
+      opened = grantMissionUnlocks(nextLevel);
+      persist(); // the level must survive closing the browser mid-run
+    } catch (_) { /* optional */ }
+    game.ui?.toast?.(`Mission level ${challenge.level} complete! +${naira(challenge.reward)}. Level ${nextLevel} is next.`);
+    if (opened.length) {
+      challenge.unlocked = opened.join(' + ');
+      // Say it after the mission toast, which would otherwise be replaced at once.
+      setTimeout(() => game.ui?.toast?.(`🔓 Unlocked: ${challenge.unlocked} · open the garage to use it`), 2700);
+    }
     challenge.until = Date.now() + 6000;
   }
 }
@@ -82,7 +94,7 @@ function render() {
     if (!challenge || (challenge.until && Date.now() > challenge.until)) newChallenge();
     const c = challenge;
     const goal = c.kind === 'drop' ? `Drop ${c.n} passengers at ${c.dest}` : `Pick up ${c.n} passengers at ${c.stop}`;
-    const html = c.until ? 'Level complete! Next level coming…' : `🎯 Level ${c.level}: ${goal} · ${c.done}/${c.n} · ${naira(c.reward)}`;
+    const html = c.until ? (c.unlocked ? `Level complete! 🔓 ${c.unlocked}` : 'Level complete! Next level coming…') : `🎯 Level ${c.level}: ${goal} · ${c.done}/${c.n} · ${naira(c.reward)}`;
     if (board.dataset.shown !== html) { board.dataset.shown = html; board.innerHTML = html; } // only touch the page when the words change
     board.style.display = 'block';
     // Sit just under the pick-up card even when a long road name makes that card three lines tall.

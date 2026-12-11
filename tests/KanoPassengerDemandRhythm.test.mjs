@@ -137,13 +137,12 @@ test('real pickup applies the day-cycle fare adjustment once and records its sou
   assert.equal(passenger.fare, before);
 });
 
-test('runtime zone wrapper promotes an empty drop only during a rush profile', () => {
+test('with nobody aboard a rolled drop-off is already a pick-up when the rush profile tags it', () => {
   const game = makeGame({ minuteOfDay: 8 * 60, fareMultiplier: 1.2 });
   game.s.environment = 'clear';
   withRandom([0.5, 0.2, 0.5, 0.6, 0.1], () => game.spawnZone());
   assert.equal(game.s.zones.length, 1);
   assert.equal(game.s.zones[0].type, 'pickup');
-  assert.equal(game.s.zones[0].kanoDemandAdjusted, true);
   assert.equal(game.s.zones[0].kanoDemandPeriod, 'morning-rush');
 });
 

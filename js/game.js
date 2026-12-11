@@ -23,6 +23,8 @@ import {
 } from './storage.js';
 
 // Real Kano keke stops / junction names (replaces the old generic title).
+// A drop-off stop closer than this (about 40 m) is already on screen, so it is left alone rather than swapped in view.
+const EMPTY_DROP_RETARGET_DEPTH = 0.45;
 const KANO_KEKE_STOP_NAMES = ['Kofar Mata','Sabon Gari','Kantin Kwari','Yankaba','Sharada','Rimin Gado','Zoo Road','Murtala Mohammed Way','Gwarzo Road','Kofar Ruwa','Dakata','Tarauni'];
 
 const randomBetween = (min, max) =>
@@ -401,7 +403,7 @@ export class Game {
     }
   }
 
-  spawnZone(initialIndex = null) {
+  spawnZone(initialIndex = null, opts = null) {
     const roll = Math.random();
 
     let type;
@@ -461,7 +463,15 @@ export class Game {
       type = 'fuel';
     }
 
-    const side = Math.random() < 0.5 ? -1 : 1;
+    // A drop-off needs someone to drop. With nobody aboard the stop would be a dead end
+    // ("No passengers onboard"), so the road offers a pick-up instead.
+    if (type === 'drop' && !this.s.passengers.length) type = 'pickup';
+    if (opts && opts.type === 'pickup' && type !== 'pothole') type = 'pickup';
+    if (opts && opts.type === 'drop' && this.s.passengers.length && type !== 'pothole') type = 'drop';
+
+    const side = opts && (opts.side === -1 || opts.side === 1)
+      ? opts.side
+      : Math.random() < 0.5 ? -1 : 1;
 
     const hub =
       type === 'pickup' &&
@@ -473,7 +483,9 @@ export class Game {
         ? 0
         : 2;
 
-    const dest = this.chooseZoneDestination(type);
+    const dest = type === 'drop' && opts && opts.dest
+      ? opts.dest
+      : this.chooseZoneDestination(type);
 
     const seats = type === 'pickup'
       ? hub
@@ -481,9 +493,11 @@ export class Game {
         : 1
       : 0;
 
-    const depth = Number.isInteger(initialIndex)
-      ? 0.52 + initialIndex * 0.15
-      : randomBetween(1.05, 1.30);
+    const depth = opts && Number.isFinite(opts.depth)
+      ? opts.depth
+      : Number.isInteger(initialIndex)
+        ? 0.52 + initialIndex * 0.15
+        : randomBetween(1.05, 1.30);
 
     const stopName = (hub || type === 'pickup')
       ? KANO_KEKE_STOP_NAMES[Math.floor(Math.random() * KANO_KEKE_STOP_NAMES.length)]
@@ -517,6 +531,33 @@ export class Game {
       warned: false,
       retryAt: 0,
     });
+  }
+
+  // A drop-off far ahead that nobody aboard asked for is a dead end ("Ba nan ba!" or "No passengers
+  // onboard"). It happens when the passenger it was made for has already got out. Such a stop is
+  // re-made for a passenger who still needs one, or becomes a pick-up. The replacement gets a new id,
+  // so the renderer builds the right sign and waiting people.
+  retargetStaleDropZones() {
+    const s = this.s;
+    if (!s || !Array.isArray(s.zones)) return;
+    const wanted = new Set(s.passengers.map((p) => p.dest));
+    if (!s.zones.some((z) => z.type === 'drop' && z.depth >= EMPTY_DROP_RETARGET_DEPTH && !wanted.has(z.dest))) return;
+    const covered = new Set(
+      s.zones.filter((z) => z.type === 'drop' && wanted.has(z.dest)).map((z) => z.dest),
+    );
+    const stale = s.zones
+      .filter((z) => z.type === 'drop' && z.depth >= EMPTY_DROP_RETARGET_DEPTH && !wanted.has(z.dest))
+      .sort((a, b) => a.depth - b.depth); // the nearest stop is the one a waiting passenger gets
+    for (const zone of stale) s.zones.splice(s.zones.indexOf(zone), 1); // in place: other code may hold this array
+    for (const zone of stale) {
+      const needsStop = s.passengers.find((p) => !covered.has(p.dest));
+      if (needsStop) {
+        covered.add(needsStop.dest);
+        this.spawnZone(null, { depth: zone.depth, side: zone.side, type: 'drop', dest: needsStop.dest });
+      } else {
+        this.spawnZone(null, { depth: zone.depth, side: zone.side, type: 'pickup' });
+      }
+    }
   }
 
   chooseZoneDestination(type) {
@@ -1399,6 +1440,8 @@ export class Game {
     const signedScroll =
       dt * (s.signedSpeed / ROAD_DEPTH_SCALE);
 
+    this.retargetStaleDropZones();
+
     for (
       let index = s.zones.length - 1;
       index >= 0;
@@ -1434,6 +1477,9 @@ export class Game {
       const permittedStopSpeed =
         zone.hub ? 6.5 : 12;
 
+      // A drop-off with nobody aboard is only scenery: no warning, no pull-in, no stop.
+      const idleDrop = zone.type === 'drop' && !s.passengers.length;
+
       // --------------------------------------------------------
       // ROADSIDE STOP WARNING
       // --------------------------------------------------------
@@ -1442,6 +1488,7 @@ export class Game {
         movingForward &&
         inApproachRange &&
         zone.type !== 'pothole' &&
+        !idleDrop &&
         aligned &&
         s.speed > permittedStopSpeed &&
         !zone.warned &&
@@ -1468,6 +1515,7 @@ export class Game {
         movingForward &&
         aligned &&
         zone.type !== 'pothole' &&
+        !idleDrop &&
         zone.depth <= 0.34 &&
         zone.depth >= 0.055 &&
         s.speed > 2
@@ -1534,6 +1582,7 @@ export class Game {
       if (
         movingForward &&
         zone.type !== 'pothole' &&
+        !idleDrop &&
         aligned &&
         inRoadsideInteractionRange &&
         s.speed <= permittedStopSpeed
@@ -2019,11 +2068,15 @@ export class Game {
       : 1;
 
     if (occupied + requestedSeats > s.capacity) {
-      this.ui.toast(
-        zone.hub
-          ? 'Checkpoint group needs more seats · clear space first'
-          : 'Keke full · drop a passenger first',
-      );
+      // This runs every frame while the keke waits beside the stop: say it once, then every few seconds.
+      if ((zone.fullToastAt || 0) <= (s.elapsed || 0)) {
+        zone.fullToastAt = (s.elapsed || 0) + 3;
+        this.ui.toast(
+          zone.hub
+            ? 'Checkpoint group needs more seats · clear space first'
+            : 'Keke full · drop a passenger first',
+        );
+      }
 
       return false;
     }

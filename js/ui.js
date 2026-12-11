@@ -6,6 +6,7 @@ import {
   DIALECT,
   PAINTS,
   DAILY_MISSION_POOL,
+  missionUnlockLevel,
 } from './config.js';
 
 import {
@@ -927,7 +928,7 @@ export class UI {
       this.addGarageItem(
         driversHost,
         driver.name,
-        `${driver.blurb}${owned ? '' : ` · Cost ₦${(driver.price || 0).toLocaleString()}`}`,
+        `${driver.blurb}${owned ? '' : ` · Cost ₦${(driver.price || 0).toLocaleString()}${missionUnlockLevel('driver', driver.id) ? ` · or 🔓 reach mission level ${missionUnlockLevel('driver', driver.id)}` : ''}`}`,
         buttonText,
         selected,
         () => {
@@ -956,7 +957,7 @@ export class UI {
       this.addGarageItem(
         paintsHost,
         paint.name,
-        `${paint.blurb}${owned ? '' : ` · Cost ₦${paint.price.toLocaleString()}`}`,
+        `${paint.blurb}${owned ? '' : ` · Cost ₦${paint.price.toLocaleString()}${missionUnlockLevel('paint', paint.id) ? ` · or 🔓 reach mission level ${missionUnlockLevel('paint', paint.id)}` : ''}`}`,
         buttonText,
         selected,
         () => {

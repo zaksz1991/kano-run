@@ -50,4 +50,17 @@ export const PAINTS=[
 {id:'clean-white',name:'Clean White',color:'#ece8dc',price:2400,blurb:'Fresh paint, careful driver'},
 {id:'royal-purple',name:'Royal Purple',color:'#7247a8',price:3200,blurb:'A standout custom paint'}
 ];
+// Finishing mission levels opens the garage. `level` is the mission level you must have reached
+// (finishing level 1 takes you to level 2, so the first reward arrives after your first mission).
+export const MISSION_UNLOCKS=[
+{level:2,kind:'paint',id:'arewa-green'},
+{level:4,kind:'paint',id:'desert-red'},
+{level:6,kind:'driver',id:'radio-lover'},
+{level:8,kind:'paint',id:'night-blue'},
+{level:10,kind:'driver',id:'mayen-mata'},
+{level:12,kind:'paint',id:'clean-white'},
+{level:15,kind:'driver',id:'dan-yaro'},
+{level:18,kind:'paint',id:'royal-purple'}
+];
+export const missionUnlockLevel=(kind,id)=>MISSION_UNLOCKS.find(u=>u.kind===kind&&u.id===id)?.level||0;
 export const DAILY_MISSION_POOL=MISSION_POOL.filter(m=>['drops','boards','fares','matchedDrops','nearMisses','distance','checkpoints','refills','vip','combo','aishat','streak','richDramas','endFuel','endCondition','potholesClean'].includes(m.key));

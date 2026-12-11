@@ -1,4 +1,4 @@
-import { DRIVERS, PAINTS } from './config.js';
+import { DRIVERS, PAINTS, MISSION_UNLOCKS } from './config.js';
 import { save, persist } from './storage.js';
 
 function result(ok, message, extra = {}) {
@@ -52,4 +52,31 @@ export function purchasePaint(id) {
   save.paintId = id;
   persist();
   return result(true, `${paint.name} unlocked and selected.`, { paint, price });
+}
+
+/**
+ * Opens everything a mission level has earned. Safe to call again: only things not yet owned are added.
+ * Returns the names that were newly opened, so the caller can say so.
+ */
+export function grantMissionUnlocks(level) {
+  const reached = Math.floor(Number(level) || 0);
+  const opened = [];
+  save.unlocks ||= [];
+  save.unlockedPaints ||= ['gold'];
+  for (const unlock of MISSION_UNLOCKS) {
+    if (reached < unlock.level) continue;
+    if (unlock.kind === 'paint') {
+      const paint = PAINTS.find((item) => item.id === unlock.id);
+      if (!paint || save.unlockedPaints.includes(paint.id)) continue;
+      save.unlockedPaints.push(paint.id);
+      opened.push(`${paint.name} paint`);
+    } else {
+      const driver = DRIVERS.find((item) => item.id === unlock.id);
+      if (!driver || save.unlocks.includes(driver.id)) continue;
+      save.unlocks.push(driver.id);
+      opened.push(`${driver.name} (driver)`);
+    }
+  }
+  if (opened.length) persist();
+  return opened;
 }
