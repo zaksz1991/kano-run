@@ -8,6 +8,8 @@
        which on a slow phone connection is several seconds later. -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js" crossorigin="anonymous" />
+  <!-- three.module.js only imports three.core.js (the larger half) once it has arrived. Ask for both now, side by side. -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js" crossorigin="anonymous" />
   <meta name="theme-color" content="#101a26" />
   <meta name="description" content="Drive an Adaidaita Sahu through Kano. Pick passengers, earn fares and survive the streets." />
   <meta property="og:title" content="KANO LIFE — Adaidaita Sahu" />
@@ -55,13 +57,22 @@
   (function () {
     var box, bar, label, note, btn, lastDone = -1, lastMove = Date.now();
     function ready() { return !!(window.kanoGame && window.kanoRenderer); }
+    // three.js (both halves) is about this many bytes on the wire; the game's own scripts are listed in kano-preload.js.
+    var THREE_BYTES = 400000;
     function done() {
-      var n = 0;
+      var n = 0, bytes = 0;
       try {
         var list = performance.getEntriesByType('resource');
-        for (var i = 0; i < list.length; i++) { var u = list[i].name; if (u.indexOf('/js/') > -1 || u.indexOf('three.module') > -1) n++; }
+        for (var i = 0; i < list.length; i++) {
+          var e = list[i], u = e.name, isThree = u.indexOf('three.module') > -1 || u.indexOf('three.core') > -1;
+          if (u.indexOf('/js/') > -1 || isThree) {
+            n++;
+            // Other sites may hide a file's size; then assume half of three.js for each of its two halves.
+            bytes += e.encodedBodySize || e.transferSize || (isThree ? THREE_BYTES / 2 : 3000);
+          }
+        }
       } catch (e) {}
-      return n;
+      return { n: n, bytes: bytes };
     }
     function build() {
       box = document.createElement('div');
@@ -77,12 +88,18 @@
     }
     function tick() {
       if (ready()) { if (box) box.remove(); return; }
-      var total = window.__kanoPreloadCount || 0, n = done();
+      var total = window.__kanoPreloadCount || 0, got = done(), n = got.n;
       if (n !== lastDone) { lastDone = n; lastMove = Date.now(); }
       if (!box) build();
-      var pct = total ? Math.max(3, Math.min(99, Math.round(n / total * 100))) : 3;
+      // Count files by weight, not one each: the last few files are the biggest, so counting them equally showed
+      // 98% while most of the download was still to come.
+      var want = (window.__kanoPreloadBytes || 0) + THREE_BYTES;
+      var pct = window.__kanoPreloadBytes
+        ? Math.max(3, Math.min(99, Math.round(got.bytes / want * 100)))
+        : total ? Math.max(3, Math.min(99, Math.round(n / total * 100))) : 3;
       bar.style.width = pct + '%';
       label.textContent = 'Loading the game\u2026 ' + pct + '%';
+      if (window.__kanoPreloadBytes && pct >= 8) label.textContent += ' \u00b7 ' + (Math.min(got.bytes, want) / 1e6).toFixed(1) + ' of ' + (want / 1e6).toFixed(1) + ' MB';
       if (Date.now() - lastMove > 90000) {
         label.textContent = 'The connection seems to have stopped.';
         note.textContent = 'Check your data or Wi-Fi, then try again. What already downloaded is kept.';

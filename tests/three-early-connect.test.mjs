@@ -25,3 +25,22 @@ test('the early preload uses the same URL and CORS mode as the import map and ka
   assert.ok(preloadScript.includes(`t.href='${threeUrl}'`), 'kano-preload.js asks for the same file, so the browser fetches it once');
   assert.ok(preloadScript.includes("t.crossOrigin='anonymous'"));
 });
+
+test('three.core.js is requested beside three.module.js, not after it', () => {
+  const coreUrl = threeUrl.replace('three.module.js', 'three.core.js');
+  const early = html.indexOf(`<link rel="modulepreload" href="${coreUrl}" crossorigin="anonymous"`);
+  assert.ok(early > -1 && early < html.indexOf('<link rel="stylesheet"'), 'early hint for the larger half of three.js');
+  const preloadScript = readFileSync(new URL('../kano-preload.js', import.meta.url), 'utf8');
+  assert.ok(preloadScript.includes(`c.href='${coreUrl}'`), 'kano-preload.js asks for it too, so the browser fetches it once');
+  assert.match(preloadScript, /__kanoPreloadCount=u\.length\+2;/, 'both halves are counted in the load bar');
+});
+
+test('the load bar is weighted by bytes and counts both halves of three.js', () => {
+  assert.match(html, /three\.core/);
+  assert.match(html, /encodedBodySize/);
+  assert.match(html, /window\.__kanoPreloadBytes/);
+  assert.match(html, /\' of \'/);
+  const preloadScript = readFileSync(new URL('../kano-preload.js', import.meta.url), 'utf8');
+  const bytes = Number(preloadScript.match(/__kanoPreloadBytes=(\d+)/)?.[1]);
+  assert.ok(bytes >= 150000 && bytes <= 600000, `start-up weight ${bytes} is a believable size`);
+});
