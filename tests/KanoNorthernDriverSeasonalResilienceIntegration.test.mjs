@@ -61,8 +61,8 @@ test('all previously delivered relationship and family modules remain reachable 
   for (const protectedPart of ['href="/manifest.webmanifest"', 'href="/icons/apple-touch-icon.png"', 'href="/css/styles.css"', 'id="game-canvas"', 'id="passenger-list"', 'id="drive-controls"']) assert.ok(html.includes(protectedPart), `Missing preserved base UI/PWA fragment ${protectedPart}`);
 });
 
-test('the generated Keke hero image replaces the flat illustration and social life has a start-page entry', () => {
-  assert.ok(html.includes('src="/assets/kano-life-keke-hero.webp"'));
+test('the title screen shows the live 3D street (no still hero picture) and social life has a start-page entry', () => {
+  assert.ok(!html.includes('kano-life-keke-hero.webp'));
   assert.ok(html.includes('id="kano-social-drama-btn"'));
   assert.ok(html.includes('href="/css/kano-life-step74-upgrade.css"'));
   assert.ok(html.includes('href="/css/kano-life-step75-social-network.css"'));

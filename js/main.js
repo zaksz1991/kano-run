@@ -20,12 +20,14 @@ import './KanoTotalPlayers.js';
 import './KanoMobileGlbTraffic.js';
 import './KanoKekeRace.js';
 import './KanoStartLayout.js';
-import './KanoStartStage.js';
+// The title screen no longer has its own second 3D window: the game's own live street is the backdrop (see css/kano-title-screen.css).
 import './KanoRoadFailsafe.js';
 import './KanoMobilePedestrians.js';
 import './KanoHudStack.js';
 import './KanoKarotaChase.js';
 import './KanoYellowKeke.js';
+// The player's keke must pass validation the moment it arrives. This repair used to load only with the deferred life modules, i.e. after the keke was first applied, so a good napep GLB was rejected and the plain fallback keke stayed on screen.
+import './KanoKnownKekeModelAcceptanceRepair.js';
 import './KanoElectricMenu.js';
 import './KanoHarmattanHaze.js';
 import './KanoRoadsideVendors.js';
@@ -166,7 +168,12 @@ let lastFrame = performance.now();
 let runtimeFailureCount = 0;
 let rendererGeneration = 0;
 
-// A saved/current 2D setting is an explicit user choice. Auto is 3D by default.
+// This is a 3D game. A "2d" quality saved by an older build (or picked by accident) used to lock the phone into the flat Canvas 2D
+// renderer for good, so the game looked 2D. It is reset to Auto here; only the ?force2d debug audit can still ask for 2D.
+if (save?.settings && save.settings.quality === '2d' && !force2d) {
+  save.settings.quality = 'auto';
+  try { persist(); } catch { /* storage may be unavailable */ }
+}
 let userSelected2D = save?.settings?.quality === '2d' && !force3d;
 let webglEverAvailable = false;
 let webglUnavailableConfirmed = false;
@@ -1257,7 +1264,7 @@ function boot() {
     'kano:quality-change',
     (event) => {
       const quality =
-        event.detail?.quality || 'auto';
+        event.detail?.quality === '2d' ? 'auto' : (event.detail?.quality || 'auto');
 
       if (force2d || force3d || pageClosing) {
         return;

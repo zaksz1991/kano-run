@@ -5663,6 +5663,7 @@ export class Renderer3D {
       ),
     );
 
+    const xBefore = this.player.position.x;
     this.player.position.x +=
       (laneX - this.player.position.x) *
       Math.min(1, dt * 5.8);
@@ -5672,7 +5673,12 @@ export class Renderer3D {
     this.player.rotation.z =
       -(state.steer || 0) * 0.075;
 
-    this.player.rotation.y = this.driveFacingY;
+    // A real keke noses into a lane change: its heading follows the sideways speed (up to about 11 degrees) and
+    // straightens again as it settles. Before, it only leaned, so it slid sideways like a sprite.
+    const sideSpeed = dt > 1e-4 ? (this.player.position.x - xBefore) / dt : 0;
+    const yawTarget = THREE.MathUtils.clamp(-sideSpeed * 0.035, -0.2, 0.2);
+    this._kanoSteerYaw = (this._kanoSteerYaw || 0) + (yawTarget - (this._kanoSteerYaw || 0)) * Math.min(1, dt * 9);
+    this.player.rotation.y = this.driveFacingY + this._kanoSteerYaw;
 
     this.player.position.y =
       Math.sin((state.distance || 0) * 2.2) * 0.025;
@@ -5845,8 +5851,26 @@ export class Renderer3D {
       cameraTargetZ,
     );
 
+    this.applyTitleFraming();
     this.updateMobileDistanceCulling();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Title screen framing: the START panel covers the lower half of the phone, so while the title page is showing the
+   * live street is shifted up in frame and the keke stays visible above the panel. It is a camera view offset only
+   * (no extra render pass) and is removed the moment the title screen is hidden.
+   */
+  applyTitleFraming() {
+    const screen = this._titleScreenEl || (this._titleScreenEl = document.getElementById('start-screen'));
+    const page = screen?.dataset?.kpage;
+    const onTitle = !!screen && !screen.classList.contains('hidden') && (!page || page === 'play');
+    // The panel is a larger share of a short phone, so the street is lifted further there.
+    const lift = !onTitle ? 0 : ((window.innerHeight || 800) <= 700 ? 0.27 : 0.17);
+    if (lift === (this._titleLift || 0)) return;
+    this._titleLift = lift;
+    if (lift) this.camera.setViewOffset(1, 1, 0, lift, 1, 1);
+    else this.camera.clearViewOffset();
   }
 
   // ==========================================================

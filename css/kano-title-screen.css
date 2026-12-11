@@ -1,0 +1,243 @@
+/*
+ * KANO LIFE — title screen.
+ * The start page used to be a dark web-form card on a flat background. It is now a game title screen: the live 3D street
+ * (the game's own renderer, already running behind it) fills the phone, a big KANO LIFE logo sits at the top, and the setup
+ * controls live in one bottom panel with a single large START DRIVING button.
+ *
+ * Only the PLAY page is restyled; MY LIFE / CHALLENGES / MISSIONS keep their cards. No element ids or handlers change.
+ * No backdrop-filter / blur: it is expensive on the Mali-class phones this game targets, so the panel uses a solid tint.
+ * `#start-screen#start-screen` raises specificity above the rules other start-page modules inject at run time.
+ */
+
+/* ---- screen: transparent over the live street, darkened top and bottom for legibility ---- */
+#start-screen#start-screen[data-kpage="play"] {
+  padding: 0 !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  background:
+    linear-gradient(180deg, rgba(5, 10, 18, .78) 0%, rgba(5, 10, 18, .34) 22%, rgba(5, 10, 18, 0) 40%,
+      rgba(5, 10, 18, 0) 52%, rgba(5, 10, 18, .72) 66%, rgba(5, 10, 18, .96) 100%) !important;
+}
+
+/* ---- the card becomes a full-height column: logo at the top, panel at the bottom ---- */
+#start-screen#start-screen[data-kpage="play"] .start-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: min(100%, 480px) !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 auto !important;
+  padding: max(58px, calc(env(safe-area-inset-top) + 50px)) 16px calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  animation: none !important;
+  text-align: center;
+}
+
+/* no logo tile, no still picture, no second 3D window: the street behind is the hero */
+#start-screen#start-screen[data-kpage="play"] .start-card > .brand-mark,
+#start-screen#start-screen[data-kpage="play"] .start-card > .kano-keke-hero {
+  display: none !important;
+}
+
+/* ---- logo block ---- */
+#start-screen#start-screen[data-kpage="play"] .start-card > .eyebrow {
+  margin: 4px 0 0 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  letter-spacing: .34em !important;
+  color: #f5c542 !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+}
+#start-screen#start-screen[data-kpage="play"] .start-card > h1 {
+  margin: 2px 0 0 !important;
+  font-size: clamp(60px, 19vw, 92px) !important;
+  line-height: .86 !important;
+  font-weight: 1000 !important;
+  font-style: normal !important;
+  letter-spacing: -.045em !important;
+  color: #fff8e6 !important;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .38), 0 8px 26px rgba(0, 0, 0, .75);
+}
+#start-screen#start-screen[data-kpage="play"] .start-card > h1 em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal !important;
+  color: #ffc928 !important;
+  letter-spacing: -.03em;
+  text-shadow: 0 3px 0 #8a5a00, 0 9px 26px rgba(0, 0, 0, .75);
+}
+#start-screen#start-screen[data-kpage="play"] .start-card > .subtitle {
+  margin: 8px 0 0 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: .06em !important;
+  opacity: 1 !important;
+  color: #fff !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .9);
+}
+
+/* ---- setup panel (pushed to the bottom) ---- */
+#start-screen#start-screen[data-kpage="play"] .start-card > .start-fields {
+  margin: auto 0 0 !important;
+  padding: 12px 12px 4px !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px 10px !important;
+  text-align: left;
+  background: rgba(8, 16, 28, .86);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+}
+#start-screen#start-screen[data-kpage="play"] .start-card .start-fields label {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  grid-column: auto !important;
+  min-width: 0;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: .16em !important;
+  color: #f5c542 !important;
+}
+#start-screen#start-screen[data-kpage="play"] .start-card .start-fields select,
+#start-screen#start-screen[data-kpage="play"] .start-card .start-fields input {
+  width: 100% !important;
+  min-width: 0;
+  height: 42px !important;
+  padding: 0 10px !important;
+  box-sizing: border-box !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #fff !important;
+  background: rgba(255, 255, 255, .08) !important;
+  border: 1px solid rgba(255, 255, 255, .18) !important;
+  border-radius: 12px !important;
+  text-overflow: ellipsis;
+}
+#start-screen#start-screen[data-kpage="play"] .start-card .start-fields select:focus,
+#start-screen#start-screen[data-kpage="play"] .start-card .start-fields input:focus {
+  outline: 2px solid #f5c542;
+  outline-offset: 1px;
+}
+
+/* road direction: segmented control, same panel */
+#start-screen#start-screen[data-kpage="play"] .start-card > #kano-road-choice {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 6px 12px 2px !important;
+  background: rgba(8, 16, 28, .86);
+  border-left: 1px solid rgba(255, 255, 255, .12);
+  border-right: 1px solid rgba(255, 255, 255, .12);
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: .16em !important;
+  color: #f5c542 !important;
+}
+#start-screen#start-screen[data-kpage="play"] .start-card > #kano-road-choice button {
+  min-height: 38px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+  letter-spacing: .08em;
+}
+
+/* resume button, when a run is waiting */
+#start-screen#start-screen[data-kpage="play"] .start-card > #kano-resume-run-button {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: rgba(8, 16, 28, .86) !important;
+}
+
+/* actions: one big START, two small buttons under it */
+#start-screen#start-screen[data-kpage="play"] .start-card > .start-actions {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 8px 12px 12px !important;
+  background: rgba(8, 16, 28, .86);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-top: 0;
+}
+#start-screen#start-screen[data-kpage="play"] .start-card > .start-actions #start-btn {
+  grid-column: 1 / -1;
+  min-height: 64px !important;
+  font-size: 22px !important;
+  font-weight: 1000 !important;
+  letter-spacing: .09em !important;
+  color: #1a1100 !important;
+  background: linear-gradient(180deg, #ffe066 0%, #ffc21f 55%, #f0a500 100%) !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 0 #9a6600, 0 12px 28px rgba(245, 180, 0, .35) !important;
+  animation: kanoTitleStart 1.8s ease-in-out infinite;
+}
+#start-screen#start-screen[data-kpage="play"] .start-card > .start-actions #start-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #9a6600, 0 6px 14px rgba(245, 180, 0, .3) !important;
+  animation: none;
+}
+#start-screen#start-screen[data-kpage="play"] .start-card > .start-actions button:not(#start-btn) {
+  min-height: 44px !important;
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: .08em !important;
+  border-radius: 14px !important;
+}
+@keyframes kanoTitleStart {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+
+/* privacy / terms: small, under the panel, above the tab bar */
+#start-screen#start-screen[data-kpage="play"] .start-card > .kano-legal {
+  margin: 0 !important;
+  padding: 6px 0 2px;
+  opacity: .8 !important;
+  background: rgba(8, 16, 28, .86);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-top: 0;
+}
+
+/* the in-run coin chip has no place on the title page */
+body:has(#start-screen:not(.hidden)) #kano-coin-counter { display: none !important; }
+
+/* bottom tab bar: same glass as the panel */
+#start-screen#start-screen #kano-start-tabs {
+  background: rgba(5, 10, 18, .94) !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  border-radius: 18px !important;
+}
+
+/* short phones: one-line logo and a tighter panel so the keke stays visible above it and START stays on screen */
+@media (max-height: 700px) {
+  #start-screen#start-screen[data-kpage="play"] .start-card { padding-top: max(44px, calc(env(safe-area-inset-top) + 40px)) !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .eyebrow { font-size: 9.5px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > h1 { font-size: clamp(40px, 13vw, 54px) !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > h1 em { display: inline; margin: 0 0 0 .2em; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .subtitle { display: none !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-fields { padding: 8px 10px 2px !important; gap: 5px 8px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card .start-fields label { gap: 2px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card .start-fields select,
+  #start-screen#start-screen[data-kpage="play"] .start-card .start-fields input { height: 34px !important; font-size: 12px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > #kano-road-choice { padding-top: 4px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > #kano-road-choice button { min-height: 32px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions { padding: 6px 10px 8px !important; gap: 6px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions #start-btn { min-height: 50px !important; font-size: 18px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions button:not(#start-btn) { min-height: 38px !important; font-size: 10.5px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .kano-legal { padding: 0 !important; min-height: 0; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .kano-legal a { min-height: 24px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions #start-btn { animation: none; }
+}

@@ -3,11 +3,11 @@
   {
    "key": "keke",
    "files": [
+    "vehicles/keke/keke-5.glb",
+    "vehicles/keke/keke-4.glb",
     "vehicles/keke/keke-3.glb",
     "vehicles/keke/keke-1.glb",
-    "vehicles/keke/keke-2.glb",
-    "vehicles/keke/keke-4.glb",
-    "vehicles/keke/keke-5.glb"
+    "vehicles/keke/keke-2.glb"
    ],
    "upright": false,
    "target": 1.62,

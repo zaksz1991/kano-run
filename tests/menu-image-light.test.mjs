@@ -1,20 +1,29 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const image = new URL('../public/assets/kano-life-keke-hero.webp', import.meta.url);
+const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../css/kano-title-screen.css', import.meta.url), 'utf8');
 
-test('the menu keke picture is small and does not outrank the game scripts', () => {
-  // It is shown in a box at most 340 CSS px wide. At 202 KB and "high" priority it took a fifth of a slow phone's first minute.
-  assert.ok(statSync(image).size < 100 * 1024, `menu image is ${statSync(image).size} bytes`);
-  const tag = /<img[^>]*kano-life-keke-hero\.webp[^>]*>/.exec(html)?.[0] || '';
-  assert.ok(tag, 'the menu image tag exists');
-  assert.match(tag, /fetchpriority="low"/);
-  assert.doesNotMatch(tag, /fetchpriority="high"/);
-  // The size attributes match the file (840 px wide, same shape as before), so the page does not jump when it arrives.
-  const buffer = readFileSync(image);
-  assert.equal(buffer.toString('ascii', 0, 4), 'RIFF');
-  assert.equal(buffer.toString('ascii', 8, 12), 'WEBP');
-  assert.match(tag, /width="840" height="563"/);
+test('the title screen is the live 3D street, not a still picture or a second 3D window', () => {
+  // The old menu fetched a still keke picture and then started a second WebGL context for an in-card stage. Both are gone:
+  // the game's own renderer (already running behind the screen) is the backdrop.
+  assert.doesNotMatch(html, /kano-life-keke-hero\.webp/);
+  assert.doesNotMatch(html, /kano-keke-hero/);
+  assert.doesNotMatch(main, /^import '\.\/KanoStartStage\.js';/m);
+});
+
+test('the title screen stylesheet is loaded after the other start-page styles and avoids blur', () => {
+  const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(links[links.length - 1], '/css/kano-title-screen.css');
+  assert.ok(links.indexOf('/css/kano-title-screen.css') > links.indexOf('/css/kano-responsive-upgrade.css'));
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /backdrop-filter|filter:\s*blur/, 'blur is too slow on low-end phones');
+  assert.match(css, /#start-btn/);
+});
+
+test('every start-page control id and handler hook is still in the markup', () => {
+  for (const id of ['start-btn', 'help-btn', 'route-select', 'driver-select', 'mode-select', 'daily-login-btn', 'garage-btn', 'life-career-btn']) {
+    assert.ok(html.includes(`id="${id}"`), `${id} must stay`);
+  }
 });

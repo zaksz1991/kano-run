@@ -24,11 +24,11 @@ const MODEL_YAW_FIX = {
 
 const CATALOG = {
   keke: [
+    'vehicles/keke/keke-5.glb',
+    'vehicles/keke/keke-4.glb',
     'vehicles/keke/keke-3.glb',
     'vehicles/keke/keke-1.glb',
     'vehicles/keke/keke-2.glb',
-    'vehicles/keke/keke-4.glb',
-    'vehicles/keke/keke-5.glb',
     'vehicles/keke/keke-6.glb',
     'vehicles/keke/keke-7.glb',
     'vehicles/keke/keke-8.glb',

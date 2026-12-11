@@ -104,9 +104,17 @@ export function stripRoofDiscs(mesh) {
   } catch (_) { return 0; }
 }
 
+// keke-4 / keke-5 are real napep models with their own yellow body and black canopy. This recolour was written for the
+// older colour-swatch atlas (keke-3) and turns a real livery's yellow dark, so it must leave them alone.
+export function hasOwnLivery(root) {
+  const path = String(root?.userData?.modelPath || root?.userData?.assetPath || '');
+  return /(?:^|\/)keke-[45]\.glb$/i.test(path);
+}
+
 const cache = new WeakMap();
 /** Recolour any keke GLB instance (race rivals) to the same yellow/black livery. */
 export function yellowize(root) {
+  if (hasOwnLivery(root)) return;
   try {
     root.traverse((o) => {
       if (!o.isMesh || o.name !== 'merged_by_material') return;
@@ -125,7 +133,7 @@ export function yellowize(root) {
 
 function apply(R) {
   const root = R.player;
-  if (!root || R.__kanoYellowKeke) return;
+  if (!root || R.__kanoYellowKeke || hasOwnLivery(root)) return;
   let done = false;
   root.traverse((o) => {
     if (done || !o.isMesh || o.name !== 'merged_by_material') return;
