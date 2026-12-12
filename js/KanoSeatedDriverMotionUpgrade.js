@@ -173,21 +173,28 @@ function animateSceneDrivers(renderer, state, args) {
   const game = gameFor(renderer, state);
   const dt = deltaFor(renderer, args, state);
   const metrics = createMetrics(renderer);
-  const seenRigs = new Set();
-  const rigs = [];
-
-  for (const root of sceneRoots(renderer)) {
-    try {
-      root.traverse((object) => {
-        if (object?.name === RIG_NAME && !seenRigs.has(object)) {
-          seenRigs.add(object);
-          rigs.push(object);
-        }
-      });
-    } catch (error) {
-      metrics.errors.push(String(error?.message || error).slice(0, 160));
-      if (metrics.errors.length > 5) metrics.errors.shift();
+  // Looking for driver rigs walks the whole scene. Rigs only appear when a vehicle is created, so the list is rebuilt about
+  // every 400 ms instead of every frame (a rig that has just been added is picked up within that time).
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  let rigs = renderer.__kanoDriverRigCache;
+  if (!rigs || now - (renderer.__kanoDriverRigCacheAt || 0) > 400) {
+    const seenRigs = new Set();
+    rigs = [];
+    for (const root of sceneRoots(renderer)) {
+      try {
+        root.traverse((object) => {
+          if (object?.name === RIG_NAME && !seenRigs.has(object)) {
+            seenRigs.add(object);
+            rigs.push(object);
+          }
+        });
+      } catch (error) {
+        metrics.errors.push(String(error?.message || error).slice(0, 160));
+        if (metrics.errors.length > 5) metrics.errors.shift();
+      }
     }
+    renderer.__kanoDriverRigCache = rigs;
+    renderer.__kanoDriverRigCacheAt = now;
   }
 
   const maximum = Math.max(1, finite(game?.maxSpeed, finite(game?.s?.maxSpeed, 8)));

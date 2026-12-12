@@ -28,6 +28,7 @@ import './KanoKarotaChase.js';
 import './KanoYellowKeke.js';
 // The player's keke must pass validation the moment it arrives. This repair used to load only with the deferred life modules, i.e. after the keke was first applied, so a good napep GLB was rejected and the plain fallback keke stayed on screen.
 import './KanoKnownKekeModelAcceptanceRepair.js';
+import './KanoSinglePassGlass.js';
 import './KanoElectricMenu.js';
 import './KanoHarmattanHaze.js';
 import './KanoRoadsideVendors.js';

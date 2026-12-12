@@ -1,4 +1,6 @@
 import { mergeChildMeshes } from './KanoMergeStaticMeshes.js';
+import { hasOwnLivery } from './KanoYellowKeke.js';
+import { paintedNapepTexture } from './KanoNapepPaint.js';
 import * as THREE from 'three';
 import { getMobileTier, getMobileRenderBudget, getMobileTrafficModelBudget } from './KanoDeviceTier.js';
 import { disposeOwnedZoneLabelTexture } from './KanoZoneTextureLifecycle.js';
@@ -3556,6 +3558,11 @@ export class Renderer3D {
       if (largest) paintable.push(largest);
     }
 
+    // The default Kano Gold must not multiply a real napep's own yellow (keke-4/5 carry their livery in the texture):
+    // gold x yellow turned the body orange-brown. Other paints still tint it.
+    const ownLivery = hasOwnLivery(this.player);
+    const tint = ownLivery ? '#ffffff' : color;
+
     for (const object of paintable) {
       const materialList = Array.isArray(object.material)
         ? object.material
@@ -3563,7 +3570,15 @@ export class Renderer3D {
 
       for (const material of materialList) {
         if (material?.color) {
-          material.color.set(color);
+          material.color.set(tint);
+          if (ownLivery && material.map) {
+            // A real napep keeps its yellow in the texture: swap those pixels for the paint (gold keeps the original).
+            material.userData = material.userData || {};
+            if (material.userData.kanoOriginalMap === undefined) material.userData.kanoOriginalMap = material.map;
+            const original = material.userData.kanoOriginalMap;
+            const painted = color.toLowerCase() === '#f5c542' ? original : paintedNapepTexture(original, color);
+            if (painted) material.map = painted;
+          }
           material.needsUpdate = true;
         }
       }
