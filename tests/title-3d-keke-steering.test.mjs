@@ -35,6 +35,6 @@ test('the keke noses into a lane change (heading follows sideways speed) instead
 test('the title page lifts the street in frame with a camera view offset and always clears it', () => {
   assert.match(renderer, /applyTitleFraming\(\) \{/);
   assert.match(renderer, /this\.applyTitleFraming\(\);\s*this\.updateMobileDistanceCulling\(\);/);
-  assert.match(renderer, /this\.camera\.setViewOffset\(1, 1, 0, lift, 1, 1\)/);
+  assert.match(renderer, /this\.camera\.setViewOffset\(1, 1, shift, lift, 1, 1\)/);
   assert.match(renderer, /this\.camera\.clearViewOffset\(\)/);
 });

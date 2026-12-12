@@ -5895,10 +5895,17 @@ export class Renderer3D {
   applyTitleFraming() {
     const onTitle = this.isTitleScreenUp();
     // The panel is a larger share of a short phone, so the street is lifted further there.
-    const lift = !onTitle ? 0 : ((window.innerHeight || 800) <= 700 ? 0.27 : 0.17);
-    if (lift === (this._titleLift || 0)) return;
+    const vw = window.innerWidth || 400;
+    const vh = window.innerHeight || 800;
+    // A phone held sideways puts the setup panel on the right, so the keke moves to the left region instead of being lifted.
+    const sideways = onTitle && vw > vh && vh <= 520;
+    const lift = !onTitle ? 0 : sideways ? 0.04 : (vh <= 700 ? 0.27 : 0.17);
+    const shift = sideways ? 0.2 : 0;
+    const key = `${lift}|${shift}`;
+    if (key === (this._titleFramingKey || '0|0')) return;
+    this._titleFramingKey = key;
     this._titleLift = lift;
-    if (lift) this.camera.setViewOffset(1, 1, 0, lift, 1, 1);
+    if (lift || shift) this.camera.setViewOffset(1, 1, shift, lift, 1, 1);
     else this.camera.clearViewOffset();
   }
 

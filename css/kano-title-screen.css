@@ -211,8 +211,13 @@
 /* the in-run coin chip has no place on the title page */
 body:has(#start-screen:not(.hidden)) #kano-coin-counter { display: none !important; }
 
-/* bottom tab bar: same glass as the panel */
+/*
+ * bottom tab bar: same glass as the panel.
+ * `fixed`, not `absolute`: on a phone held sideways the MISSIONS / CHALLENGES pages scroll the whole start screen,
+ * and an absolute bar scrolled away with them, leaving no way back to PLAY without scrolling up.
+ */
 #start-screen#start-screen #kano-start-tabs {
+  position: fixed !important;
   background: rgba(5, 10, 18, .94) !important;
   border: 1px solid rgba(255, 255, 255, .14) !important;
   border-radius: 18px !important;
@@ -236,6 +241,69 @@ body:has(#start-screen:not(.hidden)) #kano-coin-counter { display: none !importa
   #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions button:not(#start-btn) { min-height: 38px !important; font-size: 10.5px !important; }
   #start-screen#start-screen[data-kpage="play"] .start-card > .kano-legal { padding: 0 !important; min-height: 0; }
   #start-screen#start-screen[data-kpage="play"] .start-card > .kano-legal a { min-height: 24px !important; }
+}
+
+/*
+ * Phones held sideways (short and wide): logo and the road on the left, setup panel on the right, tab bar under the
+ * road. Stacking everything in one column left START hidden behind the tab bar on 667x375 and 844x390 phones.
+ * Left region width = max(54%, 100% - 400px): the panel is at most 400px wide.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  #start-screen#start-screen[data-kpage="play"] .start-card {
+    position: relative !important;
+    width: 100% !important;
+    max-width: none !important;
+    justify-content: flex-end !important;
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom, 0px))
+      max(54%, calc(100% - 400px)) !important;
+  }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .eyebrow {
+    position: absolute !important;
+    left: max(16px, env(safe-area-inset-left)) !important;
+    top: max(12px, calc(env(safe-area-inset-top) + 8px)) !important;
+    margin: 0 !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    letter-spacing: .26em !important;
+    text-align: left !important;
+  }
+  #start-screen#start-screen[data-kpage="play"] .start-card > h1 {
+    position: absolute !important;
+    left: max(16px, env(safe-area-inset-left)) !important;
+    top: max(26px, calc(env(safe-area-inset-top) + 22px)) !important;
+    margin: 0 !important;
+    font-size: clamp(32px, 8vw, 56px) !important;
+    white-space: nowrap !important;
+    text-align: left !important;
+  }
+  #start-screen#start-screen[data-kpage="play"] .start-card > h1 em { display: inline !important; margin: 0 0 0 .18em !important; }
+  /* darken left/right instead of top/bottom: the street stays clear in the middle-left, the panel sits on a dark right side */
+  #start-screen#start-screen[data-kpage="play"] {
+    background:
+      linear-gradient(180deg, rgba(5, 10, 18, .7) 0%, rgba(5, 10, 18, 0) 30%, rgba(5, 10, 18, 0) 70%, rgba(5, 10, 18, .8) 100%),
+      linear-gradient(90deg, rgba(5, 10, 18, 0) 0%, rgba(5, 10, 18, 0) 40%, rgba(5, 10, 18, .9) 60%, rgba(5, 10, 18, .96) 100%) !important;
+  }
+  /* the panel owns the whole right side, so it is rounded on every corner */
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-fields { border-radius: 16px 16px 0 0; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions { border-radius: 0 0 16px 16px; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .kano-legal { display: none !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > #kano-road-choice button { letter-spacing: .03em; font-size: 11px !important; }
+  #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions button:not(#start-btn) { letter-spacing: .03em !important; font-size: 10px !important; }
+  /* tab bar moves under the road on the left (play page only; the other pages keep it centred) */
+  #start-screen#start-screen[data-kpage="play"] #kano-start-tabs {
+    left: max(12px, env(safe-area-inset-left)) !important;
+    transform: none !important;
+    width: calc(max(54%, 100% - 400px) - 24px) !important;
+    max-width: 440px;
+  }
+}
+
+/*
+ * People, Life & Career and Garage open as full-screen panels. The in-game tiles (speed, fuel, fares, passengers, MORE)
+ * sit at z-index 1200 and were drawn across the panel headings on every phone. Hide them while one of these is open.
+ */
+body:has(#social-drama-screen:not(.hidden), #kano-life-career-screen:not(.hidden), #garage-screen:not(.hidden)) #kano-compact-driving-hud {
+  visibility: hidden !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
