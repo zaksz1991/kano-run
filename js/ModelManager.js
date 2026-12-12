@@ -874,6 +874,33 @@ if (typeof window !== 'undefined') window.__kanoGlbState = () => ({ busy: glbAct
 // Lets index.html keep the life/career script downloads out of the way of the player's keke on a slow link:
 // done = the keke has arrived (or its download gave up), started = the first model has been requested.
 if (typeof window !== 'undefined') window.__kanoKekeState = () => ({ done: glbKekeDone, started: glbFirstAt > 0 });
+// The radio is a few kilobytes a second but has to arrive before anything is heard. On a thin link four scenery models
+// shared the line with it and a station stayed silent for minutes. While the radio's first seconds are loading, no new
+// scenery download starts (the keke is never held). It ends when the radio can play, and at the latest 25 s after the
+// keke has arrived. One use per page load.
+const GLB_RADIO_HOLD_MS = 25000;
+let glbHoldArmed = false;
+let glbHoldSpent = false;
+let glbHoldUntil = 0;
+function glbStartHold() {
+  if (!glbHoldArmed || glbHoldSpent || glbHoldUntil) return;
+  glbHoldUntil = Date.now() + GLB_RADIO_HOLD_MS;
+  const timer = setTimeout(() => window.__kanoGlbRelease && window.__kanoGlbRelease(), GLB_RADIO_HOLD_MS + 50);
+  if (timer && typeof timer.unref === 'function') timer.unref();
+}
+if (typeof window !== 'undefined') {
+  window.__kanoGlbHold = () => {
+    if (glbHoldSpent) return;
+    glbHoldArmed = true;
+    if (glbKekeDone || glbFirstAt === 0) glbStartHold();
+  };
+  window.__kanoGlbRelease = () => {
+    glbHoldSpent = true;
+    glbHoldArmed = false;
+    glbHoldUntil = 0;
+    glbPump();
+  };
+}
 function glbPump() {
   if (!glbFirstAt) glbFirstAt = Date.now();
   while (glbActive < GLB_PARALLEL && glbWaiting.length) {
@@ -881,6 +908,7 @@ function glbPump() {
     const next = glbWaiting[0];
     // While the keke itself is downloading nothing else starts: on a thin link every other file takes a share of it.
     if (next.rank > 0 && glbKekeActive > 0) break;
+    if (next.rank > 0 && glbHoldUntil && Date.now() < glbHoldUntil) break;
     if (next.rank > 0 && !glbKekeDone && Date.now() - glbFirstAt < GLB_KEKE_GRACE_MS && glbOthersActive >= GLB_OTHERS_BEFORE_KEKE) break;
     glbWaiting.shift();
     glbActive += 1;
@@ -902,7 +930,7 @@ function withGlbSlot(url, job) {
           released = true;
           clearTimeout(timer);
           glbActive -= 1;
-          if (self.rank > 0) glbOthersActive -= 1; else { glbKekeDone = true; glbKekeActive -= 1; }
+          if (self.rank > 0) glbOthersActive -= 1; else { glbKekeDone = true; glbKekeActive -= 1; glbStartHold(); }
           glbPump();
         };
         timer = setTimeout(release, GLB_SLOT_TIMEOUT_MS);

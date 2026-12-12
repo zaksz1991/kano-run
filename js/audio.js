@@ -49,6 +49,25 @@ const RADIO_FILES = [
 ];
 const KNOWN_RADIO_FILES = new Set(RADIO_FILES.flat());
 
+// The station files were recorded at very different loudness (Cool FM about 16 dB quieter than Radio Kano). One fixed
+// volume of 0.16 left every station except Radio Kano below the engine hum, so most of them sounded silent on a phone.
+// Each file gets the volume that lands it near -24 LUFS (measured with ffmpeg ebur128); cool.mp3 itself was raised 7.9 dB.
+// The opus and mp3 copies of a station measure within 0.3 dB of each other, so one value covers both.
+export const RADIO_VOLUME = Object.freeze({
+  'radio-kano.mp3': 0.39,
+  'rahama.mp3': 1,
+  'freedom.mp3': 0.6,
+  'cool.mp3': 1,
+  'arewa.mp3': 1,
+  'hausa-radio.mp3': 0.25,
+  'wazobia.mp3': 0.84,
+});
+const RADIO_VOLUME_DEFAULT = 0.5;
+export function radioVolumeFor(filename) {
+  const v = RADIO_VOLUME[filename];
+  return Number.isFinite(v) ? v : RADIO_VOLUME_DEFAULT;
+}
+
 /**
  * Kano Life AudioManager
  * Keeps the public interface used by Game, UI and the radio controller.
@@ -591,6 +610,8 @@ export class AudioManager {
 
   async syncRadioStation(force = false) {
     if (this.disposed || !this.enabled || !this.radioEnabled) return false;
+    // Armed before the keke arrives, so the scenery models that start the moment it lands do not take the radio's link.
+    try { window.__kanoGlbHold?.(); } catch {}
     if (!force && radioShouldWait()) return false;
     const index = this.currentRadioIndex();
     if (!force && index === this.radioIndex && this.radioAudio) return true;
@@ -600,9 +621,10 @@ export class AudioManager {
     this.radioRequestIndex = index;
     this.stopRadio();
     let asset = null;
+    let chosenName = '';
     for (const filename of RADIO_FILES[index] || []) {
       asset = await this.resolveLocalAudio(filename);
-      if (asset) break;
+      if (asset) { chosenName = filename; break; }
     }
     if (this.disposed || !this.enabled || version !== this.radioSyncVersion || index !== this.currentRadioIndex()) return false;
     if (!asset) {
@@ -617,7 +639,7 @@ export class AudioManager {
       const player = new window.Audio();
       player.preload = 'none';
       player.loop = true;
-      player.volume = 0.16;
+      player.volume = radioVolumeFor(chosenName);
       player.setAttribute('playsinline', '');
       player.__kanoAudioFallbackUrl = asset.fallbackUrl;
       player.__kanoAudioFallbackUsed = false;
@@ -638,6 +660,7 @@ export class AudioManager {
           player.__kanoAltIndex = (player.__kanoAltIndex || 0) + 1;
           const backup = resolveAudioAsset(nextName, AUDIO_VARIANTS, this.supportsOpus(), RADIO_ROOT);
           if (backup?.url) {
+            player.volume = radioVolumeFor(nextName);
             player.__kanoAudioFallbackUrl = backup.fallbackUrl;
             player.__kanoAudioFallbackUsed = false;
             player.__kanoAudioUsingMp3Fallback = false;
@@ -653,12 +676,19 @@ export class AudioManager {
           this.radioWarned = true;
         }
       });
+      // Give the station's first seconds the whole link (see window.__kanoGlbHold in ModelManager.js).
+      const freeTheLink = () => { try { window.__kanoGlbRelease?.(); } catch {} };
+      try { window.__kanoGlbHold?.(); } catch {}
+      player.addEventListener('canplay', freeTheLink, { once: true });
+      player.addEventListener('playing', freeTheLink, { once: true });
+      player.addEventListener('error', freeTheLink, { once: true });
       this.radioAudio = player;
       this.radioIndex = index;
       player.src = asset.url;
       await player.play();
       return true;
     } catch (error) {
+      if (error?.name === 'NotAllowedError') { try { window.__kanoGlbRelease?.(); } catch {} }
       const player = this.radioAudio;
       if (player && switchToMp3Fallback(player)) {
         try {
