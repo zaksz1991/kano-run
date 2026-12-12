@@ -14,7 +14,7 @@ if (!window[KEY]) {
   const style = document.createElement('style');
   style.textContent = '.kzt{position:absolute;left:0;top:0;transform-origin:50% 100%;padding:5px 9px 6px;border-radius:10px;background:rgba(10,13,18,.92);'
     + 'font:800 12px/1.25 Arial,sans-serif;color:#f4efe3;max-width:230px;border:2px solid var(--c);box-shadow:0 4px 14px #0009;will-change:transform}'
-    + '.kzt{padding:3px 8px!important;max-width:150px!important;font-size:11px!important}.kzt span{display:none!important}.kzt b{display:block;font:900 10px Arial;letter-spacing:.14em;color:var(--c)}'
+    + '.kzt{padding:5px 11px 6px!important;max-width:190px!important;font-size:13px!important}.kzt span{display:none!important}.kzt b{display:block;font:900 14px Arial;letter-spacing:.06em;color:var(--c);white-space:nowrap}'
     + '.kzt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kzt u{text-decoration:none}.kzt i{font-style:normal;opacity:.7;margin-left:6px;font-weight:700}'
     + '.kzt:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--c);border-bottom:0}';
   document.head.append(style);
@@ -81,7 +81,7 @@ if (!window[KEY]) {
         const head = `${it.kind.head} ${Math.round(it.depth * 88)} m`;
         if (e.kztHead !== head) { e.kztHead = head; e.firstChild.textContent = head; }
         if (e.kztFull !== full) { e.kztFull = full; e.querySelector('u').textContent = full; }
-        const s = Math.max(0.6, Math.min(0.85, 1.0 - it.depth * 0.5));
+        const s = Math.max(0.9, Math.min(1.12, 1.3 - it.depth * 0.5)); // was 0.6-0.85, which put the lettering near 6-8 px on a phone
         if (e.style.display !== 'block') e.style.display = 'block';
         e.style.transform = `translate(${Math.round(cx)}px,${Math.round(y)}px) translate(-50%,-100%) scale(${s.toFixed(2)})`;
       }
