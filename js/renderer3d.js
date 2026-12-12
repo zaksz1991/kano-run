@@ -119,6 +119,10 @@ function disposeSceneTree(root, { disposeTextures = false } = {}) {
 }
 
 
+// Third-person camera framings (world units): where the camera sits and what it looks at.
+const CHASE_CAMERA = { y: 3.3, z: 9.4, lookY: 0.85, lookZ: -2.2 };
+const TITLE_CAMERA = { y: 3.95, z: 10.9, lookY: 0.72, lookZ: 0.2 };
+
 export class Renderer3D {
   constructor(canvas, models, { mobile = false } = {}) {
     this.canvas = canvas;
@@ -5842,8 +5846,14 @@ export class Renderer3D {
 
     // Raise and pull the driver camera behind the keke canopy. The old low,
     // close position looked through the bodywork and could fill the viewport.
-    this.camera.position.y = driverView ? 2.9 : 3.95;
-    this.camera.position.z = driverView ? 7.2 : 10.9;
+    // Chase camera: lower and closer than before (it was 3.95 high and 8.9 m back, so the keke was a small figure on a flat
+    // top-down road, which read as 2D). It now sits 3.3 m up and 7.4 m back and looks further down the road, so the real
+    // napep fills more of the frame and the street gets real perspective while the road ahead stays in view.
+    // The title screen keeps the old wider framing so the whole keke fits in the gap above its panel.
+    const onTitle = this.isTitleScreenUp();
+    const view = onTitle ? TITLE_CAMERA : CHASE_CAMERA;
+    this.camera.position.y = driverView ? 2.9 : view.y;
+    this.camera.position.z = driverView ? 7.2 : view.z;
 
     const shake = Math.max(
       0,
@@ -5858,11 +5868,11 @@ export class Renderer3D {
     // road is visible while backing up.)
     const cameraTargetZ = driverView
       ? -12
-      : 0.2;
+      : view.lookZ;
 
     this.camera.lookAt(
       targetX,
-      driverView ? 0.1 : 0.72,
+      driverView ? 0.1 : view.lookY,
       cameraTargetZ,
     );
 
@@ -5876,10 +5886,14 @@ export class Renderer3D {
    * live street is shifted up in frame and the keke stays visible above the panel. It is a camera view offset only
    * (no extra render pass) and is removed the moment the title screen is hidden.
    */
-  applyTitleFraming() {
+  isTitleScreenUp() {
     const screen = this._titleScreenEl || (this._titleScreenEl = document.getElementById('start-screen'));
     const page = screen?.dataset?.kpage;
-    const onTitle = !!screen && !screen.classList.contains('hidden') && (!page || page === 'play');
+    return !!screen && !screen.classList.contains('hidden') && (!page || page === 'play');
+  }
+
+  applyTitleFraming() {
+    const onTitle = this.isTitleScreenUp();
     // The panel is a larger share of a short phone, so the street is lifted further there.
     const lift = !onTitle ? 0 : ((window.innerHeight || 800) <= 700 ? 0.27 : 0.17);
     if (lift === (this._titleLift || 0)) return;

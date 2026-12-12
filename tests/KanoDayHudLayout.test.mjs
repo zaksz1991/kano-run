@@ -28,7 +28,8 @@ test('phone HUD hides the background Kano label and reduces secondary rows', () 
 });
 
 test('driver camera is raised and pulled back enough to clear the keke body', () => {
-  assert.match(renderer, /this\.camera\.position\.y = driverView \? 2\.9 : 3\.95/);
-  assert.match(renderer, /this\.camera\.position\.z = driverView \? 7\.2 : 10\.9/);
-  assert.match(renderer, /this\.camera\.lookAt\([\s\S]*?driverView \? 0\.1 : 0\.72/);
+  // Driver view is unchanged; the third-person chase camera is now lower and closer (see chase-camera.test.mjs).
+  assert.match(renderer, /this\.camera\.position\.y = driverView \? 2\.9 : view\.y/);
+  assert.match(renderer, /this\.camera\.position\.z = driverView \? 7\.2 : view\.z/);
+  assert.match(renderer, /this\.camera\.lookAt\([\s\S]*?driverView \? 0\.1 : view\.lookY/);
 });
