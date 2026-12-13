@@ -188,7 +188,7 @@
 }
 #start-screen#start-screen[data-kpage="play"] .start-card > .start-actions button:not(#start-btn) {
   min-height: 44px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 900 !important;
   letter-spacing: .08em !important;
   border-radius: 14px !important;
@@ -200,6 +200,7 @@
 
 /* privacy / terms: small, under the panel, above the tab bar */
 #start-screen#start-screen[data-kpage="play"] .start-card > .kano-legal {
+  font-size: 12px !important; /* nothing a player or a search engine has to squint at */
   margin: 0 !important;
   padding: 6px 0 2px;
   opacity: .8 !important;

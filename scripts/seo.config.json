@@ -1,0 +1,89 @@
+{
+  "_readme": "Single source for every search and share tag. Edit this file, then run: node scripts/generate-seo.mjs  (npm run seo). It rewrites public/robots.txt, public/sitemap.xml and the SEO block inside each page's <head>. npm test fails if they drift.",
+  "siteUrl": "https://kano-run.vercel.app",
+  "siteName": "Kano Run",
+  "language": "en",
+  "locale": "en_NG",
+  "robotsMeta": "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1",
+  "keywords": [
+    "Kano Run",
+    "Adaidaita Sahu Game",
+    "Keke Simulator",
+    "Kano Driving Game",
+    "Nigeria Driving Simulator",
+    "Hausa Games"
+  ],
+  "shareImage": {
+    "path": "/icons/share-card.jpg",
+    "type": "image/jpeg",
+    "width": 1200,
+    "height": 630,
+    "alt": "A yellow keke napep driving down a busy Kano street"
+  },
+  "organization": {
+    "name": "Ruffneck Entertainment",
+    "url": "https://ruffneck-entertainment.vercel.app",
+    "addressLocality": "Lagos",
+    "addressCountry": "NG"
+  },
+  "game": {
+    "name": "Kano Run",
+    "alternateName": ["Kano Life", "KANO LIFE — Adaidaita Sahu", "Adaidaita Sahu Game"],
+    "genre": ["Driving simulation", "Life simulation", "Simulation game"],
+    "gamePlatform": ["Web browser"],
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any device with a modern web browser that supports WebGL 2",
+    "playMode": "https://schema.org/SinglePlayer",
+    "contentLocation": "Kano, Nigeria",
+    "countryOfOrigin": "Nigeria",
+    "price": "0",
+    "priceCurrency": "NGN",
+    "screenshots": [
+      { "path": "/screenshots/kano-narrow.jpg", "width": 720, "height": 1440, "caption": "Pick up passengers on a busy Kano road" },
+      { "path": "/screenshots/kano-wide.jpg", "width": 1280, "height": 720, "caption": "Drive your keke napep through Kano" }
+    ]
+  },
+  "robots": {
+    "disallow": ["/api/"]
+  },
+  "pages": [
+    {
+      "file": "index.html",
+      "path": "/",
+      "kind": "home",
+      "title": "Kano Run — Adaidaita Sahu Game & Keke Simulator in Kano",
+      "ogTitle": "Kano Run — Adaidaita Sahu Keke Driving Game",
+      "description": "Kano Run is a free Nigeria driving simulator. Drive an Adaidaita Sahu keke through Kano, pick up passengers, earn naira and tune in to Hausa radio.",
+      "changefreq": "weekly",
+      "priority": "1.0",
+      "lastmodFrom": ["index.html", "js", "css"]
+    },
+    {
+      "file": "about.html",
+      "path": "/about",
+      "kind": "about",
+      "title": "About Kano Run — Kano Driving Game & Keke Simulator",
+      "description": "How Kano Run works: a 3D Adaidaita Sahu (keke napep) driving game set in Kano, Nigeria. Pick up passengers, earn naira and play free on your phone.",
+      "changefreq": "monthly",
+      "priority": "0.8"
+    },
+    {
+      "file": "privacy.html",
+      "path": "/privacy",
+      "kind": "legal",
+      "title": "Privacy Policy · Kano Life",
+      "description": "What Kano Life stores on your device and what it sends to our servers, in plain language.",
+      "changefreq": "yearly",
+      "priority": "0.3"
+    },
+    {
+      "file": "terms.html",
+      "path": "/terms",
+      "kind": "legal",
+      "title": "Terms of Use · Kano Life",
+      "description": "The simple rules for playing Kano Life: free personal play, in-game money, fair play on the leaderboard, and how to contact us.",
+      "changefreq": "yearly",
+      "priority": "0.3"
+    }
+  ]
+}
