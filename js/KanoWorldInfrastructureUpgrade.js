@@ -250,12 +250,10 @@ function addParkedCheckpointKeke(renderer, actor, zone) {
 
     let keke = null;
     if (renderer.mobile && index > 0) continue; // phones: one parked keke per checkpoint (each is a full-detail model)
-    try {
-      if (typeof renderer.makeKeke === 'function') keke = renderer.makeKeke();
-    } catch (error) {
-      console.warn('[Kano Life Step 93] Could not create a parked keke; leaving the checkpoint safe.', error);
-    }
-    if (!keke) continue;
+    // An empty slot, not a hand-built keke with a hand-built driver. As soon as
+    // the project's own keke model is loaded, installRealCheckpointKekes puts it
+    // here (it takes the slot's position and rotation).
+    keke = new THREE.Group();
     keke.name = `KANO_PARKED_ADAIDATA_SAHU_${index + 1}`;
     keke.userData.kanoParkedCheckpointKeke = true;
     keke.userData.vehicleType = 'keke';

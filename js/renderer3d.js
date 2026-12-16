@@ -1,4 +1,7 @@
 import { mergeChildMeshes } from './KanoMergeStaticMeshes.js';
+import { installViewCulling } from './KanoViewCulling.js';
+import { installRealPeople } from './KanoRealRiders.js';
+import { installFarDetail } from './KanoFarDetail.js';
 import { hasOwnLivery } from './KanoYellowKeke.js';
 import { paintedNapepTexture } from './KanoNapepPaint.js';
 import * as THREE from 'three';
@@ -123,6 +126,15 @@ function disposeSceneTree(root, { disposeTextures = false } = {}) {
 const CHASE_CAMERA = { y: 3.3, z: 9.4, lookY: 0.85, lookZ: -2.2 };
 const TITLE_CAMERA = { y: 3.95, z: 10.9, lookY: 0.72, lookZ: 0.2 };
 
+// Vertical field of view for a screen shape: 58 degrees on wide screens, wider on tall ones so the sideways view does
+// not shrink below about 47 degrees (capped at 80 so the picture is not fisheye).
+export function portraitFov(aspect) {
+  const a = Number(aspect);
+  if (!Number.isFinite(a) || a >= 1) return 58;
+  const wanted = 2 * Math.atan(Math.tan((50 * Math.PI) / 360) / Math.max(0.3, a)) * (180 / Math.PI);
+  return Math.max(58, Math.min(80, wanted));
+}
+
 export class Renderer3D {
   constructor(canvas, models, { mobile = false } = {}) {
     this.canvas = canvas;
@@ -146,6 +158,9 @@ export class Renderer3D {
       powerPreference: 'high-performance',
       failIfMajorPerformanceCaveat: false,
     });
+    installViewCulling(this.renderer); // skip draws that cannot add a pixel (behind the camera, past the fog)
+    installRealPeople(this.renderer, () => this); // no hand-built riders or drivers: hide them, seat people from the project's own models
+    installFarDetail(this.renderer, () => this); // leave out people and vehicles that are far down the fogged road, for the frames they are that far
 
     this.renderer.setPixelRatio(
       mobile
@@ -846,70 +861,14 @@ export class Renderer3D {
     group.add(lamp);
   }
 
+  // A person in this game is only ever one of the project's own GLB models. This is an empty holder: nothing is drawn
+  // (no hand-built body) until the real model is swapped in, so no generated figure can ever show on screen.
   makeSecurityPlaceholder() {
-    const guard = new THREE.Group();
-
-    const uniform = this.material(0x315b47);
-    const skin = this.material(0x70472f);
-    const trousers = this.material(0x29313a);
-    const capMaterial = this.material(0x233d32);
-
-    const torso = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.3, 0.9, 9),
-      uniform,
-    );
-
-    torso.position.y = 1.05;
-    guard.add(torso);
-
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.18, 12, 10),
-      skin,
-    );
-
-    head.position.y = 1.68;
-    guard.add(head);
-
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.2, 0.1, 10),
-      capMaterial,
-    );
-
-    cap.position.y = 1.84;
-    guard.add(cap);
-
-    for (const x of [-0.12, 0.12]) {
-      const leg = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.09, 0.1, 0.58, 8),
-        trousers,
-      );
-
-      leg.position.set(x, 0.34, 0);
-      guard.add(leg);
-
-      const boot = new THREE.Mesh(
-        new THREE.BoxGeometry(0.17, 0.09, 0.28),
-        this.material(0x20262a),
-      );
-
-      boot.position.set(x, 0.07, 0.06);
-      guard.add(boot);
-    }
-
-    for (const x of [-0.29, 0.29]) {
-      const arm = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.07, 0.09, 0.68, 8),
-        uniform,
-      );
-
-      arm.position.set(x, 1.1, 0.01);
-      arm.rotation.z = x < 0 ? -0.22 : 0.22;
-      guard.add(arm);
-    }
-
-    guard.userData.securityPlaceholder = true;
-
-    return guard;
+    const holder = new THREE.Group();
+    holder.name = 'KANO_PERSON_HOLDER';
+    holder.userData.securityPlaceholder = true;
+    holder.userData.kanoPersonHolder = true;
+    return holder;
   }
 
   ensureGarageScene() {
@@ -3605,6 +3564,16 @@ export class Renderer3D {
       this.renderer.setSize(width, height, false);
     }
 
+    this._viewWidth = width;
+    this._viewHeight = height;
+    // A tall phone screen is narrow: with the old fixed 58 degree vertical angle it saw only about 32 degrees sideways
+    // (roughly one lane either side at the keke). Widen the vertical angle on portrait screens so the sideways view
+    // stays near 47 degrees and kerbs, stops and waiting passengers come into view sooner.
+    this._portraitFov = portraitFov(width / height);
+    this.baseFov = this._portraitFov;
+    if (Math.abs(this.camera.fov - this.baseFov) > 0.01) this.camera.fov = this.baseFov;
+    this._titleFramingKey = null; // the title framing is re-applied for the new size on the next frame
+    if (this.camera.view?.enabled) this.camera.clearViewOffset();
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
@@ -5899,14 +5868,26 @@ export class Renderer3D {
     const vh = window.innerHeight || 800;
     // A phone held sideways puts the setup panel on the right, so the keke moves to the left region instead of being lifted.
     const sideways = onTitle && vw > vh && vh <= 520;
-    const lift = !onTitle ? 0 : sideways ? 0.04 : (vh <= 700 ? 0.27 : 0.17);
+    const lift = !onTitle ? 0 : sideways ? 0.04 : (vh <= 700 ? 0.27 : 0.21);
     const shift = sideways ? 0.2 : 0;
-    const key = `${lift}|${shift}`;
-    if (key === (this._titleFramingKey || '0|0')) return;
+    // PerspectiveCamera.setViewOffset() also overwrites camera.aspect with fullWidth / fullHeight, so the full size
+    // must be the real canvas size. (With a 1 x 1 "full" size the aspect became 1 and the whole street was
+    // stretched about twice as tall on a phone, and it stayed that way after the title screen closed.)
+    const width = this._viewWidth || Math.max(1, Math.round(this.canvas?.getBoundingClientRect?.().width || vw));
+    const height = this._viewHeight || Math.max(1, Math.round(this.canvas?.getBoundingClientRect?.().height || vh));
+    const key = `${lift}|${shift}|${width}x${height}`;
+    if (key === (this._titleFramingKey || `0|0|${width}x${height}`)) return;
     this._titleFramingKey = key;
     this._titleLift = lift;
-    if (lift || shift) this.camera.setViewOffset(1, 1, shift, lift, 1, 1);
+    if (lift || shift) this.camera.setViewOffset(width, height, shift * width, lift * height, width, height);
     else this.camera.clearViewOffset();
+    this.camera.aspect = width / height;
+    // The title shot is zoomed in a little so the keke is a clear hero above the panel; the camera eases back out when
+    // driving starts (the cinematic camera damps its angle toward baseFov).
+    const portrait = this._portraitFov || 58;
+    this.baseFov = onTitle && !sideways ? Math.max(58, portrait - 8) : portrait;
+    this.camera.fov = this.baseFov;
+    this.camera.updateProjectionMatrix();
   }
 
   // ==========================================================

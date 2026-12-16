@@ -4,7 +4,7 @@
  *   - public/robots.txt
  *   - public/sitemap.xml
  *   - the block between <!-- SEO:START ... --> and <!-- SEO:END --> in each page's <head>
- *     (title, description, robots, canonical, Open Graph, Twitter Card, JSON-LD)
+ *     (title, description, keywords, robots, canonical, Open Graph, Twitter Card incl. twitter:site, JSON-LD)
  *
  *   node scripts/generate-seo.mjs          write the files
  *   node scripts/generate-seo.mjs --check  exit 1 if any file differs from what the config produces
@@ -37,6 +37,22 @@ const escapeAttr = (value) => String(value)
   .replace(/>/g, '&gt;');
 const escapeText = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${escapeAttr(value)}" />`;
+
+/** An X (Twitter) handle: "@" then 1-15 letters, digits or underscores. Returns '' when none is set. */
+export function twitterSite(config) {
+  const handle = String(config.twitter?.site || '').trim();
+  if (!handle) return '';
+  if (!/^@[A-Za-z0-9_]{1,15}$/.test(handle)) {
+    throw new Error(`twitter.site must look like @yourhandle (got "${handle}")`);
+  }
+  return handle;
+}
+
+/** The keywords for a page: its own list when it has one, otherwise the site-wide list. */
+export function pageKeywords(config, page) {
+  const list = Array.isArray(page.keywords) && page.keywords.length ? page.keywords : config.keywords;
+  return (list || []).map((word) => String(word).trim()).filter(Boolean).join(', ');
+}
 
 export function pageUrl(config, page) {
   return absoluteUrl(config, page.path);
@@ -143,6 +159,7 @@ export function buildHeadBlock(config, page) {
     MARKER_START,
     `<title>${escapeText(page.title)}</title>`,
     meta('name', 'description', page.description),
+    ...(pageKeywords(config, page) ? [meta('name', 'keywords', pageKeywords(config, page))] : []),
     meta('name', 'robots', config.robotsMeta),
     meta('name', 'author', config.organization.name),
     `<link rel="canonical" href="${escapeAttr(url)}" />`,
@@ -159,6 +176,7 @@ export function buildHeadBlock(config, page) {
     meta('property', 'og:image:height', si.height),
     meta('property', 'og:image:alt', si.alt),
     meta('name', 'twitter:card', 'summary_large_image'),
+    ...(twitterSite(config) ? [meta('name', 'twitter:site', twitterSite(config))] : []),
     meta('name', 'twitter:title', ogTitle),
     meta('name', 'twitter:description', ogDescription),
     meta('name', 'twitter:image', image),

@@ -1,0 +1,57 @@
+{
+ "tier": "low",
+ "seconds": 31.0,
+ "frames": 152,
+ "fpsAvg": 4.932598635747061,
+ "dtP50": 200,
+ "dtP95": 250,
+ "dtMax": 283.2999999999993,
+ "renderMsAvg": 4.646052631578641,
+ "renderMsP95": 8.699999999953434,
+ "scriptMsPerFrame": 10.442828947368417,
+ "taskMsPerFrame": 203.99000657894734,
+ "layoutMsPerFrame": 0.47054605263157895,
+ "jsHeapMB_afterGC": 24.2,
+ "jsHeapTotalMB": 97.0,
+ "nodes": 8820,
+ "probe_mean": {
+  "calls": 245.7,
+  "tris": 236103.2,
+  "glGeoms": 298.0,
+  "glTextures": 79.5,
+  "sceneTextures": 93.0,
+  "sceneTexMB": 55.0,
+  "sceneGeoms": 328.2,
+  "sceneVertsK": 276.8
+ },
+ "probe_last": {
+  "calls": 180,
+  "tris": 183511,
+  "lines": 0,
+  "points": 42,
+  "glGeoms": 301,
+  "glTextures": 82,
+  "sceneTextures": 93,
+  "sceneTexMB": 55,
+  "bigTextures": [],
+  "sceneGeoms": 327,
+  "sceneVertsK": 270.1,
+  "tier": "low",
+  "mobile": true,
+  "pr": 1.25,
+  "size": [
+   515,
+   981
+  ]
+ },
+ "bytesLoaded": {
+  "glb": 8351,
+  "js": 5286,
+  "css": 83,
+  "img": 82,
+  "audio": 1071,
+  "other": 51
+ },
+ "glbCount": 47,
+ "errs": []
+}

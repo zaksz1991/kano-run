@@ -1,0 +1,76 @@
+# Performance report: Phase 2 (fix344)
+
+Measured on the same machine, before (fix343) and after (fix344). Raw numbers are in `docs/perf/`.
+
+**Read this first.** This workspace has no phone and no graphics chip. The game ran in Chromium with a *software* renderer (SwiftShader), at 412×785 with the pixel density of a phone, with the device set to look like a Mali-G52 class phone (4 cores, 3 GB). That is good for counting *what the game asks the chip to do* (draw calls, triangles, texture memory, downloaded bytes, JavaScript time). It is **not** a way to measure frames per second on a phone: the software renderer ran at about 5 to 6 FPS both before and after, and the difference between the two runs is noise. **No FPS target (60 / 45 / 30) was verified here.** The game also sheds scenery on its own when the frame rate drops (`KanoFrameGovernor`, `KanoAdaptiveQuality`); both were switched off for these runs (`?fixedQuality`) so the full scene was measured.
+
+## What changed
+
+| Item | Result |
+|---|---|
+| Textures inside your `.glb` models | 28 models had pictures larger than a phone ever shows (people, cars, buses, the stop sign). They were resized (same format, same models, same animations). The player's keke was not touched. |
+| Frustum culling for instanced scenery | Market stalls, neem trees, kerbs and signs were always drawn, even behind the camera. They are now culled by their live positions. Picture identical in 20 of 20 test frames, pixel by pixel. |
+| Benchmark and budget tooling | `scripts/optimize-glb-textures.py` (shrinks, `--check` for limits) and `tests/glb-texture-budget.test.mjs` (fails if a new model brings an oversized texture). |
+
+## Memory (the clear win)
+
+| | Before | After | Change |
+|---|---|---|---|
+| Texture memory in the driving scene (estimated: width × height × 4 bytes × 1.33 for the smaller copies) | 78.1 MB | 55.7 MB | **−29%** |
+| Largest single texture | 2048×2048 stop-sign picture, 22.3 MB | none over 2 MB | |
+| Texture memory if *every* model were loaded | 626 MB | 177 MB | **−72%** |
+| JavaScript heap after garbage collection | 22.9 MB | 23.9 MB | no change (run to run noise) |
+| Page DOM nodes | ~8,850 | ~8,850 | no change |
+
+The estimate counts the textures the camera's scene actually uses. It is a calculation, not a reading from a phone.
+
+## Download size
+
+| | Before | After | Change |
+|---|---|---|---|
+| All 145 model files | 35.7 MB | 31.9 MB | −11% |
+| Pictures inside the models | 9.7 MB | 5.9 MB | −39% |
+| The 47 models the game fetches in its first minute of play (unthrottled) | 8,851 KB | 8,210 KB | −7% |
+| Start-up scripts (brotli, 102 files) | 345.9 KB | 347.7 KB | **+1.8 KB** (the new culling module) |
+
+Time until the game is ready on the 40 KB/s link did not change (39.7 s before, 39.8 s after) and neither did the time the keke arrives (48.5 s, 48.6 s): the first 40 seconds on a slow link are spent downloading scripts, and these changes did not touch scripts. The test server does not compress, so script times here are longer than on Vercel.
+
+## Per-frame work
+
+| | Before | After | Note |
+|---|---|---|---|
+| Draw calls | 196.1 | 192.2 | culling on/off in the *same* frame, 20 frames: −1.9% (up to 5 fewer in a frame) |
+| Triangles | 190,224 | 184,650 | same A/B: −2.9% on average, up to −7.5% in a frame |
+| Picture compared pixel by pixel | | 20 of 20 frames identical | |
+| JavaScript ms per frame (average of 2 runs) | 9.6 | 9.5 | no real change |
+| `renderer.render()` JavaScript ms | 4.7 | 4.3 | within noise |
+
+Comparing separate runs of the whole game (before 183 calls and 173k triangles, after 227 and 215k) is not meaningful: the world is different every run, and the second set happened to draw more people. Only the same-frame A/B above isolates the culling.
+
+## Your list, item by item
+
+| Asked | Status |
+|---|---|
+| Lazy loading | Already in (fix324, fix326, fix327): start-up list trimmed, life scripts and models load in priority order. Unchanged. |
+| Texture compression | Pictures were **resized**, which cuts download and memory. GPU-compressed textures (KTX2 / Basis) were **not** done: this workspace cannot run the encoder (no `toktx`, and the package registry is blocked). |
+| Asset streaming | Already in (model download queue by priority). Unchanged. |
+| LOD | Already in (phone pedestrians are baked, `KanoAdaptiveQuality` hides distant decoration when slow). Nothing new. |
+| Frustum culling | **New** for instanced scenery. |
+| Occlusion culling | **Not done.** three.js has none built in, and on a straight road lined with low buildings very little hides behind anything else. |
+| GPU instancing | Already used for kerbs, stalls, trees, signs. Unchanged. |
+| Memory cleanup | Done earlier (fix321, fix322). The heap stays flat at about 23 MB. |
+| Scene optimisation | A shorter camera far plane that follows the fog was tried: it changed a few hundred pixels near the horizon, so it was **dropped**. |
+| Bundle optimisation | **Not done.** There is no bundler or minifier here and the package registry is blocked, and minifying the source would make your GitHub web edits harder. The start-up scripts are 348 KB with brotli (Vercel compresses them). |
+
+## What is still heavy
+
+The driving scene draws about 190 calls and 190,000 triangles on the phone setting. People are about a third of the triangles and market stalls about a fifth. A Mali-G52 will probably need those cut roughly in half to hold 30 FPS. The next steps, in order of expected effect:
+
+1. Lower-triangle versions of the market stalls and people for anything more than about 20 m away.
+2. Fewer people at once on the lowest phone tier.
+3. Measure real frame rate on a phone. Open the game with `?fixedQuality` to see the full scene and without it to see what the game sheds by itself.
+
+## How to repeat
+
+- `python3 scripts/optimize-glb-textures.py` shows what would change; `--write` applies it; `--check` fails if a texture is over its limit. Requires Pillow and numpy.
+- `window.kanoViewCulling.disable()` in the browser console turns the new culling off, and `window.__kanoNoViewCulling = true` before the game starts does the same.

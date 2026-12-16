@@ -16,6 +16,8 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   'js/ModelAuditPanel.js',
   'js/LiveUserCounter.js',
   'js/KanoWorkshopPanel.js',
+  // index.html loads it as its own script; KanoRealRiders.js asks it for animation clips once a bike needs a rider.
+  'js/KanoLifeRootCauseRepair.js',
 ]);
 
 export function importsOf(file) {

@@ -4353,21 +4353,11 @@ function objectContains(root, target) {
 function attachRider(actor) {
   if (!actor?.isObject3D || actor.userData?.kanoRepairRider || actor.userData?.kanoGeneratedTraffic) return;
   if (hasNamedRider(actor)) { actor.userData.kanoRiderPresent = true; return; }
+  // No hand-built rider: this is an empty marker. KanoRealRiders.js finds it,
+  // keeps it hidden and seats a person from the project's own Man model on the bike.
   const rider = makeRoot('Kano motorcycle rider');
-  const jacket = makeMaterial(rider, '#25313e');
-  const trousers = makeMaterial(rider, '#333942');
-  const skin = makeMaterial(rider, '#86563b');
-  const helmet = makeMaterial(rider, '#f5c542', { metalness: 0.06, roughness: 0.38 });
-  makeMesh(rider, new THREE.CapsuleGeometry(0.13, 0.31, 3, 6), jacket, [0, 0.98, 0], [0.95, 1, 0.82]).name = 'Motorcycle rider torso';
-  makeMesh(rider, new THREE.SphereGeometry(0.12, 9, 7), skin, [0, 1.26, -0.015]).name = 'Motorcycle rider head';
-  makeMesh(rider, new THREE.SphereGeometry(0.145, 9, 7), helmet, [0, 1.32, -0.02]).name = 'Motorcycle rider helmet';
-  makeMesh(rider, new THREE.BoxGeometry(0.16, 0.035, 0.05), makeMaterial(rider, '#172029'), [0, 1.32, -0.155]);
-  for (const side of [-1, 1]) {
-    const arm = makeMesh(rider, new THREE.CapsuleGeometry(0.04, 0.24, 2, 5), jacket, [side * 0.15, 1.01, -0.13]);
-    arm.rotation.z = -side * 0.52;
-    const leg = makeMesh(rider, new THREE.CapsuleGeometry(0.055, 0.23, 2, 5), trousers, [side * 0.095, 0.64, 0.08]);
-    leg.rotation.x = -0.42;
-  }
+  rider.userData.kanoGeneratedPerson = true;
+  rider.visible = false;
   rider.scale.setScalar(0.78);
   rider.position.set(0, 0.30, 0.02);
   actor.add(rider);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { check, loadConfig, absoluteUrl, ROOT } from '../scripts/generate-seo.mjs';
+import { check, loadConfig, absoluteUrl, twitterSite, pageKeywords, buildHeadBlock, ROOT } from '../scripts/generate-seo.mjs';
 
 const config = loadConfig();
 const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
@@ -251,4 +251,31 @@ test('the SEO generator and config stay out of the deployed site', () => {
   assert.ok(!/^\/about\.html$/m.test(ignore) && !/robots/.test(ignore) && !/sitemap/.test(ignore), 'public SEO files must deploy');
   assert.ok(existsSync(fileURLToPath(new URL('../public/robots.txt', import.meta.url))));
   assert.ok(existsSync(fileURLToPath(new URL('../public/sitemap.xml', import.meta.url))));
+});
+
+test('every page carries the keywords tag and twitter:site (@iamzaksz), read from the raw HTML like a share bot', () => {
+  assert.equal(config.twitter.site, '@iamzaksz');
+  for (const page of config.pages) {
+    const head = headOf(read(page.file));
+    const map = new Map(metas(head).map((m) => [m.property || m.name, m.content]));
+    assert.equal(map.get('twitter:site'), '@iamzaksz', `${page.file}: twitter:site`);
+    assert.equal(map.get('keywords'), pageKeywords(config, page), `${page.file}: keywords`);
+    for (const word of config.keywords) assert.ok(map.get('keywords').includes(word), `${page.file}: keywords has "${word}"`);
+    assert.equal(metas(head).filter((m) => m.name === 'keywords').length, 1, `${page.file}: exactly one keywords tag`);
+    assert.equal(metas(head).filter((m) => m.name === 'twitter:site').length, 1, `${page.file}: exactly one twitter:site tag`);
+  }
+});
+
+test('twitter:site must be a valid handle, a page can use its own keywords, and both tags are optional', () => {
+  assert.equal(twitterSite({ twitter: { site: ' @iamzaksz ' } }), '@iamzaksz');
+  assert.equal(twitterSite({}), '');
+  for (const bad of ['iamzaksz', '@', '@has space', '@way_too_long_for_a_handle', 'https://x.com/iamzaksz']) {
+    assert.throws(() => twitterSite({ twitter: { site: bad } }), /twitter\.site/, bad);
+  }
+  assert.equal(pageKeywords({ keywords: ['A', 'B'] }, {}), 'A, B');
+  assert.equal(pageKeywords({ keywords: ['A', 'B'] }, { keywords: ['C'] }), 'C');
+  const page = config.pages[0];
+  const bare = { ...config, keywords: [], twitter: undefined };
+  const block = buildHeadBlock(bare, page);
+  assert.doesNotMatch(block, /name="keywords"|twitter:site/);
 });

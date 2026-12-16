@@ -88,7 +88,7 @@ export class KanoCinematicCamera {
       this.renderer3d.world?.visible,
     );
 
-    const baseFov = this.baseFov || 58;
+    const baseFov = this.renderer3d?.baseFov || this.baseFov || 58; // the renderer widens it on tall phone screens
     const speedFov = this.mobile ? 5.5 : 8.0;
     const reverseReduction = this.reverse ? 1.0 : 0;
     const targetFov = this.active

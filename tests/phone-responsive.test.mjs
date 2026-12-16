@@ -37,5 +37,5 @@ test('the in-game tiles are hidden while People, Life & Career or Garage is open
 test('title camera moves the keke into the left region on a sideways phone', () => {
   assert.match(renderer, /const sideways = onTitle && vw > vh && vh <= 520;/);
   assert.match(renderer, /const shift = sideways \? 0\.2 : 0;/);
-  assert.match(renderer, /setViewOffset\(1, 1, shift, lift, 1, 1\)/);
+  assert.match(renderer, /setViewOffset\(width, height, shift \* width, lift \* height, width, height\)/);
 });

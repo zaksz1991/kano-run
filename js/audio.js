@@ -15,6 +15,19 @@ const HORN_START_OFFSET = 0.74;
 
 const RADIO_ROOT = '/assets/models/audio/';
 
+// Where the sound really starts in a decoded recording (horn.mp3 has about 0.8 s of silence first), found by looking
+// at the samples instead of trusting a fixed number.
+function firstSoundOffset(buffer) {
+  try {
+    const data = buffer.getChannelData(0);
+    const threshold = 0.02;
+    for (let i = 0; i < data.length; i += 1) {
+      if (Math.abs(data[i]) > threshold) return Math.max(0, i / buffer.sampleRate - 0.015);
+    }
+  } catch { /* use the fixed number below */ }
+  return HORN_START_OFFSET;
+}
+
 // On a slow connection the radio starts once the player's keke has arrived (the first thing the street needs), not
 // after every model: that takes ten minutes or more on 3G, and the station would stay silent all that time.
 // The wait always ends after 90 seconds, and pressing the radio button plays at once.
@@ -81,6 +94,10 @@ export class AudioManager {
     this.disposed = false;
     this.started = false;
 
+    this.hornOffset = null;
+    this.hornPendingAt = 0;
+    this.whistleBuffer = null;
+    this.whistleLoading = false;
     this.osc = null;
     this.gain = null;
     this.harmonicOsc = null;
@@ -267,62 +284,10 @@ export class AudioManager {
     }
   }
 
+  // The engine is the player's own engine.mp3 and nothing else. The oscillator "RPM layer" that used to sit under it
+  // (and take over if the file failed) is gone: no synthetic sound is played anywhere in the game.
   startSynthEngine() {
-    if (this.disposed || !this.enabled) return false;
-    if (this.synthStarted && this.osc && this.gain) return true;
-
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-
-    try {
-      this.osc = ctx.createOscillator();
-      this.engineFilter = ctx.createBiquadFilter();
-      this.gain = ctx.createGain();
-      this.osc.type = 'sawtooth';
-      this.osc.frequency.value = 48;
-      this.engineFilter.type = 'lowpass';
-      this.engineFilter.frequency.value = 380;
-      this.engineFilter.Q.value = 0.72;
-      this.gain.gain.value = 0.0001;
-      this.osc.connect(this.engineFilter);
-      this.engineFilter.connect(this.gain);
-      this.gain.connect(ctx.destination);
-
-      this.harmonicOsc = ctx.createOscillator();
-      this.harmonicGain = ctx.createGain();
-      this.harmonicOsc.type = 'triangle';
-      this.harmonicOsc.frequency.value = 96;
-      this.harmonicGain.gain.value = 0.12;
-      this.harmonicOsc.connect(this.harmonicGain);
-      this.harmonicGain.connect(this.engineFilter);
-
-      const length = Math.max(1, Math.floor(ctx.sampleRate * 1.1));
-      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-      const channel = buffer.getChannelData(0);
-      for (let i = 0; i < length; i += 1) channel[i] = (Math.random() * 2 - 1) * 0.28;
-
-      this.roadNoiseSource = ctx.createBufferSource();
-      this.roadNoiseFilter = ctx.createBiquadFilter();
-      this.roadNoiseGain = ctx.createGain();
-      this.roadNoiseSource.buffer = buffer;
-      this.roadNoiseSource.loop = true;
-      this.roadNoiseFilter.type = 'lowpass';
-      this.roadNoiseFilter.frequency.value = 520;
-      this.roadNoiseGain.gain.value = 0.0001;
-      this.roadNoiseSource.connect(this.roadNoiseFilter);
-      this.roadNoiseFilter.connect(this.roadNoiseGain);
-      this.roadNoiseGain.connect(ctx.destination);
-
-      this.osc.start();
-      this.harmonicOsc.start();
-      this.roadNoiseSource.start();
-      this.synthStarted = true;
-      return true;
-    } catch (error) {
-      console.warn('[Kano Life] Could not initialise RPM layer:', error);
-      this.cleanupEngineLayers();
-      return false;
-    }
+    return false;
   }
 
   engine(signedSpeed = 0, input = {}) {
@@ -421,60 +386,9 @@ export class AudioManager {
     } catch {}
   }
 
-  playTone({
-    frequency = 440,
-    type = 'sine',
-    duration = 0.1,
-    volume = 0.045,
-    endFrequency = null,
-    delay = 0,
-    filterFrequency = 2600,
-  } = {}) {
-    if (!this.enabled || this.disposed) return false;
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-
-    let oscillator;
-    let envelope;
-    let filter;
-    try {
-      oscillator = ctx.createOscillator();
-      envelope = ctx.createGain();
-      filter = ctx.createBiquadFilter();
-      const startAt = ctx.currentTime + Math.max(0, Number(delay) || 0);
-      const safeDuration = clamp(duration, 0.025, 1.6);
-      const stopAt = startAt + safeDuration;
-      oscillator.type = type;
-      oscillator.frequency.setValueAtTime(clamp(frequency, 35, 2600), startAt);
-      if (Number.isFinite(endFrequency)) {
-        oscillator.frequency.exponentialRampToValueAtTime(clamp(endFrequency, 35, 2600), stopAt);
-      }
-      filter.type = 'lowpass';
-      filter.frequency.value = clamp(filterFrequency, 200, 9000);
-      envelope.gain.setValueAtTime(0.0001, startAt);
-      envelope.gain.linearRampToValueAtTime(clamp(volume, 0.0001, 0.2), startAt + Math.min(0.025, safeDuration * 0.22));
-      envelope.gain.setTargetAtTime(0.0001, startAt + safeDuration * 0.62, Math.max(0.012, safeDuration * 0.12));
-      oscillator.connect(filter);
-      filter.connect(envelope);
-      envelope.connect(ctx.destination);
-
-      const effect = { oscillator, envelope, filter };
-      this.activeEffects.add(effect);
-      oscillator.addEventListener('ended', () => {
-        for (const node of [oscillator, filter, envelope]) {
-          try { node.disconnect(); } catch {}
-        }
-        this.activeEffects.delete(effect);
-      }, { once: true });
-      oscillator.start(startAt);
-      oscillator.stop(stopAt + 0.03);
-      return true;
-    } catch {
-      for (const node of [oscillator, filter, envelope]) {
-        try { node?.disconnect(); } catch {}
-      }
-      return false;
-    }
+  // Kept so callers do not break, but it never makes a sound: every sound in the game comes from the player's files.
+  playTone() {
+    return false;
   }
 
   beep(frequency = 440, duration = 0.09, volume = 0.045) {
@@ -490,7 +404,13 @@ export class AudioManager {
     fetch(`${RADIO_ROOT}${HORN_AUDIO_FILE}`)
       .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error('horn fetch'))))
       .then((data) => new Promise((resolve, reject) => { const r = ctx.decodeAudioData(data, resolve, reject); r?.then?.(resolve, reject); }))
-      .then((buffer) => { this.hornBuffer = buffer; })
+      .then((buffer) => {
+        this.hornBuffer = buffer;
+        this.hornOffset = firstSoundOffset(buffer);
+        // A horn pressed while the file was still decoding sounds the moment it is ready (if that is still soon enough).
+        if (this.hornPendingAt && performance.now() - this.hornPendingAt < 700) this.playHornBuffer();
+        this.hornPendingAt = 0;
+      })
       .catch(() => { /* the <audio> path below still plays the same file */ })
       .finally(() => { this.hornBufferLoading = false; });
   }
@@ -506,7 +426,7 @@ export class AudioManager {
       gain.gain.value = 1.9; // horn.mp3 peaks near 0.45, so lift it to a clearly audible level without clipping
       source.connect(gain);
       gain.connect(ctx.destination);
-      source.start(0, HORN_START_OFFSET + 0.04);
+      source.start(0, this.hornOffset ?? HORN_START_OFFSET);
       return true;
     } catch { return false; }
   }
@@ -523,11 +443,13 @@ export class AudioManager {
       gain.gain.value = 0.5;
       source.connect(gain);
       gain.connect(ctx.destination);
-      source.start(0, HORN_START_OFFSET + 0.04, 0.7);
+      source.start(0, this.hornOffset ?? HORN_START_OFFSET, 0.7);
       return true;
     } catch { return false; }
   }
 
+  // The horn is the player's own horn.mp3 and nothing else. If it cannot play yet, the press is simply late or silent;
+  // it never turns into a made-up buzz.
   horn() {
     if (!this.enabled || this.disposed) return false;
     this.loadHornBuffer();
@@ -536,12 +458,13 @@ export class AudioManager {
     if (this.hornAudio && !this.hornAudioFailed) {
       try {
         const hornPlayer = this.hornAudio;
-        try { hornPlayer.currentTime = HORN_START_OFFSET; } catch { /* metadata not loaded yet */ }
+        const startAt = this.hornOffset ?? HORN_START_OFFSET;
+        try { hornPlayer.currentTime = startAt; } catch { /* metadata not loaded yet */ }
         hornPlayer.volume = 0.92;
         // On the first press the file may not be decoded yet, so the seek above is ignored and the player
         // would start in the leading silence. Seek again the moment it really starts playing.
         const seekIfEarly = () => {
-          try { if (hornPlayer.currentTime < HORN_START_OFFSET - 0.05) hornPlayer.currentTime = HORN_START_OFFSET; } catch { /* ignore */ }
+          try { if (hornPlayer.currentTime < startAt - 0.05) hornPlayer.currentTime = startAt; } catch { /* ignore */ }
         };
         hornPlayer.addEventListener('playing', seekIfEarly, { once: true });
         hornPlayer.addEventListener('loadedmetadata', seekIfEarly, { once: true });
@@ -556,7 +479,6 @@ export class AudioManager {
             }
             if (this.hornAudio?.__kanoAudioUsingMp3Fallback) return;
             this.hornAudioFailed = true;
-            this.playSyntheticHorn();
           });
         }
         return true;
@@ -564,29 +486,43 @@ export class AudioManager {
         this.hornAudioFailed = true;
       }
     }
-    return this.playSyntheticHorn();
+    // No <audio> player to use: sound the horn as soon as the decoded file is ready.
+    this.hornPendingAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    return false;
   }
 
-  playSyntheticHorn() {
-    const first = this.playTone({ frequency: 218, endFrequency: 205, type: 'square', duration: 0.34, volume: 0.095, filterFrequency: 950 });
-    const second = this.playTone({ frequency: 276, endFrequency: 258, type: 'sawtooth', duration: 0.30, volume: 0.045, delay: 0.012, filterFrequency: 1150 });
-    return first || second;
-  }
+  // These had made-up tones. There is no file of yours for them, so they stay silent rather than beep.
+  playSyntheticHorn() { return false; }
+  pickup() { return false; }
+  crash() { return false; }
 
-  pickup() {
-    const first = this.playTone({ frequency: 590, endFrequency: 710, duration: 0.12, volume: 0.055 });
-    const second = this.playTone({ frequency: 790, endFrequency: 990, duration: 0.14, volume: 0.045, delay: 0.085 });
-    return first || second;
-  }
-
-  crash() {
-    const first = this.playTone({ frequency: 150, endFrequency: 48, type: 'sawtooth', duration: 0.30, volume: 0.095, filterFrequency: 650 });
-    const second = this.playTone({ frequency: 88, endFrequency: 42, type: 'square', duration: 0.22, volume: 0.045, delay: 0.025, filterFrequency: 430 });
-    return first || second;
-  }
-
+  // whistle.mp3 is the player's own recording.
   whistle() {
-    return this.playTone({ frequency: 1350, endFrequency: 1050, duration: 0.24, volume: 0.055, filterFrequency: 3000 });
+    if (!this.enabled || this.disposed) return false;
+    const ctx = this.ensureContext();
+    if (!ctx) return false;
+    if (!this.whistleBuffer) {
+      if (!this.whistleLoading && typeof fetch === 'function') {
+        this.whistleLoading = true;
+        fetch(`${RADIO_ROOT}whistle.mp3`)
+          .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error('whistle fetch'))))
+          .then((data) => new Promise((resolve, reject) => { const r = ctx.decodeAudioData(data, resolve, reject); r?.then?.(resolve, reject); }))
+          .then((buffer) => { this.whistleBuffer = buffer; })
+          .catch(() => {})
+          .finally(() => { this.whistleLoading = false; });
+      }
+      return false;
+    }
+    try {
+      const source = ctx.createBufferSource();
+      source.buffer = this.whistleBuffer;
+      const gain = ctx.createGain();
+      gain.gain.value = 1;
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(0, firstSoundOffset(this.whistleBuffer));
+      return true;
+    } catch { return false; }
   }
 
   currentRadioIndex() {
@@ -748,19 +684,9 @@ export class AudioManager {
     return this.syncRadioStation(true);
   }
 
-  speak(text, options = {}) {
-    if (!this.enabled || this.disposed || typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(String(text || ''));
-      utterance.rate = clamp(options.rate ?? 1, 0.65, 1.35);
-      utterance.pitch = clamp(options.pitch ?? 1, 0.5, 1.8);
-      utterance.volume = clamp(options.volume ?? 0.75, 0, 1);
-      window.speechSynthesis.speak(utterance);
-      return true;
-    } catch {
-      return false;
-    }
+  // A computer voice is a made-up sound too, so nothing is spoken. (Nothing calls this today.)
+  speak() {
+    return false;
   }
 
   toggle() {

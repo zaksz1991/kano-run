@@ -135,36 +135,12 @@ function addMotorcycleRiderIfMissing(modelRoot) {
     return;
   }
 
+  // No hand-built rider: an empty marker that KanoRealRiders.js keeps hidden
+  // while it seats a person from the project's own Man model on the bike.
   const rider = new THREE.Group();
   rider.name = 'KANO_STEP101_SEATED_OKADA_RIDER';
-  rider.position.set(0, 0.07, -0.04);
-  const jacket = new THREE.MeshStandardMaterial({ color: 0x2c4b39, roughness: 0.92 });
-  const trousers = new THREE.MeshStandardMaterial({ color: 0x29343c, roughness: 0.94 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0x75452f, roughness: 0.9 });
-  const helmet = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.48 });
-  const add = (geometry, material, position, name) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...position);
-    mesh.name = name;
-    mesh.userData.kanoStep101OwnedGeometry = true;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    rider.add(mesh);
-    return mesh;
-  };
-
-  add(new THREE.CapsuleGeometry(0.13, 0.27, 3, 7), jacket, [0, 0.79, -0.03], 'Okada rider torso');
-  add(new THREE.SphereGeometry(0.115, 10, 8), skin, [0, 1.04, -0.055], 'Okada rider head');
-  add(new THREE.SphereGeometry(0.132, 10, 7), helmet, [0, 1.105, -0.055], 'Okada rider helmet');
-  for (const side of [-1, 1]) {
-    const shoulder = [side * 0.105, 0.88, -0.04];
-    const handle = [side * 0.19, 0.68, 0.26];
-    rider.add(makeBetween(shoulder, handle, 0.042, jacket));
-    const thigh = add(new THREE.CapsuleGeometry(0.055, 0.20, 2, 6), trousers, [side * 0.105, 0.49, 0.075], `Okada rider thigh ${side}`);
-    thigh.rotation.x = -0.52;
-    const shin = add(new THREE.CapsuleGeometry(0.045, 0.17, 2, 6), trousers, [side * 0.16, 0.35, 0.19], `Okada rider shin ${side}`);
-    shin.rotation.x = 0.48;
-  }
+  rider.userData.kanoGeneratedPerson = true;
+  rider.visible = false;
   modelRoot.add(rider);
   modelRoot.userData.kanoStep101RiderPresent = true;
 }

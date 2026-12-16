@@ -342,7 +342,7 @@ function disposeAnimationProbeScene(root) {
   for (const geometry of geometries) safeCall(() => geometry.dispose());
 }
 
-function embeddedClipsForPath(path) {
+export function embeddedClipsForPath(path) {
   if (!path) return Promise.resolve([]);
   if (embeddedClipPromises.has(path)) return embeddedClipPromises.get(path);
   rootAudit.embeddedAnimations.requestedAssets += 1;

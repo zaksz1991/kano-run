@@ -33,7 +33,8 @@ test('fuel stop replaces the single green box with a complete forecourt', () => 
 test('general checkpoints display two parked keke using the existing vehicle model', () => {
   assert.match(source, /if \(!zone\.hub \|\| zone\.type !== 'pickup'/);
   assert.match(source, /\[1\.9, 3\.8\]/);
-  assert.match(source, /renderer\.makeKeke\(\)/);
+  // The slot is an empty group until the project's own keke model replaces it: no hand-built keke or driver.
+  assert.doesNotMatch(source, /renderer\.makeKeke\(\)/);
   assert.match(source, /kanoParkedCheckpointKeke = true/);
   assert.match(source, /parking_bay_line/);
   assert.match(source, /KEKE PARK/);

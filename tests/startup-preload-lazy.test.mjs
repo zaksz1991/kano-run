@@ -17,10 +17,12 @@ test('developer-only and timer-delayed screens are not downloaded ahead of the g
     '/js/KanoWorkshopWalletBridge.js',
     '/js/KanoWorkshopRecoveryDirector.js',
     '/js/KanoVehicleLifecycleDirector.js',
+    // index.html loads it by itself; the rider module imports it only when a bike needs a rider
+    '/js/KanoLifeRootCauseRepair.js',
   ]) {
     assert.ok(!list.includes(lazy), `${lazy} should load on demand, not at start-up`);
   }
-  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 3);
+  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 4);
 });
 
 test('the lazy screens are still loaded by main.js when their moment comes', () => {

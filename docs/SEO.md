@@ -10,7 +10,12 @@ Everything search engines and share bots read is generated from one file: `scrip
 
 ## What is generated per page
 
-`<title>`, meta description, robots, canonical, Open Graph (type, site name, locale, title, description, url, image with size, type and alt), Twitter Card (summary_large_image), and JSON-LD (Organization, WebSite, VideoGame on the home and About pages, WebPage/AboutPage). No ratings or reviews are invented.
+`<title>`, meta description, keywords, robots, canonical, Open Graph (type, site name, locale, title, description, url, image with size, type and alt), Twitter Card (summary_large_image, plus `twitter:site`), and JSON-LD (Organization, WebSite, VideoGame on the home and About pages, WebPage/AboutPage). No ratings or reviews are invented.
+
+## Keywords and the X handle
+
+- `keywords` in the config feeds the `<meta name="keywords">` tag on every page and the `keywords` field of the VideoGame schema. Google ignores the tag, so it does not help ranking; some other search engines and tools still read it. A page can have its own list with a `keywords` array in its `pages` entry.
+- `twitter.site` is the X handle shown on share cards (now `@iamzaksz`). The generator refuses anything that is not `@` plus 1 to 15 letters, digits or underscores. Remove the `twitter` block to leave the tag out.
 
 ## Adding a page
 

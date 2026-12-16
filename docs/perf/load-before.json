@@ -1,0 +1,29 @@
+{
+ "kbps": 40,
+ "gameReadySec": 39.7,
+ "kekeGlbSec": 48.5,
+ "firstGlbSec": 41.0,
+ "at30": {
+  "js": 2198,
+  "glb": 0,
+  "css": 83,
+  "img": 0,
+  "audio": 0
+ },
+ "at60": {
+  "js": 2989,
+  "glb": 317,
+  "css": 83,
+  "img": 0,
+  "audio": 0
+ },
+ "glbCount": {
+  "30": 0,
+  "60": 5,
+  "end": 14
+ },
+ "totalKB": 5501,
+ "glbTotalKB": 1047,
+ "jsTotalKB": 4318,
+ "errs": []
+}

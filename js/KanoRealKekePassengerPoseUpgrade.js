@@ -224,7 +224,9 @@ function ensureSinglePickupPassenger(renderer, zone, actor) {
   root.userData.kanoStep99PoseSafePassenger = true;
   root.userData.kanoPassengerPose = 'arms-down-natural';
   root.userData.kanoPassengerZoneId = zoneId;
-  root.position.set(sideSign > 0 ? 2.8 : -2.4, 0, 0.18); // on the kerb-side of the shoulder deck (x = 5.8 m from the road centre), a clear 1.5 m+ from a keke in the bay
+  // On the pavement beside the stop sign, not on its post and not on the road: about 6.5 m (right) / 7.0 m (left) from the
+  // road centre, past the kerb (5.5 m) and just clear of the shopfronts, and a little way along from the sign post.
+  root.position.set(sideSign > 0 ? 2.8 : -2.0, 0, 0.9);
   // Face the road, not away from the approaching keke.
   root.rotation.y = sideSign < 0 ? Math.PI / 2 : -Math.PI / 2;
   // Same height as the pedestrians (it was shrunk to 88-94%, so waiting passengers looked small next to them).
