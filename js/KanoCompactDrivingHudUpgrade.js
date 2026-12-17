@@ -171,7 +171,7 @@ function install() {
   root.id = ROOT_ID;
   root.setAttribute('aria-label', 'Driving status');
   root.innerHTML = `
-    <div class="kcdh-head"><span class="kcdh-brand">KANO LIFE</span><button type="button" id="kcdh-toggle" aria-expanded="false" aria-controls="kcdh-details">MORE</button></div>
+    <div class="kcdh-head"><span class="kcdh-brand">KANO RUN</span><button type="button" id="kcdh-toggle" aria-expanded="false" aria-controls="kcdh-details">MORE</button></div>
     <div class="kcdh-grid" aria-live="off"></div>
     <div class="kcdh-details" id="kcdh-details" hidden>
       <h2 class="kcdh-details-heading">SHIFT DETAILS</h2>

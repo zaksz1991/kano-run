@@ -74,8 +74,8 @@
       "file": "privacy.html",
       "path": "/privacy",
       "kind": "legal",
-      "title": "Privacy Policy · Kano Life",
-      "description": "What Kano Life stores on your device and what it sends to our servers, in plain language.",
+      "title": "Privacy Policy · Kano Run",
+      "description": "What Kano Run stores on your device and what it sends to our servers, in plain language.",
       "changefreq": "yearly",
       "priority": "0.3"
     },
@@ -83,8 +83,8 @@
       "file": "terms.html",
       "path": "/terms",
       "kind": "legal",
-      "title": "Terms of Use · Kano Life",
-      "description": "The simple rules for playing Kano Life: free personal play, in-game money, fair play on the leaderboard, and how to contact us.",
+      "title": "Terms of Use · Kano Run",
+      "description": "The simple rules for playing Kano Run: free personal play, in-game money, fair play on the leaderboard, and how to contact us.",
       "changefreq": "yearly",
       "priority": "0.3"
     }

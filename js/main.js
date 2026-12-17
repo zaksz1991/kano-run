@@ -347,7 +347,7 @@ function freshCanvas() {
   replacement.id = 'game-canvas';
   replacement.setAttribute(
     'aria-label',
-    'Kano Life driving game',
+    'Kano Run driving game',
   );
 
   replacement.style.cssText =
@@ -455,7 +455,7 @@ function schedule3DRetry(reason) {
   rendererRetryAttempt += 1;
   setRenderBadge('3D MODE · RESTORING WEBGL');
   if (!recoveryToastShown) {
-    ui.toast('3D graphics are recovering. Kano Life will retry 3D without switching to 2D.');
+    ui.toast('3D graphics are recovering. Kano Run will retry 3D without switching to 2D.');
     recoveryToastShown = true;
   }
 

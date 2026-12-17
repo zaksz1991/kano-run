@@ -38,7 +38,7 @@ function run() {
   document.body.append(box);
   const finish = () => { mark(); box.classList.add('out'); setTimeout(() => { box.remove(); css.remove(); }, 400); };
   const splash = () => {
-    box.innerHTML = '<div class="mark">KL</div><h1>Kano Life</h1><div class="sub">Preparing the city…</div><div class="sub" style="margin-top:6px">Kano streets · open world</div><div class="bar"><i></i></div>';
+    box.innerHTML = '<div class="mark">KR</div><h1>Kano Run</h1><div class="sub">Preparing the city…</div><div class="sub" style="margin-top:6px">Kano streets · open world</div><div class="bar"><i></i></div>';
   };
   const slide = (i) => {
     const [no, title, text] = SLIDES[i];

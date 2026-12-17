@@ -265,7 +265,7 @@ function ensureDialog() {
   dialog.innerHTML = `
     <div class="kano-global-inner">
       <header class="kano-global-header">
-        <h2 id="kano-global-board-title">KANO LIFE · GLOBAL RANK</h2>
+        <h2 id="kano-global-board-title">KANO RUN · GLOBAL RANK</h2>
         <button type="button" class="kano-global-close" data-kano-global-close aria-label="Close leaderboard">×</button>
       </header>
       <div class="kano-global-profile">
@@ -348,7 +348,7 @@ async function refreshBoard() {
   if (!target) return;
   refreshInFlight = true;
   target.replaceChildren(makeCellRow('Loading shared scores…'));
-  setStatus('Connecting to the Kano Life score service…');
+  setStatus('Connecting to the Kano Run score service…');
   try {
     const response = await fetch(`/api/leaderboard?board=${encodeURIComponent(board)}&limit=10`, {
       method: 'GET', cache: 'no-store', credentials: 'same-origin',

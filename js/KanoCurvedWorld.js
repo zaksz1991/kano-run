@@ -16,6 +16,7 @@ const SHARED = { value: 0 };
 // opening room for the median and the oncoming carriageway (see KanoTwoWayRoad.js).
 const SHIFT = { value: 0 };
 const NO_SHIFT = { value: 0 };
+const NO_BEND = { value: 0 };
 export const KANO_LEFT_SHIFT = 9.5;
 export const KANO_SHIFT_UNIFORM = SHIFT;
 const PATCHED = Symbol.for('kano.life.curvedWorld.v1');
@@ -26,11 +27,20 @@ if (!THREE.ShaderChunk[PATCHED] && THREE.ShaderChunk.project_vertex && THREE.Sha
     'mvPosition = modelViewMatrix * mvPosition;',
     'if (kanoShift > 0.0) { vec4 kwp = modelMatrix * mvPosition; if (kwp.x < -5.7) { mvPosition.xyz += inverse(mat3(modelMatrix)) * vec3(-kanoShift, 0.0, 0.0); } }\n\tmvPosition = modelViewMatrix * mvPosition;\n\tmvPosition.x += kanoCurve * mvPosition.z * mvPosition.z;',
   );
+  // The shadow-map depth shaders do not include fog_pars_vertex, so they need the two uniforms declared as well,
+  // or they fail to compile ("kanoShift undeclared") and no shadow is ever drawn.
+  for (const lib of [THREE.ShaderLib.depth, THREE.ShaderLib.distanceRGBA]) {
+    if (lib?.vertexShader && !lib.vertexShader.includes('uniform float kanoShift')) {
+      lib.vertexShader = 'uniform float kanoCurve;\nuniform float kanoShift;\n' + lib.vertexShader;
+    }
+  }
   const original = THREE.Material.prototype.onBeforeCompile;
   THREE.Material.prototype.onBeforeCompile = function kanoCurveBeforeCompile(shader, renderer) {
     if (shader?.uniforms) {
-      shader.uniforms.kanoCurve = SHARED;
-      shader.uniforms.kanoShift = this?.userData?.kanoNoShift ? NO_SHIFT : SHIFT;
+      // Shadows are cast in true world space: the bend and the sideways shift are only for the camera's picture.
+      const depthPass = Boolean(this?.isMeshDepthMaterial || this?.isMeshDistanceMaterial);
+      shader.uniforms.kanoCurve = depthPass ? NO_BEND : SHARED;
+      shader.uniforms.kanoShift = depthPass || this?.userData?.kanoNoShift ? NO_SHIFT : SHIFT;
     }
     return original.call(this, shader, renderer);
   };

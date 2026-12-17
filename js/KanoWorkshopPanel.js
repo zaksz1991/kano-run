@@ -511,7 +511,7 @@ export class KanoWorkshopPanel {
         <div>
           <div class="kw-balance-label">Available game wallet</div>
           <div class="kw-balance-value">${formatMoney(snapshot.balance)}</div>
-          <div class="kw-small kw-muted">Payments use your existing Kano Life wallet.</div>
+          <div class="kw-small kw-muted">Payments use your existing Kano Run wallet.</div>
         </div>
         <div class="kw-wallet-icon" aria-hidden="true">₦</div>
       </section>
@@ -701,7 +701,7 @@ export class KanoWorkshopPanel {
     } catch (error) {
       this.root.innerHTML = `
         <div class="kw-shell">
-          <div class="kw-header"><div><div class="kw-eyebrow">Kano Life · Vehicle services</div><h2 class="kw-title">Workshop &amp; Recovery</h2></div><button type="button" class="kw-close" data-action="close" aria-label="Close workshop">×</button></div>
+          <div class="kw-header"><div><div class="kw-eyebrow">Kano Run · Vehicle services</div><h2 class="kw-title">Workshop &amp; Recovery</h2></div><button type="button" class="kw-close" data-action="close" aria-label="Close workshop">×</button></div>
           <div class="kw-content"><div class="kw-message error">${escapeHTML(error?.message || 'Workshop state is unavailable.')}</div></div>
         </div>
       `;
@@ -713,7 +713,7 @@ export class KanoWorkshopPanel {
       <div class="kw-shell">
         <header class="kw-header">
           <div>
-            <div class="kw-eyebrow">Kano Life · Vehicle services</div>
+            <div class="kw-eyebrow">Kano Run · Vehicle services</div>
             <h2 class="kw-title">Workshop &amp; Recovery</h2>
             <p class="kw-subtitle">Keep your keke roadworthy. Manage repairs, workshop payments, and roadside assistance.</p>
           </div>
@@ -726,7 +726,7 @@ export class KanoWorkshopPanel {
           <div class="kw-grid">${this.renderRecoveryForm()}${this.renderRecoveries(snapshot)}</div>
           ${this.renderJobs(snapshot)}
         </main>
-        <footer class="kw-footer">KANO LIFE · Vehicle maintenance and roadside assistance</footer>
+        <footer class="kw-footer">KANO RUN · Vehicle maintenance and roadside assistance</footer>
       </div>
     `;
     this.bindEvents();

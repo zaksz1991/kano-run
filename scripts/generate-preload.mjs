@@ -18,6 +18,8 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   'js/KanoWorkshopPanel.js',
   // index.html loads it as its own script; KanoRealRiders.js asks it for animation clips once a bike needs a rider.
   'js/KanoLifeRootCauseRepair.js',
+  // Only MEDIUM and above load it (KanoGraphics.js); a LOW phone never downloads it.
+  'js/KanoVisualUpgrade.js',
 ]);
 
 export function importsOf(file) {

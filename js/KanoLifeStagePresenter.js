@@ -50,7 +50,7 @@ const KINDS = {
     body: 'Home compound, intention, and readiness before the park. How you start affects fatigue and focus.',
   },
   default: {
-    eyebrow: 'Kano Life',
+    eyebrow: 'Kano Run',
     icon: '✨',
     title: 'Life update',
     body: 'Something in your driver life changed.',

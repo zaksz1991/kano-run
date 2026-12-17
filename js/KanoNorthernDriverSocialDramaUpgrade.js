@@ -179,7 +179,7 @@ function ensurePanel() {
   panel.innerHTML = `
     <div class="panel kds-panel">
       <button class="close-x" id="kds-close" type="button" aria-label="Close people and relationships">×</button>
-      <p class="eyebrow">KANO LIFE · PEOPLE &amp; RELATIONSHIPS</p>
+      <p class="eyebrow">KANO RUN · PEOPLE &amp; RELATIONSHIPS</p>
       <h2 id="kds-title">People make the story.</h2>
       <p class="kds-intro">Build trust, repair misunderstandings, talk football, share music and films, listen to religious lessons, support neighbours and navigate family changes. These are fictional, private in-game interactions.</p>
       <div class="kds-status-strip"><span id="kds-stage">Relationship stage: Single</span><span id="kds-turn">Story 1</span></div>

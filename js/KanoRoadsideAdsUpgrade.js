@@ -15,7 +15,7 @@ const SPACING = 170;
 
 const SKINS = [
   { bg: '#16213a', fg: '#ffd84a', fg2: '#ffffff', head: 'RUFFNECK', sub: 'ENTERTAINMENT', foot: KANO_AD_URL },
-  { bg: '#7a1f1f', fg: '#fff3c4', fg2: '#ffd84a', head: 'KANO LIFE', sub: 'DRIVE. LOAD. NEGOTIATE. SURVIVE.', foot: 'A RUFFNECK ENTERTAINMENT GAME' },
+  { bg: '#7a1f1f', fg: '#fff3c4', fg2: '#ffd84a', head: 'KANO RUN', sub: 'DRIVE. LOAD. NEGOTIATE. SURVIVE.', foot: 'A RUFFNECK ENTERTAINMENT GAME' },
   { bg: '#0f4d3a', fg: '#ffffff', fg2: '#ffd84a', head: 'HASSAN ZAKARIYA', sub: 'CEO · RUFFNECK ENTERTAINMENT', foot: KANO_AD_URL },
   { bg: '#2b1b4d', fg: '#ffd84a', fg2: '#ffffff', head: 'RUFFNECK LEARN', sub: 'PRACTICAL AI & DIGITAL SKILLS', foot: 'ruffneck-lms.vercel.app' },
   { bg: '#0d3b66', fg: '#ffffff', fg2: '#ffd84a', head: 'YOUR BRAND HERE', sub: 'ADVERTISE WITH RUFFNECK', foot: KANO_AD_URL },

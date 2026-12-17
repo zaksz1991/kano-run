@@ -83,7 +83,7 @@
     const button = document.createElement('button');
     button.id = 'kano-install-btn';
     button.type = 'button';
-    button.textContent = 'INSTALL KANO LIFE ON YOUR PHONE';
+    button.textContent = 'INSTALL KANO RUN ON YOUR PHONE';
     button.addEventListener('click', async () => {
       const ev = installEvent;
       if (!ev) return;
@@ -117,7 +117,7 @@
       const text = `I scored ${score}${km ? ` and drove ${km}` : ''} as a Kano keke driver. Can you beat me? 🛺`;
       try {
         if (navigator.share) {
-          await navigator.share({ title: 'Kano Life', text, url: SITE });
+          await navigator.share({ title: 'Kano Run', text, url: SITE });
         } else if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(`${text} ${SITE}`);
           button.textContent = 'COPIED · PASTE IT ANYWHERE';

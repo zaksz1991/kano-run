@@ -92,3 +92,10 @@ The driving scene draws about 190 calls and 190,000 triangles on the phone setti
 
 - `python3 scripts/optimize-glb-textures.py` shows what would change; `--write` applies it; `--check` fails if a texture is over its limit. Requires Pillow and numpy.
 - `window.kanoViewCulling.disable()` in the browser console turns the new culling off, and `window.__kanoNoViewCulling = true` before the game starts does the same.
+
+## Graphics presets (fix347)
+
+See `docs/GRAPHICS.md`. Cost to every player: the start-up scripts grow from 344.4 KB to 348.7 KB (brotli) for the small loader and
+detection table; the visual module is fetched only on MEDIUM and above, so a LOW phone downloads and runs nothing extra and
+draws the same frame as fix346 (checked: the light, fog and render wrappers are untouched, `kanoGraphics.stats.loaded` stays false).
+The cost of MEDIUM/HIGH/ULTRA on a real phone is not measured; the test workspace has a software renderer only.

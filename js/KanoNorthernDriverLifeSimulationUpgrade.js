@@ -104,7 +104,7 @@ function ensurePanel() {
   panel.setAttribute('aria-labelledby', 'klc-title');
   panel.innerHTML = `
     <div class="klc-panel">
-      <header class="klc-head"><div><p class="klc-eyebrow">KANO LIFE · NORTHERN NIGERIA</p><h2 id="klc-title">Your driving life</h2><p class="klc-muted">A persistent career layer: household choices, daily hire, fuel, wear, savings and the cost of becoming a keke owner.</p></div><button id="klc-close-top" class="klc-secondary" type="button" aria-label="Close life and career panel">CLOSE</button></header>
+      <header class="klc-head"><div><p class="klc-eyebrow">KANO RUN · NORTHERN NIGERIA</p><h2 id="klc-title">Your driving life</h2><p class="klc-muted">A persistent career layer: household choices, daily hire, fuel, wear, savings and the cost of becoming a keke owner.</p></div><button id="klc-close-top" class="klc-secondary" type="button" aria-label="Close life and career panel">CLOSE</button></header>
       <div class="klc-card-grid" aria-live="polite">
         <div class="klc-stat"><small>WORLD DAY / TIME</small><strong id="klc-day">Day 1 · 06:48</strong></div>
         <div class="klc-stat"><small>AVAILABLE WALLET</small><strong id="klc-wallet">₦0</strong></div>

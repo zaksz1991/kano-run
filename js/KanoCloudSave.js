@@ -480,7 +480,7 @@ function importLocalBackup(file) {
     try {
       const parsed = JSON.parse(String(reader.result || ''));
       const raw = parsed?.app === 'Kano Life' ? parsed.save : parsed;
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('This is not a Kano Life save file.');
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('This is not a Kano Run save file.');
       if (!window.confirm('Replace this device’s save with the selected backup? The current save will be exported first.')) return;
       exportData(cloneSave(), `kano-life-before-import-${Date.now()}.json`);
       restoring = true;
@@ -800,7 +800,7 @@ function buildPanel() {
   panel.setAttribute('aria-labelledby', 'kcs-title');
   panel.innerHTML = `
     <div class="kcs-card">
-      <div class="kcs-head"><div><p class="eyebrow">KANO LIFE · ACCOUNT & PROGRESSION</p><h2 id="kcs-title">Cloud Save & Recovery</h2></div><button class="kcs-close" id="kcs-close" type="button" aria-label="Close cloud save">×</button></div>
+      <div class="kcs-head"><div><p class="eyebrow">KANO RUN · ACCOUNT & PROGRESSION</p><h2 id="kcs-title">Cloud Save & Recovery</h2></div><button class="kcs-close" id="kcs-close" type="button" aria-label="Close cloud save">×</button></div>
       <p>Link this device to an account so banked cash, achievements, unlocks, scores, language challenges, settings and saved run checkpoints can follow you to another device. Local saving keeps working when cloud sync is unavailable.</p>
       <div class="kcs-grid">
         <label>Supabase Project URL<input id="kcs-url" type="url" inputmode="url" autocomplete="url" placeholder="https://your-project.supabase.co"></label>

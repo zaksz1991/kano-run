@@ -2,6 +2,7 @@ import { mergeChildMeshes } from './KanoMergeStaticMeshes.js';
 import { installViewCulling } from './KanoViewCulling.js';
 import { installRealPeople } from './KanoRealRiders.js';
 import { installFarDetail } from './KanoFarDetail.js';
+import { installGraphics } from './KanoGraphics.js';
 import { hasOwnLivery } from './KanoYellowKeke.js';
 import { paintedNapepTexture } from './KanoNapepPaint.js';
 import * as THREE from 'three';
@@ -161,6 +162,7 @@ export class Renderer3D {
     installViewCulling(this.renderer); // skip draws that cannot add a pixel (behind the camera, past the fog)
     installRealPeople(this.renderer, () => this); // no hand-built riders or drivers: hide them, seat people from the project's own models
     installFarDetail(this.renderer, () => this); // leave out people and vehicles that are far down the fogged road, for the frames they are that far
+    installGraphics(this.renderer, () => this); // LOW / MEDIUM / HIGH / ULTRA: picked for the device, changeable in Settings; LOW loads nothing extra
 
     this.renderer.setPixelRatio(
       mobile
@@ -1551,7 +1553,7 @@ export class Renderer3D {
       signContext.fillText(
         green
           ? 'PRACTICAL AI & DIGITAL SKILLS'
-          : 'KANO LIFE · MADE IN NIGERIA',
+          : 'KANO RUN · MADE IN NIGERIA',
         320,
         176,
         600,
