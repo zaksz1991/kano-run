@@ -23,7 +23,7 @@ test('developer-only and timer-delayed screens are not downloaded ahead of the g
   ]) {
     assert.ok(!list.includes(lazy), `${lazy} should load on demand, not at start-up`);
   }
-  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 7);
+  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 8);
 });
 
 test('the lazy screens are still loaded by main.js when their moment comes', () => {
@@ -49,7 +49,8 @@ test('start-up scripts stay within a download budget for 3G connections', () => 
     brotli += zlib.brotliCompressSync(readFileSync(root + file.slice(1))).length;
   }
   const kb = brotli / 1024;
-  // About 338 KB today. Raise this deliberately, not by accident: players are on 3-18 KB/s.
+  // About 357 KB today (fix350: +4 KB for adaptive quality, idle-character LOD and the life-rig scheduler, after moving the
+  // opt-in keke diagnostics panel out of the start-up download). Raise this deliberately, not by accident: players are on 3-18 KB/s.
   assert.ok(kb <= 360, `start-up scripts are ${kb.toFixed(0)} KB brotli-compressed (budget 360 KB)`);
 });
 
@@ -61,4 +62,12 @@ test('the stylesheet is not preloaded as a script (it is linked in index.html)',
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<link rel="stylesheet" href="\/css\/kano-responsive-upgrade\.css" \/>/);
   assert.match(html, /"\/css\/kano-responsive-upgrade\.css": "\/js\/KanoNativeCssImportShim\.js"/);
+});
+
+test('the opt-in keke diagnostics panel is downloaded only for ?debugKeke=1', async () => {
+  const { startupFiles } = await import('../scripts/generate-preload.mjs');
+  assert.ok(!startupFiles().includes('/js/KanoKekeRuntimeDiagnostics.js'), 'not in the start-up download');
+  const renderer = readFileSync(new URL('../js/renderer3d.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(renderer, /^import [^\n]*KanoKekeRuntimeDiagnostics\.js/m, 'no static import');
+  assert.match(renderer, /get\('debugKeke'\) === '1'[\s\S]*?import\('\.\/KanoKekeRuntimeDiagnostics\.js'\)/);
 });

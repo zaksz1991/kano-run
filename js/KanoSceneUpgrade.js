@@ -1,6 +1,7 @@
 import { kanoLateBoundMethod } from './KanoLateBound.js';
 import * as THREE from 'three';
 import { removeAndRelease } from './KanoReleaseNodeGraphics.js';
+import { syncActiveLifeRigs } from './KanoLifeRigSceneScheduler.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const rand = (min, max) => min + Math.random() * (max - min);
@@ -51,6 +52,10 @@ export class KanoSceneUpgrade {
     this.walkers = [];
     this.walkingPassengers = [];
     this.lifeRigs = [];
+    // Only rigs that belong to the scene on screen are animated; the list is rebuilt when the scene (or the rig set) changes.
+    this.activeLifeRigs = [];
+    this.activeLifeScene = undefined;
+    this.lifeRigSceneReady = false;
     this.ownedMeshes = [];
     this.ownedGroups = [];
     this.originalMethods = [];
@@ -527,6 +532,7 @@ export class KanoSceneUpgrade {
 
     const rig = { root, torso, head, cap, armPivots, legPivots, scene, action, phase, prop, baseX: x, baseZ: z };
     this.lifeRigs.push(rig);
+    this.lifeRigSceneReady = false;
     return rig;
   }
 
@@ -1146,7 +1152,7 @@ export class KanoSceneUpgrade {
     const scroll = signedSpeed * delta * 0.28;
 
     const isRoad = this.renderer.lifeScene === 'road' && this.renderer.world.visible;
-    if (this.marketRoot) this.marketRoot.visible = isRoad;
+    if (this.marketRoot && this.marketRoot.visible !== isRoad) this.marketRoot.visible = isRoad;
     if (isRoad) {
       for (const slot of this.shopSlots) {
         slot.z += scroll;
@@ -1159,20 +1165,25 @@ export class KanoSceneUpgrade {
         else if (walker.z < -this.loopLength - 5) walker.z += this.loopLength;
       }
       this.updateMarketMatrices();
-      this.updateCrowdMatrices();
-      this.updatePassengerWalkers(delta, scroll);
+      if (this.walkers.length) this.updateCrowdMatrices();
+      if (this.walkingPassengers.length) this.updatePassengerWalkers(delta, scroll);
     }
 
     this.updateLifeRigs(delta);
   }
 
   updateLifeRigs(dt) {
-    for (const rig of this.lifeRigs) {
-      const active = rig.scene === this.renderer.lifeScene || (rig.scene === 'garage' && this.renderer.lifeScene === 'garage');
+    const scene = this.renderer.lifeScene;
+    if (!(this.lifeRigSceneReady && Object.is(this.activeLifeScene, scene))) {
+      // Show the rigs of the active scene, hide the rest, and remember which ones to animate until the scene changes.
+      syncActiveLifeRigs(this.lifeRigs, this.activeLifeRigs, scene);
+      this.activeLifeScene = scene;
+      this.lifeRigSceneReady = true;
+    }
+    for (const rig of this.activeLifeRigs) {
       const t = this.elapsed * 2.1 + rig.phase;
       const swing = Math.sin(t);
       const stride = Math.sin(t * 1.15);
-      rig.root.visible = active;
 
       if (rig.action === 'wake') {
         rig.root.position.y = Math.abs(swing) * 0.055;
@@ -1268,6 +1279,8 @@ export class KanoSceneUpgrade {
       rig.root.parent?.remove(rig.root);
     }
     this.lifeRigs.length = 0;
+    this.activeLifeRigs.length = 0;
+    this.lifeRigSceneReady = false;
 
     for (const mesh of this.ownedMeshes) {
       mesh.parent?.remove(mesh);

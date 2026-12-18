@@ -12,6 +12,8 @@ import * as THREE from 'three';
 import './KanoMobileWorldClarityUpgrade.js';
 import './KanoMobileGeometryBudgetUpgrade.js';
 import { Renderer3D } from './renderer3d.js';
+// Batch repeated traffic GLBs into instanced draws. It patches Renderer3D's prototype, so it must load alongside the renderer.
+import './KanoTrafficInstancingUpgrade.js';
 import './KanoKekeGlbActivationRepair.js';
 import './KanoNorthernPedestrianGaitUpgrade.js';
 import './KanoFlyoverDriveabilityUpgrade.js';

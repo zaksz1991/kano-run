@@ -10,7 +10,12 @@
  * the separate life-scene dioramas are deliberately never culled by this file.
  */
 import * as THREE from 'three';
-import { getMobileTier, getMobileRatios, getMobileRenderBudget } from './KanoDeviceTier.js';
+import { getMobileTier, getMobileRatios, getMobileRenderBudget, getRenderSharpness } from './KanoDeviceTier.js';
+import {
+  buildAdaptiveQualityPlan,
+  chooseAdaptiveQualityAction,
+  classifyAdaptivePerformance,
+} from './KanoAdaptiveQualityPolicy.js';
 import { KanoSceneUpgrade } from './KanoSceneUpgrade.js';
 import { KanoGLBAnimationManager } from './KanoAnimationTrafficUpgrade.js';
 
@@ -338,14 +343,25 @@ export class KanoAdaptiveQuality {
       Math.min(this.deviceRatio, this.maximumRatio),
     );
     this.baseRatio = this.maxSupportedRatio;
-    this.minRatio = Math.min(this.baseRatio, this.minimumRatio);
 
-    this.levels = this.buildLevels();
-    this.lodDistances = this.mobile
-      ? [Infinity, 190, 165, 140, 118, 95, 75]
-      : [Infinity, 270, 245, 220, 195, 175];
+    // Last resort for weak phones: when every other step is used up and the phone still cannot keep up, the picture may
+    // go slightly below 1 pixel per CSS pixel. Only on a low-tier phone, and only while the player's Sharpness is
+    // Standard: choosing Sharp or Max means "do not blur my game".
+    this.emergencyResolutionAllowed = this.mobile && this.mobileTier === 'low' && getRenderSharpness() === 'standard';
+    this.emergencyResolutionFloor = this.emergencyResolutionAllowed ? 0.82 : null;
 
-    const targetStart = Math.min(this.baseRatio, this.startupRatio);
+    this.plan = buildAdaptiveQualityPlan({
+      baseRatio: this.baseRatio,
+      minimumRatio: Math.min(this.baseRatio, this.minimumRatio),
+      startupRatio: this.startupRatio,
+      mobile: this.mobile,
+      emergencyFloor: this.emergencyResolutionFloor,
+    });
+    this.minRatio = this.plan.minimumRatio;
+    this.levels = this.plan.levels.length ? this.plan.levels : [this.baseRatio];
+    this.lodDistances = this.plan.lodDistances;
+
+    const targetStart = Math.min(this.baseRatio, this.plan.startupRatio);
     let startIndex = this.levels.findIndex(
       (ratio) => ratio <= targetStart + 0.01,
     );
@@ -355,8 +371,14 @@ export class KanoAdaptiveQuality {
     this.currentRatio = this.levels[this.levelIndex] ?? targetStart;
     this.currentLodDistance = this.distanceForLevel(this.levelIndex);
 
-    this.windowStart = nowTime();
+    // Frame sampling. Only frames that really were rendered count: a hidden tab, a long resume stall or a change of
+    // game state must never be read as a slow phone.
+    this.windowTime = 0;
     this.windowFrames = 0;
+    this.lastFrameAt = null;
+    this.stallRun = 0;
+    this.frameTimeEma = 16.7;
+    this.lastGameState = null;
     this.slowWindows = 0;
     this.fastWindows = 0;
     this.lastChangeAt = 0;
@@ -367,35 +389,16 @@ export class KanoAdaptiveQuality {
     this.worldPosition = new THREE.Vector3();
     this.cameraPosition = new THREE.Vector3();
     this.visibilityRecords = new Map();
+    this.lodVisibilityStates = new Map();   // actor -> 'shown' | 'hidden' (distance hysteresis)
+    this.characterActors = new Set();       // people picked up by the last scene scan
+    this.hiddenWaiting = new Set();         // waiting passengers this controller hid by distance
 
     this.applyRatio(this.currentRatio);
     this.applySceneLod(true);
   }
 
   buildLevels() {
-    const raw = [
-      this.baseRatio,
-      this.baseRatio * 0.94,
-      this.baseRatio * 0.88,
-      this.baseRatio * 0.82,
-      Math.min(this.baseRatio, this.startupRatio),
-      this.minRatio,
-    ];
-    const unique = [];
-    for (const value of raw) {
-      const ratio = clamp(value, this.minRatio, this.baseRatio);
-      if (!unique.some((previous) => Math.abs(previous - ratio) < 0.025)) {
-        unique.push(ratio);
-      }
-    }
-    unique.sort((a, b) => b - a);
-    // Once resolution reaches its floor (never blurrier than ~1 pixel per CSS
-    // pixel), keep easing the load by shortening scene LOD instead of softening.
-    if (this.mobile && unique.length) {
-      const floor = unique[unique.length - 1];
-      unique.push(floor, floor, floor);
-    }
-    return unique.length ? unique : [this.baseRatio];
+    return this.levels;
   }
 
   distanceForLevel(index) {
@@ -461,6 +464,7 @@ export class KanoAdaptiveQuality {
 
     if (!Number.isFinite(maxDistance)) {
       actor.visible = true;
+      this.lodVisibilityStates.set(actor, 'shown');
       return;
     }
 
@@ -477,7 +481,48 @@ export class KanoAdaptiveQuality {
     const dx = Number(position.x || 0) - this.cameraPosition.x;
     const dz = Number(position.z || 0) - this.cameraPosition.z;
     const distance = Math.sqrt(dx * dx + dz * dz);
-    actor.visible = distance <= maxDistance + extraBuffer;
+    const limit = maxDistance + extraBuffer;
+    // Hysteresis: an actor hidden by distance has to come clearly inside the limit before it shows again, so something
+    // sitting right at the edge does not flicker on and off while the road scrolls.
+    const hysteresis = this.mobile ? 7 : 4;
+    const wasHidden = this.lodVisibilityStates.get(actor) === 'hidden';
+    const visible = wasHidden ? distance <= limit - hysteresis : distance <= limit;
+    this.lodVisibilityStates.set(actor, visible ? 'shown' : 'hidden');
+    actor.visible = visible;
+  }
+
+  /**
+   * Waiting passengers: only the character model's draw visibility is managed, and only for a model this controller
+   * hid itself. Whatever else the game does with the person (boarding, hiding, moving) is never overridden, and the
+   * pickup zone's own simulation is never touched.
+   */
+  setWaitingPassengerLod(person, maxDistance) {
+    if (!person) return;
+    const position = this.getWorldPosition(person);
+    if (!position || !Number.isFinite(position.z)) return;
+    const camera = this.renderer3d?.camera;
+    if (camera?.getWorldPosition) camera.getWorldPosition(this.cameraPosition);
+    else this.cameraPosition.copy(camera?.position || new THREE.Vector3(0, 0, 0));
+    const dx = Number(position.x || 0) - this.cameraPosition.x;
+    const dz = Number(position.z || 0) - this.cameraPosition.z;
+    const distance = Math.sqrt(dx * dx + dz * dz);
+    const hysteresis = this.mobile ? 7 : 4;
+    if (this.hiddenWaiting.has(person)) {
+      if (!Number.isFinite(maxDistance) || distance <= maxDistance - hysteresis) {
+        person.visible = true;
+        this.hiddenWaiting.delete(person);
+      }
+    } else if (Number.isFinite(maxDistance) && distance > maxDistance && person.visible !== false) {
+      person.visible = false;
+      this.hiddenWaiting.add(person);
+    }
+  }
+
+  restoreWaitingPassengers() {
+    for (const person of this.hiddenWaiting) {
+      try { person.visible = true; } catch { /* disposed */ }
+    }
+    this.hiddenWaiting.clear();
   }
 
   restoreRecordedVisibility() {
@@ -489,11 +534,14 @@ export class KanoAdaptiveQuality {
         // Scene objects can be disposed during a renderer transition.
       }
     }
+    this.lodVisibilityStates.clear();
+    this.restoreWaitingPassengers();
   }
 
   collectDecorativeActors() {
     const renderer = this.renderer3d;
     const actors = new Set();
+    this.characterActors.clear();
 
     for (const slot of renderer?.buildingSlots || []) {
       if (slot?.actor) actors.add(slot.actor);
@@ -519,6 +567,16 @@ export class KanoAdaptiveQuality {
       }
     }
 
+    // People waiting at the kerb for a keke (real GLB models only; a placeholder is never touched).
+    for (const zone of renderer?.zoneActors?.values?.() || []) {
+      for (const person of zone?.userData?.waitingActors || []) {
+        if (!person?.isObject3D) continue;
+        if (person.userData?.modelManagerInstance || person.userData?.modelPath) {
+          this.characterActors.add(person);
+        }
+      }
+    }
+
     return actors;
   }
 
@@ -539,11 +597,31 @@ export class KanoAdaptiveQuality {
     }
 
     const maxDistance = this.currentLodDistance;
+    // On the deepest phone steps people are culled earlier too; at normal steps they stay visible out to 88 m.
+    const deepMobileLod = this.mobile && Number.isFinite(maxDistance) && maxDistance <= 95;
+    const pedestrianFloor = deepMobileLod ? 42 : 88;
     const pedestrianDistance = Number.isFinite(maxDistance)
-      ? Math.max(88, maxDistance - (this.mobile ? 18 : 4))
+      ? Math.max(pedestrianFloor, maxDistance - (this.mobile ? 18 : 4))
       : Infinity;
 
-    for (const actor of this.collectDecorativeActors()) {
+    const collected = this.collectDecorativeActors();
+    for (const person of this.characterActors) this.setWaitingPassengerLod(person, pedestrianDistance);
+    for (const person of this.hiddenWaiting) if (!this.characterActors.has(person)) { person.visible = true; this.hiddenWaiting.delete(person); }
+
+    // Release actors that left the scene (a drive scrolls people and props in and out): holding them here would keep
+    // every removed model alive for the rest of the session.
+    for (const actor of this.visibilityRecords.keys()) {
+      if (collected.has(actor)) continue;
+      try { if (actor?.parent) actor.visible = this.visibilityRecords.get(actor); } catch { /* disposed */ }
+      this.visibilityRecords.delete(actor);
+      this.lodVisibilityStates.delete(actor);
+    }
+    for (const actor of this.lodVisibilityStates.keys()) {
+      if (!collected.has(actor)) this.lodVisibilityStates.delete(actor);
+    }
+
+    for (const actor of collected) {
+      if (this.characterActors.has(actor)) continue;
       const isCharacter = Boolean(
         actor.userData?.kanoAmbientCrowd ||
         actor.userData?.modelPath && /pedestrian|passenger|character/i.test(
@@ -561,6 +639,15 @@ export class KanoAdaptiveQuality {
     // excluded from LOD, so gameplay and collision semantics cannot be altered.
   }
 
+  /** Starts a fresh one-second sample. Used whenever the next frames would not describe normal play. */
+  resetSample() {
+    this.windowTime = 0;
+    this.windowFrames = 0;
+    this.stallRun = 0;
+    this.slowWindows = 0;
+    this.fastWindows = 0;
+  }
+
   update(now = nowTime(), renderMode = '3D', gameState = 'PLAY') {
     if (
       this.disposed ||
@@ -573,13 +660,39 @@ export class KanoAdaptiveQuality {
     }
 
     this.applySceneLod();
-    this.windowFrames += 1;
-    if (now - this.windowStart < 1000) return;
 
-    const duration = Math.max(1, now - this.windowStart);
-    this.lastFps = (this.windowFrames * 1000) / duration;
+    // A hidden tab renders nothing, and the first frame after it comes back reports the whole time away as one frame.
+    if (globalThis.document?.hidden) {
+      this.lastFrameAt = null;
+      this.resetSample();
+      return;
+    }
+    const frameDelta = this.lastFrameAt === null ? NaN : now - this.lastFrameAt;
+    this.lastFrameAt = now;
+    // Only driving is measured: menus, pauses and scene changes have a different cost and must not move the quality level.
+    if (this.lastGameState !== gameState) {
+      this.lastGameState = gameState;
+      this.resetSample();
+      return;
+    }
+    if (!(frameDelta > 0)) return;
+
+    if (frameDelta <= 250) {
+      this.stallRun = 0;
+    } else {
+      // One long frame is a resume stall or a timer jump, not slow rendering. A phone that keeps producing them
+      // (four in a row, under 4 fps) really is that slow, so those frames count.
+      this.stallRun += 1;
+      if (this.stallRun < 4) return;
+    }
+    this.frameTimeEma += (Math.min(frameDelta, 1000) - this.frameTimeEma) * 0.08;
+    this.windowFrames += 1;
+    this.windowTime += Math.min(frameDelta, 1000);
+    if (this.windowTime < 1000) return;
+
+    this.lastFps = (this.windowFrames * 1000) / this.windowTime;
     this.windowFrames = 0;
-    this.windowStart = now;
+    this.windowTime = 0;
 
     if (gameState !== 'PLAY') {
       this.slowWindows = 0;
@@ -587,11 +700,11 @@ export class KanoAdaptiveQuality {
       return;
     }
 
-    const sinceChange = now - this.lastChangeAt;
-    if (this.lastFps < (this.mobile ? 45 : 47)) {
+    const profile = classifyAdaptivePerformance(this.lastFps, { mobile: this.mobile });
+    if (profile === 'critical' || profile === 'slow') {
       this.slowWindows += 1;
       this.fastWindows = 0;
-    } else if (this.lastFps > 57) {
+    } else if (profile === 'headroom') {
       this.fastWindows += 1;
       this.slowWindows = 0;
     } else {
@@ -599,22 +712,21 @@ export class KanoAdaptiveQuality {
       this.fastWindows = 0;
     }
 
-    const criticallySlow = this.mobile && this.lastFps < 36;
-    if (
-      (criticallySlow || this.slowWindows >= 2) &&
-      sinceChange >= (this.mobile ? 900 : 2200) &&
-      this.levelIndex < this.levels.length - 1
-    ) {
-      this.setLevel(this.levelIndex + 1, now, 'performance');
-      return;
-    }
-
-    if (
-      this.fastWindows >= 7 &&
-      sinceChange >= 9000 &&
-      this.levelIndex > 0
-    ) {
-      this.setLevel(this.levelIndex - 1, now, 'headroom');
+    const action = chooseAdaptiveQualityAction({
+      fps: this.lastFps,
+      slowWindows: this.slowWindows,
+      fastWindows: this.fastWindows,
+      sinceChangeMs: now - this.lastChangeAt,
+      levelIndex: this.levelIndex,
+      levelCount: this.levels.length,
+      mobile: this.mobile,
+    });
+    if (action === 'reduce') this.setLevel(this.levelIndex + 1, now, 'performance');
+    else if (action === 'restore') this.setLevel(this.levelIndex - 1, now, 'headroom');
+    else if (Math.abs(this.currentRatio - this.levels[this.levelIndex]) > 0.01) {
+      // The canvas may only be resized now and then (a resize clears the picture), so a level reached during a quick
+      // run of steps can still be waiting for its resolution. Apply it as soon as that is allowed.
+      this.applyRatio(this.levels[this.levelIndex]);
     }
   }
 
@@ -665,6 +777,9 @@ export class KanoAdaptiveQuality {
       ratio: Number(this.currentRatio.toFixed(2)),
       level: this.levelIndex + 1,
       levels: this.levels.length,
+      frameTimeMs: Number(this.frameTimeEma.toFixed(2)),
+      qualityProfile: this.currentRatio < 1 ? 'emergency-resolution' : this.currentRatio < this.baseRatio - 0.01 ? 'reduced-resolution' : 'full-resolution',
+      emergencyResolution: this.emergencyResolutionAllowed,
       minimumRatio: Number(this.minRatio.toFixed(2)),
       maximumRatio: Number(this.baseRatio.toFixed(2)),
       devicePixelRatio: Number(this.deviceRatio.toFixed(2)),
@@ -679,6 +794,8 @@ export class KanoAdaptiveQuality {
     this.disposed = true;
     this.restoreRecordedVisibility();
     this.visibilityRecords.clear();
+    this.lodVisibilityStates.clear();
+    this.characterActors.clear();
 
     try {
       if (this.webgl && !this.renderer3d?.disposed) {

@@ -99,3 +99,16 @@ See `docs/GRAPHICS.md`. Cost to every player: the start-up scripts grow from 344
 detection table; the visual module is fetched only on MEDIUM and above, so a LOW phone downloads and runs nothing extra and
 draws the same frame as fix346 (checked: the light, fog and render wrappers are untouched, `kanoGraphics.stats.loaded` stays false).
 The cost of MEDIUM/HIGH/ULTRA on a real phone is not measured; the test workspace has a software renderer only.
+
+## fix350: restored performance features, and a clean test run
+
+`npm test` now passes in full (1862 tests, 0 failures). The 24 old failures were of four kinds:
+
+- **Missing test setup (5):** Node had no browser event shim and no copy of the three.js add-ons, so tests that load game modules crashed. `tests/node-browser-shim.mjs` and `tests/node-three/` fix that; they only affect tests (`/tests` is not deployed).
+- **Features that had been dropped from big files (17), now wired back in:**
+  - the adaptive quality controller uses `KanoAdaptiveQualityPolicy.js` again, ignores hidden-tab gaps, resume stalls and menu/pause frames, applies distance hysteresis, releases removed actors, includes waiting passengers in LOD, and has the low-tier-phone emergency resolution step (0.82, only when Sharpness is Standard);
+  - far idle people on phones are drawn as a baked static pose instead of a skinned mesh (`KanoSkinnedCharacterRenderLOD.js` is connected to the animation manager, with Performance Lab counts);
+  - life-scene rigs are only updated for the scene on screen (`KanoLifeRigSceneScheduler.js`), and empty crowd/passenger lists are skipped;
+  - GLB traffic instancing is loaded (desktop only; it switches itself off on phones).
+- **Tests describing old behaviour (2):** the traffic mix is 50% keke / 30% cars / 20% motorcycles and trucks (no bus until a bus model is supplied), and the radio test now checks the audio files on disk instead of a manifest file that was never in the repo.
+- **Start-up size:** the restored code adds about 4 KB to the start-up download (353.0 to 356.8 KB brotli, budget 360). The opt-in keke diagnostics panel (`?debugKeke=1`) is no longer part of it.

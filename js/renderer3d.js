@@ -12,7 +12,6 @@ import { advanceInstancedRoadPattern } from './KanoInstancedRoadScroll.js';
 import { buildKekeEvidenceNamePaths, classifyKekeMeshEvidence, hasVisiblePathWithinRoot } from './KanoKekeStructureEvidence.js';
 import { inspectPlayerKekeRenderability } from './KanoPlayerKekeRuntimeGuard.js';
 import { capturePlayerKekeRecoveryPose } from './KanoPlayerKekeRecoveryTransform.js';
-import { createKekeRuntimeDiagnostics } from './KanoKekeRuntimeDiagnostics.js';
 import { measureKekeCameraDiagnostics } from './KanoKekeCameraDiagnostics.js';
 import { inspectKekeRenderState } from './KanoKekeRenderStateDiagnostics.js';
 
@@ -260,9 +259,16 @@ export class Renderer3D {
     this._nextLifeSceneAssetUpgradeAt = 0;
 
     this.ready = true;
-    // No on-screen UI is created unless the URL explicitly contains
-    // ?debugKeke=1. The opt-in panel helps capture real runtime evidence.
-    this._kekeRuntimeDiagnostics = createKekeRuntimeDiagnostics();
+    // No on-screen UI is created unless the URL explicitly contains ?debugKeke=1. The opt-in panel helps capture real
+    // runtime evidence, so its code is only downloaded when that flag is present: players never fetch it.
+    this._kekeRuntimeDiagnostics = null;
+    try {
+      if (new URLSearchParams(globalThis.location?.search || '').get('debugKeke') === '1') {
+        import('./KanoKekeRuntimeDiagnostics.js').then(({ createKekeRuntimeDiagnostics }) => {
+          if (!this.disposed) this._kekeRuntimeDiagnostics = createKekeRuntimeDiagnostics();
+        }).catch(() => {});
+      }
+    } catch { /* no URL available: diagnostics stay off */ }
     this.updatePlayerKekeDiagnostics(true);
   }
 

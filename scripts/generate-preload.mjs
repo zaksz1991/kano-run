@@ -24,6 +24,8 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   'js/KanoLifeCareerSettingsHub.js',
   // The sponsored-routes card and badge: fetched when a player opens CHALLENGES (KanoStartPages.js).
   'js/KanoSponsoredRoutesUi.js',
+  // Opt-in developer panel: renderer3d.js fetches it only when the address has ?debugKeke=1.
+  'js/KanoKekeRuntimeDiagnostics.js',
 ]);
 
 export function importsOf(file) {

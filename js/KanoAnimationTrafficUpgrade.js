@@ -2,6 +2,12 @@ import { kanoLateBoundMethod } from './KanoLateBound.js';
 import * as THREE from 'three';
 import { createGLTFLoader } from './createGLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import {
+  KANO_CHARACTER_STATIC_POSE_ENTER_DISTANCE,
+  KANO_CHARACTER_STATIC_POSE_EXIT_DISTANCE,
+  restoreSkinnedCharacterPose,
+  updateSkinnedCharacterRenderLodState,
+} from './KanoSkinnedCharacterRenderLOD.js';
 
 const CHARACTER_KEYS = new Set([
   'passenger',
@@ -421,6 +427,8 @@ export class KanoGLBAnimationManager {
     this.clipPromises = new Map();
     this.mixers = new Map();
     this.lastActiveRoots = new Set();
+    // No-clip idle characters have no mixer entry; their far-distance (static pose) state lives here, keyed by root.
+    this.fallbackLodStates = new Map();
     this.cachedActiveRoots = null;
     this.lastRootDiscoveryElapsed = -Infinity;
     this._mobileAnimationWorldPosition = new THREE.Vector3();
@@ -430,6 +438,8 @@ export class KanoGLBAnimationManager {
     this.upgradePedestriansWrapper = null;
     this.originalSyncZones = null;
     this.syncZonesWrapper = null;
+
+    if (typeof window !== 'undefined') window.__KANO_GLB_ANIMATION_MANAGER__ = this;   // read by the Performance Lab
 
     this.installSkeletonSafeCloning();
     this.installPedestrianModelFallbacks();
@@ -796,6 +806,11 @@ export class KanoGLBAnimationManager {
           lastMixerUpdateElapsed: -Infinity,
           nextDistanceCheckAt: -Infinity,
           mobileUpdateInterval: 0,
+          mobileDistanceSquared: NaN,
+          staticPoseActive: false,
+          staticPoseMeshCount: 0,
+          staticPoseBakeAttempted: false,
+          staticPoseBakeFailure: null,
         });
         root.userData.kanoAnimationState = 'playing';
       } catch (error) {
@@ -819,6 +834,7 @@ export class KanoGLBAnimationManager {
     const cameraPosition = this.renderer.camera?.position;
     if (!cameraPosition || typeof root?.getWorldPosition !== 'function') {
       entry.mobileUpdateInterval = 1 / 30;
+      entry.mobileDistanceSquared = NaN;
       return entry.mobileUpdateInterval;
     }
 
@@ -830,6 +846,7 @@ export class KanoGLBAnimationManager {
     const dy = position.y - cameraPosition.y;
     const dz = position.z - cameraPosition.z;
     const distanceSquared = dx * dx + dy * dy + dz * dz;
+    entry.mobileDistanceSquared = distanceSquared;   // also drives the far-idle static-pose LOD
 
     entry.mobileUpdateInterval = distanceSquared < 256
       ? 0
@@ -879,6 +896,7 @@ export class KanoGLBAnimationManager {
 
     for (const [root, entry] of this.mixers) {
       if (!this.lastActiveRoots.has(root) || !root.parent) {
+        if (entry.staticPoseActive) restoreSkinnedCharacterPose(root);
         entry.action.stop();
         entry.mixer.stopAllAction();
         entry.mixer.uncacheRoot(root);
@@ -911,6 +929,17 @@ export class KanoGLBAnimationManager {
       }
 
       const animationInterval = this.mobileAnimationInterval(root, entry);
+      // Far idle people keep their real model but stop being skinned: the current pose is baked once and the mixer is skipped.
+      updateSkinnedCharacterRenderLodState(root, entry, {
+        mobile: true,
+        role: entry.role,
+        distanceSquared: entry.mobileDistanceSquared,
+        THREE,
+      });
+      if (entry.staticPoseActive) {
+        entry.pendingElapsed = 0;
+        continue;
+      }
       entry.pendingElapsed = Math.min(0.25, entry.pendingElapsed + dt);
       if (
         animationInterval <= 0 ||
@@ -921,6 +950,14 @@ export class KanoGLBAnimationManager {
         entry.mixer.update(entry.pendingElapsed);
         entry.pendingElapsed = 0;
         entry.lastMixerUpdateElapsed = this.elapsed;
+      }
+    }
+
+    // Release the far-pose state of no-clip characters that left the scene.
+    for (const [root, state] of this.fallbackLodStates) {
+      if (!this.lastActiveRoots.has(root) || !root.parent) {
+        if (state.staticPoseActive) restoreSkinnedCharacterPose(root);
+        this.fallbackLodStates.delete(root);
       }
     }
 
@@ -946,6 +983,16 @@ export class KanoGLBAnimationManager {
       const fallback = root.userData.kanoFallbackAnimation;
       if (this.mobile) {
         const animationInterval = this.mobileAnimationInterval(root, fallback);
+        // The same far-idle rule as mixer-backed people: no-clip idle characters also stop being skinned when far away.
+        const role = activeRoots.get(root) || 'walk';
+        this.fallbackLodStates.set(root, fallback);
+        updateSkinnedCharacterRenderLodState(root, fallback, {
+          mobile: true,
+          role,
+          distanceSquared: fallback.mobileDistanceSquared,
+          THREE,
+        });
+        if (fallback.staticPoseActive) continue;
         if (
           animationInterval > 0 &&
           this.elapsed - (fallback.lastUpdateElapsed ?? -Infinity) < animationInterval
@@ -961,11 +1008,85 @@ export class KanoGLBAnimationManager {
     }
   }
 
+  /**
+   * Counts for the Performance Lab: how many characters are idle or walking, how many far idle ones are drawn as a baked
+   * static pose instead of a skinned mesh, and why any bake was refused. Read-only; walks the active roots once per call.
+   */
+  getCharacterRenderLodDiagnostics() {
+    const enterDistance = KANO_CHARACTER_STATIC_POSE_ENTER_DISTANCE;
+    const exitDistance = KANO_CHARACTER_STATIC_POSE_EXIT_DISTANCE;
+    const report = {
+      activeCharacterRoots: 0, idleCharacterRoots: 0, walkCharacterRoots: 0,
+      farIdleRoots: 0, nearIdleRoots: 0, hysteresisIdleRoots: 0,
+      idleWithoutMixerRoots: 0, idleLoadingRoots: 0, idleNoClipRoots: 0, idleFailedRoots: 0,
+      idleAwaitingDistanceRoots: 0, idleBakeNotAttemptedRoots: 0,
+      idleFallbackLodRoots: 0, idleFallbackBakedRoots: 0, idleFallbackBakeFailures: 0,
+      staticPoseCharacterRoots: 0, staticPoseMeshes: 0, staticPoseBakeFailures: 0, staticPoseBakeFailureReasons: {},
+      renderedSkinnedMeshes: 0, remainingSkinnedMeshes: 0,
+      nearestIdleDistance: null, farthestIdleDistance: null,
+      mobile: this.mobile,
+    };
+    if (this.disposed) return report;
+
+    const roots = this.cachedActiveRoots || this.collectAnimatedRoots();
+    for (const [root, role] of roots) {
+      report.activeCharacterRoots += 1;
+      const mixerEntry = this.mixers.get(root);
+      const fallback = this.fallbackLodStates.get(root) || null;
+      const state = mixerEntry || fallback;
+
+      if (state?.staticPoseActive) {
+        report.staticPoseCharacterRoots += 1;
+        report.staticPoseMeshes += Number(state.staticPoseMeshCount) || 0;
+      }
+      if (state?.staticPoseBakeFailure) {
+        report.staticPoseBakeFailures += 1;
+        const reason = String(state.staticPoseBakeFailure);
+        report.staticPoseBakeFailureReasons[reason] = (report.staticPoseBakeFailureReasons[reason] || 0) + 1;
+      }
+      if (fallback) {
+        report.idleFallbackLodRoots += 1;
+        if (fallback.staticPoseActive) report.idleFallbackBakedRoots += 1;
+        if (fallback.staticPoseBakeFailure) report.idleFallbackBakeFailures += 1;
+      }
+
+      root.traverse((node) => {
+        if (!node.isSkinnedMesh) return;
+        // A baked source stays in the hierarchy (off the camera layer) so it can be restored: it is retained, not drawn.
+        if (node.userData?.kanoStaticPoseLodState) report.remainingSkinnedMeshes += 1;
+        else report.renderedSkinnedMeshes += 1;
+      });
+
+      if (role !== 'idle') { report.walkCharacterRoots += 1; continue; }
+      report.idleCharacterRoots += 1;
+      if (!mixerEntry) {
+        report.idleWithoutMixerRoots += 1;
+        const animationState = root.userData?.kanoAnimationState;
+        if (animationState === 'no-clips') report.idleNoClipRoots += 1;
+        else if (animationState === 'failed') report.idleFailedRoots += 1;
+        else report.idleLoadingRoots += 1;
+      }
+
+      const distanceSquared = Number(state?.mobileDistanceSquared);
+      if (!Number.isFinite(distanceSquared)) { report.idleAwaitingDistanceRoots += 1; continue; }
+      const distance = Math.sqrt(distanceSquared);
+      if (report.nearestIdleDistance === null || distance < report.nearestIdleDistance) report.nearestIdleDistance = Number(distance.toFixed(1));
+      if (report.farthestIdleDistance === null || distance > report.farthestIdleDistance) report.farthestIdleDistance = Number(distance.toFixed(1));
+      if (distance >= enterDistance) {
+        report.farIdleRoots += 1;
+        if (!state.staticPoseActive && !state.staticPoseBakeAttempted) report.idleBakeNotAttemptedRoots += 1;
+      } else if (distance <= exitDistance) report.nearIdleRoots += 1;
+      else report.hysteresisIdleRoots += 1;
+    }
+    return report;
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
 
     for (const [root, entry] of this.mixers) {
+      if (entry.staticPoseActive) restoreSkinnedCharacterPose(root);
       entry.action.stop();
       entry.mixer.stopAllAction();
       entry.mixer.uncacheRoot(root);
@@ -976,6 +1097,13 @@ export class KanoGLBAnimationManager {
         // Root may have been removed during renderer disposal.
       }
     }
+
+    // No-clip characters baked to a static pose get their real skinned meshes back before the state is released.
+    for (const [root, state] of this.fallbackLodStates) {
+      if (state.staticPoseActive) restoreSkinnedCharacterPose(root);
+    }
+    this.fallbackLodStates.clear();
+    if (typeof window !== 'undefined' && window.__KANO_GLB_ANIMATION_MANAGER__ === this) delete window.__KANO_GLB_ANIMATION_MANAGER__;
 
     this.mixers.clear();
     this.clipPromises.clear();
