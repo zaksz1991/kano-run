@@ -6,7 +6,7 @@ const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('index.html', root), 'utf8');
 const bridge = readFileSync(new URL('js/KanoNorthernDriverSeasonalEnvironmentBridge.js', root), 'utf8');
 const core = readFileSync(new URL('js/KanoNorthernDriverSeasonalBridgeCore.js', root), 'utf8');
-const sources = [...html.matchAll(/<script\s+type="module"\s+src="([^"]+)"\s*><\/script>/g)].map(match => match[1]);
+const sources = [...html.matchAll(/<script\s+type="module"\s+(?:data-click="life"\s+)?src="([^"]+)"\s*><\/script>/g)].map(match => match[1]);
 
 test('runtime audit and launch recovery precede the seasonal bridge, while core patches precede the direct main entry', () => {
   assert.equal(sources[0], '/js/KanoLifeRuntimeAudit.js');

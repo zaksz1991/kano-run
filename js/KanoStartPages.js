@@ -1,4 +1,5 @@
 import { save } from './storage.js';
+import { nextUnlock } from './KanoLifeGate.js';
 /**
  * Start screen pages. The start screen used to be one long scrolling column (title, handler, route, actions, wallet, career, extras,
  * tribe challenges, credits). It is now three pages with a tab bar: PLAY, CAREER and MORE. Other modules keep adding their own
@@ -12,7 +13,7 @@ const PAGES = [
 ];
 
 const PLAY = '.brand-mark,.eyebrow,h1,.subtitle,.kano-keke-hero,.start-fields,.start-actions,#kano-resume-run-button,.kano-legal';
-const CAREER = '.start-meta,#kano-career-progress,#kano-economy-guidance,#kano-social-drama-btn,#life-career-btn,.kano-wallet,.kano-daily';
+const CAREER = '#kano-life-lock,.start-meta,#kano-career-progress,#kano-economy-guidance,#kano-social-drama-btn,#life-career-btn,.kano-wallet,.kano-daily';
 
 function css() {
   if (document.getElementById('kano-start-pages-css')) return;
@@ -109,13 +110,14 @@ function roadChoice(card) {
 function missionsPanel(card) {
   let el = card.querySelector('#kano-missions-panel');
   if (!el) { el = document.createElement('div'); el.id = 'kano-missions-panel'; el.dataset.kp = 'missions'; card.appendChild(el); }
-  let t = {};
-  try { t = save.tribeChallenges || {}; } catch (_) { /* optional */ }
-  const done = Object.values(t).reduce((a, v) => a + (Number(v?.completed) || 0), 0);
-  const cur = Math.min(10, done + 1);
+  // The level shown here is the same mission level as the board in the run (save.driveMissionLevel).
+  const cur = Math.max(1, Math.min(20, Math.floor(Number(save.driveMissionLevel) || 1)));
+  const done = cur - 1;
+  const nu = nextUnlock(cur);
+  const nuText = nu ? ` Next reward: ${nu.name} at level ${nu.level}.` : '';
   const money = Math.floor(Number(save.money) || 0).toLocaleString();
   const row = (title, text, ok) => `<div class="m${ok ? ' done' : ''}"><b>${ok ? '✅ ' : '▶ '}${title}</b><span>${text}</span></div>`;
-  const html = `<h3>YOUR MISSION NOW</h3>${row('Level ' + cur + ' challenge', 'Finish it to unlock Level ' + Math.min(10, cur + 1) + '. Every level is harder and pays more.', false)}
+  const html = `<h3>YOUR MISSION NOW</h3>${row('Level ' + cur + ' challenge', 'Finish it to open Level ' + Math.min(20, cur + 1) + '. Every level is harder and pays more.' + nuText, false)}
 <h3>MISSION ACCOMPLISHED</h3>${row(done + ' challenge level' + (done === 1 ? '' : 's') + ' finished', done ? 'Well done. Keep going for the next level.' : 'Nothing finished yet. Start a run and complete your first challenge.', done > 0)}
 <h3>HOW IT WORKS</h3>
 ${row('Passengers', 'Look for the green PICK UP sign on the side of the road. Pull over onto the grey shoulder beside it and wait for them to board.', false)}
@@ -146,6 +148,8 @@ function classify(card) {
 
 function show(screen, page) {
   screen.dataset.kpage = page;
+  // The sponsored-routes card is only fetched when someone opens CHALLENGES.
+  if (page === 'more') import('./KanoSponsoredRoutesUi.js').catch(() => {});
   screen.querySelectorAll('#kano-start-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.page === page)));
   const card = screen.querySelector('.start-card');
   if (card) { missionsPanel(card); card.scrollTop = 0; }

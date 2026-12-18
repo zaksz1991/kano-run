@@ -41,6 +41,69 @@
    "color": "#7247a8",
    "price": 3200,
    "blurb": "A standout custom paint"
+  },
+  {
+   "id": "kano-taxi",
+   "name": "Kano Taxi",
+   "color": "#ffe600",
+   "price": 3000,
+   "store": true,
+   "collection": "Kano Taxi Pack",
+   "blurb": "Bright taxi yellow, seen from far"
+  },
+  {
+   "id": "harmattan-sand",
+   "name": "Harmattan Sand",
+   "color": "#c9a66b",
+   "price": 3600,
+   "store": true,
+   "collection": "Northern Heritage",
+   "blurb": "The dusty dry-season finish"
+  },
+  {
+   "id": "indigo-dye-pit",
+   "name": "Indigo Dye-Pit",
+   "color": "#38368f",
+   "price": 4200,
+   "store": true,
+   "collection": "Northern Heritage",
+   "blurb": "Deep indigo from the Kofar Mata dye pits"
+  },
+  {
+   "id": "festival-orange",
+   "name": "Festival Orange",
+   "color": "#e8731a",
+   "price": 4400,
+   "store": true,
+   "collection": "Festival Paints",
+   "blurb": "Bold colour for celebration days"
+  },
+  {
+   "id": "durbar-crimson",
+   "name": "Durbar Crimson",
+   "color": "#9b1b30",
+   "price": 4800,
+   "store": true,
+   "collection": "Festival Paints",
+   "blurb": "The colour of the Sallah durbar"
+  },
+  {
+   "id": "sallah-teal",
+   "name": "Sallah Teal",
+   "color": "#0f8f8a",
+   "price": 5200,
+   "store": true,
+   "collection": "Festival Paints",
+   "blurb": "Fresh Sallah-morning teal"
+  },
+  {
+   "id": "golden-keke",
+   "name": "Golden Keke",
+   "color": "#d99a00",
+   "price": 6500,
+   "store": true,
+   "collection": "Golden Keke",
+   "blurb": "A deep, rich gold finish"
   }
  ]
 }

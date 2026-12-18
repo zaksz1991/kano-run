@@ -9,7 +9,7 @@ const html = read('index.html');
 const audit = read('js/KanoLifeRuntimeAudit.js');
 const hub = read('js/KanoLifeCareerSettingsHub.js');
 const recovery = read('js/KanoAppLaunchRecovery.js');
-const sourcePaths = [...html.matchAll(/<script\s+type="module"\s+src="([^"]+)"\s*><\/script>/g)].map(match => match[1]);
+const sourcePaths = [...html.matchAll(/<script\s+type="module"\s+(?:data-click="life"\s+)?src="([^"]+)"\s*><\/script>/g)].map(match => match[1]);
 
 function relativeImports(source) {
   return [...source.matchAll(/(?:from\s*|import\s*(?:\(\s*)?)['"]([^'"]+)['"]/g)]

@@ -41,7 +41,8 @@ test('reaching a mission level opens its paint or driver once', () => {
   assert.ok(save.unlocks.includes('radio-lover'));
   assert.ok(!save.unlockedPaints.includes('night-blue'), 'level 8 is not reached yet');
   grantMissionUnlocks(20);
-  assert.equal(save.unlockedPaints.length, PAINTS.length, 'every paint is open by level 18');
+  assert.equal(save.unlockedPaints.length, PAINTS.filter(p => !p.store).length, 'every mission paint is open by level 18 (store paints are bought, not earned)');
+  assert.ok(PAINTS.filter(p => p.store).every(p => !save.unlockedPaints.includes(p.id)), 'a mission level never hands out a store paint');
   assert.ok(save.unlocks.includes('mayen-mata') && save.unlocks.includes('dan-yaro'));
 });
 

@@ -3,6 +3,8 @@ import { checkRun } from './_run-check.js';
 
 const VALID_TRIBES = new Set(['hausa', 'yoruba', 'igbo']);
 const VALID_MODES = new Set(['career', 'timeAttack', 'fuel', 'matchDrop', 'potholes', 'freeRoam']);
+// Sponsored route challenges (js/KanoSponsoredRoutes.js). Each has its own board; a test keeps this list in step with the game.
+const VALID_CHALLENGES = new Set(['zoo-road', 'sabon-gari', 'market-rush']);
 const KEY_PREFIX = 'kano-life:leaderboard:v1';
 const MAX_ROWS = 500;
 const MAX_LIMIT = 20;
@@ -72,7 +74,16 @@ async function redisPipeline(commands) {
 }
 
 function scoreKey(board) {
-  return board === 'all' ? `${KEY_PREFIX}:all` : `${KEY_PREFIX}:tribe:${board}`;
+  if (board === 'all') return `${KEY_PREFIX}:all`;
+  if (board.startsWith('challenge:')) return `${KEY_PREFIX}:${board}`;
+  return `${KEY_PREFIX}:tribe:${board}`;
+}
+
+/** 'all', a tribe, or 'challenge:<id>' for a known sponsored challenge; null for anything else. */
+function parseBoard(requested) {
+  if (requested === 'all' || VALID_TRIBES.has(requested)) return requested;
+  const match = /^challenge:([a-z0-9-]{1,30})$/.exec(requested);
+  return match && VALID_CHALLENGES.has(match[1]) ? requested : null;
 }
 
 
@@ -171,7 +182,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     const url = new URL(req.url || '/api/leaderboard', 'https://kano-run.vercel.app');
     const requestedBoard = String(url.searchParams.get('board') || 'all').toLowerCase();
-    const board = requestedBoard === 'all' || VALID_TRIBES.has(requestedBoard) ? requestedBoard : null;
+    const board = parseBoard(requestedBoard);
     if (!board) return sendJson(res, 400, { ok: false, error: 'invalid_board' });
     const requestedLimit = Number(url.searchParams.get('limit') || 10);
     const limit = Number.isFinite(requestedLimit) ? Math.min(MAX_LIMIT, Math.max(1, Math.floor(requestedLimit))) : 10;
@@ -195,6 +206,9 @@ export default async function handler(req, res) {
   const runId = String(body?.runId || '');
   const tribe = String(body?.tribe || '').toLowerCase();
   const mode = String(body?.mode || 'career');
+  // optional: the sponsored challenge this run finished (anything not on the list is ignored, never an error)
+  const challengeRaw = String(body?.challenge || '').toLowerCase();
+  const challenge = VALID_CHALLENGES.has(challengeRaw) ? challengeRaw : '';
   const scoreValue = Number(body?.score);
   const distanceValue = Number(body?.distance);
   if (!ID_PATTERN.test(sessionId) || !ID_PATTERN.test(runId)) {
@@ -232,6 +246,7 @@ export default async function handler(req, res) {
       tribe,
       driver,
       mode,
+      ...(challenge ? { challenge } : {}),
       submittedAt,
     };
     // Encoding the row as the sorted-set member makes a repeated request for
@@ -239,12 +254,17 @@ export default async function handler(req, res) {
     const member = JSON.stringify(row);
     const allKey = scoreKey('all');
     const tribeKey = scoreKey(tribe);
-    const results = await redisPipeline([
+    const commandList = [
       ['ZADD', allKey, String(row.score), member],
       ['ZADD', tribeKey, String(row.score), member],
       ['ZREMRANGEBYRANK', allKey, '0', String(-MAX_ROWS - 1)],
       ['ZREMRANGEBYRANK', tribeKey, '0', String(-MAX_ROWS - 1)],
-    ]);
+    ];
+    if (challenge) {
+      const challengeKey = scoreKey(`challenge:${challenge}`);
+      commandList.push(['ZADD', challengeKey, String(row.score), member], ['ZREMRANGEBYRANK', challengeKey, '0', String(-MAX_ROWS - 1)]);
+    }
+    const results = await redisPipeline(commandList);
     const commands = results.map((entry) => Number(entry?.result) || 0);
     return sendJson(res, 201, { ok: true, row, stored: true, commands });
   } catch (error) {

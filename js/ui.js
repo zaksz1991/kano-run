@@ -947,9 +947,27 @@ export class UI {
       );
     }
 
+    // The keke store (paints with `store`) has its own list below the regular paints, grouped by collection.
+    let storeHost = this.el('garage-store');
+    if (!storeHost) {
+      const heading = document.createElement('h3');
+      heading.id = 'garage-store-title';
+      heading.textContent = 'KEKE STORE';
+      const note = document.createElement('p');
+      note.id = 'garage-store-note';
+      note.className = 'garage-wallet-line';
+      note.textContent = 'Extra finishes, paid for with your banked wallet. Collections: Northern Heritage, Festival Paints, Kano Taxi Pack and Golden Keke.';
+      storeHost = document.createElement('div');
+      storeHost.className = 'garage-list';
+      storeHost.id = 'garage-store';
+      paintsHost.after(heading, note, storeHost);
+    }
+    storeHost.replaceChildren();
+
     for (const paint of PAINTS) {
       const owned = (save.unlockedPaints || ['gold']).includes(paint.id);
       const selected = save.paint === paint.color;
+      const host = paint.store ? storeHost : paintsHost;
 
       const buttonText = selected
         ? 'SELECTED'
@@ -958,9 +976,9 @@ export class UI {
           : `UNLOCK · ₦${paint.price.toLocaleString()}`;
 
       this.addGarageItem(
-        paintsHost,
+        host,
         paint.name,
-        `${paint.blurb}${owned ? '' : ` · Cost ₦${paint.price.toLocaleString()}${missionUnlockLevel('paint', paint.id) ? ` · or 🔓 reach mission level ${missionUnlockLevel('paint', paint.id)}` : ''}`}`,
+        `${paint.collection ? `${paint.collection} · ` : ''}${paint.blurb}${owned ? '' : ` · Cost ₦${paint.price.toLocaleString()}${missionUnlockLevel('paint', paint.id) ? ` · or 🔓 reach mission level ${missionUnlockLevel('paint', paint.id)}` : ''}`}`,
         buttonText,
         selected,
         () => {

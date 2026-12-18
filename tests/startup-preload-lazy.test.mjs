@@ -23,7 +23,7 @@ test('developer-only and timer-delayed screens are not downloaded ahead of the g
   ]) {
     assert.ok(!list.includes(lazy), `${lazy} should load on demand, not at start-up`);
   }
-  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 5);
+  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 7);
 });
 
 test('the lazy screens are still loaded by main.js when their moment comes', () => {

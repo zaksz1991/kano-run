@@ -116,6 +116,7 @@ function normalizeRunRecord(run, saveObject) {
     driver: cleanDisplayName(run.driver || 'RuffNeck') || 'RuffNeck',
     mode,
     tribe,
+    challenge: typeof run.challenge === 'string' && /^[a-z0-9-]{1,30}$/.test(run.challenge) ? run.challenge : undefined,
     submittedAt: Number.isFinite(dateValue) && dateValue > 0 ? Math.floor(dateValue) : Date.now(),
   };
 }
@@ -147,6 +148,7 @@ function enqueueCompletedRuns(saveObject) {
         driver: payloadRecord.driver,
         mode: payloadRecord.mode,
         tribe: payloadRecord.tribe,
+        challenge: payloadRecord.challenge,
         submittedAt: payloadRecord.submittedAt,
       },
     };

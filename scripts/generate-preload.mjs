@@ -20,6 +20,10 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   'js/KanoLifeRootCauseRepair.js',
   // Only MEDIUM and above load it (KanoGraphics.js); a LOW phone never downloads it.
   'js/KanoVisualUpgrade.js',
+  // index.html loads it as its own script after the keke; KanoLifeGate.js fetches it early only if a locked player taps Settings first.
+  'js/KanoLifeCareerSettingsHub.js',
+  // The sponsored-routes card and badge: fetched when a player opens CHALLENGES (KanoStartPages.js).
+  'js/KanoSponsoredRoutesUi.js',
 ]);
 
 export function importsOf(file) {

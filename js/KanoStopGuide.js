@@ -6,6 +6,7 @@
 import { Game } from './game.js';
 import { save, persist } from './storage.js';
 import { grantMissionUnlocks } from './progression.js';
+import { lifeUnlockedByLevel, LIFE_UNLOCK_NAME } from './KanoLifeGate.js';
 import { ROUTES } from './config.js';
 
 const PATCH = Symbol.for('kano.life.stopGuide.v1');
@@ -71,13 +72,15 @@ function bump(game, amount) {
     try {
       save.driveMissionLevel = nextLevel;
       opened = grantMissionUnlocks(nextLevel);
+      if (lifeUnlockedByLevel(challenge.level, nextLevel)) opened.push(LIFE_UNLOCK_NAME);
       persist(); // the level must survive closing the browser mid-run
+      try { window.dispatchEvent(new CustomEvent('kano:mission-level-changed', { detail: { level: nextLevel } })); } catch (_) { /* optional */ }
     } catch (_) { /* optional */ }
     game.ui?.toast?.(`Mission level ${challenge.level} complete! +${naira(challenge.reward)}. Level ${nextLevel} is next.`);
     if (opened.length) {
       challenge.unlocked = opened.join(' + ');
       // Say it after the mission toast, which would otherwise be replaced at once.
-      setTimeout(() => game.ui?.toast?.(`🔓 Unlocked: ${challenge.unlocked} · open the garage to use it`), 2700);
+      setTimeout(() => game.ui?.toast?.(`🔓 Unlocked: ${challenge.unlocked} · ${opened.some((n) => n !== LIFE_UNLOCK_NAME) ? 'open the garage to use it' : 'open MY LIFE on the start screen'}`), 2700);
     }
     challenge.until = Date.now() + 6000;
   }

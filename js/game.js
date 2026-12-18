@@ -707,6 +707,9 @@ export class Game {
   }
 
   dailyAdd(key, amount) {
+    // Only a run that started a sponsored challenge has `s.sponsored`; the code that handles it loads when CHALLENGES is opened.
+    if (this.s?.sponsored) window.kanoSponsored?.add(this, key, amount);
+
     const newlyReady = addDailyMissionProgress(
       key,
       amount,
@@ -3910,6 +3913,8 @@ export class Game {
       seconds: s.elapsed,
       driver: this.driver.name,
       mode: this.mode,
+      // set only when a sponsored route challenge was finished in this run
+      challenge: (s.sponsored && window.kanoSponsored?.finish(this)) || '',
     });
 
     const board = submitTribe({

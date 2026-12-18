@@ -3,6 +3,8 @@ import { ROUTES, DRIVERS, RADIO, PAINTS } from './config.js';
 // Keep the established save key so existing player wallets and progress survive.
 const STORAGE_KEY = 'kano-life-save-v4';
 const MAX_BANKING_TRANSACTIONS = 50;
+// A finished sponsored-route challenge puts its id on the run record (see KanoSponsoredRoutes.js).
+const isChallengeId = (value) => typeof value === 'string' && /^[a-z0-9-]{1,30}$/.test(value);
 
 const freshSave = () => ({
   money: 1200,
@@ -143,6 +145,7 @@ export function normaliseSave(parsed = {}) {
           ? Number(entry.distance.toFixed(3)) : 0,
         driver: typeof entry.driver === 'string' ? entry.driver.slice(0, 60) : 'Ruffneck',
         mode: typeof entry.mode === 'string' ? entry.mode.slice(0, 30) : 'career',
+        ...(isChallengeId(entry.challenge) ? { challenge: entry.challenge } : {}),
         date: typeof entry.date === 'string' ? entry.date.slice(0, 40) : new Date().toISOString(),
       }))
     : [];
@@ -388,6 +391,7 @@ export function bankRun(run = {}) {
     ...(Number.isFinite(run.seconds) && run.seconds >= 0 ? { seconds: Math.round(run.seconds) } : {}),
     driver: typeof run.driver === 'string' ? run.driver.slice(0, 60) : 'Ruffneck',
     mode: typeof run.mode === 'string' ? run.mode.slice(0, 30) : 'career',
+    ...(isChallengeId(run.challenge) ? { challenge: run.challenge } : {}),
     date: new Date().toISOString(),
   }, ...(Array.isArray(save.lastRuns) ? save.lastRuns : [])].slice(0, 20);
 

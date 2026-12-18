@@ -48,7 +48,15 @@ export const PAINTS=[
 {id:'desert-red',name:'Desert Red',color:'#b94235',price:1400,blurb:'Market-road red'},
 {id:'night-blue',name:'Night Blue',color:'#245a9a',price:1900,blurb:'Blue-hour finish'},
 {id:'clean-white',name:'Clean White',color:'#ece8dc',price:2400,blurb:'Fresh paint, careful driver'},
-{id:'royal-purple',name:'Royal Purple',color:'#7247a8',price:3200,blurb:'A standout custom paint'}
+{id:'royal-purple',name:'Royal Purple',color:'#7247a8',price:3200,blurb:'A standout custom paint'},
+// The keke store: extra finishes bought with banked naira only (no real money). `store` puts them in the garage store, `collection` groups them.
+{id:'kano-taxi',name:'Kano Taxi',color:'#ffe600',price:3000,store:true,collection:'Kano Taxi Pack',blurb:'Bright taxi yellow, seen from far'},
+{id:'harmattan-sand',name:'Harmattan Sand',color:'#c9a66b',price:3600,store:true,collection:'Northern Heritage',blurb:'The dusty dry-season finish'},
+{id:'indigo-dye-pit',name:'Indigo Dye-Pit',color:'#38368f',price:4200,store:true,collection:'Northern Heritage',blurb:'Deep indigo from the Kofar Mata dye pits'},
+{id:'festival-orange',name:'Festival Orange',color:'#e8731a',price:4400,store:true,collection:'Festival Paints',blurb:'Bold colour for celebration days'},
+{id:'durbar-crimson',name:'Durbar Crimson',color:'#9b1b30',price:4800,store:true,collection:'Festival Paints',blurb:'The colour of the Sallah durbar'},
+{id:'sallah-teal',name:'Sallah Teal',color:'#0f8f8a',price:5200,store:true,collection:'Festival Paints',blurb:'Fresh Sallah-morning teal'},
+{id:'golden-keke',name:'Golden Keke',color:'#d99a00',price:6500,store:true,collection:'Golden Keke',blurb:'A deep, rich gold finish'}
 ];
 // Finishing mission levels opens the garage. `level` is the mission level you must have reached
 // (finishing level 1 takes you to level 2, so the first reward arrives after your first mission).
@@ -62,5 +70,8 @@ export const MISSION_UNLOCKS=[
 {level:15,kind:'driver',id:'dan-yaro'},
 {level:18,kind:'paint',id:'royal-purple'}
 ];
+// MY LIFE (Life & Career, People & Relationships, family, jobs, skills) opens at this mission level.
+// Settings stay reachable at every level.
+export const LIFE_UNLOCK_LEVEL=5;
 export const missionUnlockLevel=(kind,id)=>MISSION_UNLOCKS.find(u=>u.kind===kind&&u.id===id)?.level||0;
 export const DAILY_MISSION_POOL=MISSION_POOL.filter(m=>['drops','boards','fares','matchedDrops','nearMisses','distance','checkpoints','refills','vip','combo','aishat','streak','richDramas','endFuel','endCondition','potholesClean'].includes(m.key));
