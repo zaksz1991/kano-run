@@ -387,7 +387,10 @@ function animateStreetLife(renderer, dt) {
     actor.position.y = actor.userData.kanoStreetWalkBaseY + Math.abs(Math.sin(phase * 2)) * 0.025;
     // Face the way he is walking (the GLB front is +z), and step the legs by distance covered so the feet never skate.
     const frontSign = actor.children[0]?.userData?.kanoFrontSign || 1;
-    const faceYaw = (pedestrian.walkDirection * frontSign < 0 ? Math.PI : 0) + Math.sin(time * 0.38 + pedestrian.phase) * 0.035;
+    // A person standing at a stall, a bus stop or the kerb of a crossing (KanoCityLife.js) is turned by that module.
+    const faceYaw = (Number.isFinite(pedestrian.kcFaceYaw)
+      ? pedestrian.kcFaceYaw
+      : (pedestrian.walkDirection * frontSign < 0 ? Math.PI : 0)) + Math.sin(time * 0.38 + pedestrian.phase) * 0.035;
     actor.rotation.y += Math.atan2(Math.sin(faceYaw - (actor.rotation.y || 0)), Math.cos(faceYaw - (actor.rotation.y || 0))) * Math.min(1, dt * 3);
     actor.userData.kanoStrideRad = (actor.userData.kanoStrideRad || pedestrian.phase) + Math.abs(pedestrian.walkSpeed * pedestrian.walkDirection) * dt * 4.5;
     const bakedBody = actor.userData.kanoRealPerson ? actor.children[0]?.children?.[0] : null;

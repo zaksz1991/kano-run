@@ -1,0 +1,7 @@
+{
+  "about": "Street sound layers for Kano Run. Add recordings of your own to public/assets/models/audio/ and list the file names here. They fade in where they belong and are only downloaded once the keke has arrived. Nothing is generated: with empty lists there is no market, crowd, street or night bed.",
+  "market": [],
+  "crowd": [],
+  "street": [],
+  "night": []
+}

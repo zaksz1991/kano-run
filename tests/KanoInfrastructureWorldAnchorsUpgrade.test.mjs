@@ -85,3 +85,8 @@ test('persistent visual pool is bounded and audit checks player-parenting', () =
   assert.match(source, /parentedToPlayer/);
   assert.match(source, /window\.kanoInfrastructureWorldAnchorAudit/);
 });
+
+test('a rebuilt set of street people replaces the old records instead of reusing them', () => {
+  // same index, new actor: the stale record has to go, or the new person is never anchored
+  assert.match(source, /previous\.node !== actor\) records\.delete\(key\)/);
+});

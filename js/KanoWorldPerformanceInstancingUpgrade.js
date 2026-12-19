@@ -36,6 +36,11 @@ import('./KanoStartRestyle.js').catch(() => {});
 import('./KanoStopGuide.js').catch(() => {});
 import('./KanoKarotaEnforcement.js').catch(() => {});
 import('./KanoStreetRhythmUpgrade.js').catch(() => {});
+// Kano Run city: traffic that keeps its distance and changes lane, people put back on the road at stalls, bus stops and
+// crossings, a market stretch, and the street's horns (from your horn.mp3). Each is optional: a failure here never stops the game.
+import('./KanoCityFlow.js').catch(() => {});
+import('./KanoCityLife.js').catch(() => {});
+import('./KanoCityAmbience.js').catch(() => {});
 import('./KanoKekeArgument.js').catch(() => {});
 import('./KanoZoneTags.js').catch(() => {});
 import('./KanoCashHandover.js').catch(() => {});

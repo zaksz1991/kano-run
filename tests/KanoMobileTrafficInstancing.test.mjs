@@ -24,5 +24,5 @@ test('instancing does not remove gameplay traffic from state or alter collision 
   assert.match(source, /const traffic = Array\.isArray\(state\.traffic\) \? state\.traffic : \[\]/);
   assert.match(source, /this\.models\?\.getInstance\(key\)/);
   assert.match(source, /actor\.position\.set\(/);
-  assert.match(source, /actor\.rotation\.y = vehicle\.direction === -1 \? Math\.PI : 0/);
+  assert.match(source, /actor\.rotation\.y = \(vehicle\.direction === -1 \? Math\.PI : 0\)( \+ \(Number\(vehicle\.visualYaw\) \|\| 0\))?/);
 });

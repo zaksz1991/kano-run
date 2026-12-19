@@ -207,14 +207,14 @@ function anchorSidewalkPedestrians(renderer, km) {
 
     actor.userData ||= {};
     actor.userData.kanoStep98InitialZ = actor.position.z;
-    const record = addAnchorRecord(
-      renderer,
-      actor,
-      'sidewalk-pedestrian',
-      `sidewalk-pedestrian:${pedestrian.index ?? pedestrians.indexOf(pedestrian)}`,
-      km,
-      { pedestrian },
-    );
+    const key = `sidewalk-pedestrian:${pedestrian.index ?? pedestrians.indexOf(pedestrian)}`;
+    // The street people can be rebuilt (late-loading layers, a new people set). The new
+    // actors reuse the old indices, so the old records would still be found under the same
+    // key and the new people would never be anchored: they drifted off by themselves.
+    const records = getRecords(renderer);
+    const previous = records.get(key);
+    if (previous && previous.node !== actor) records.delete(key);
+    const record = addAnchorRecord(renderer, actor, 'sidewalk-pedestrian', key, km, { pedestrian });
     if (!record) continue;
     actor.userData.kanoStep98InitialAnchorKm = record.anchorKm;
     record.initialZ = actor.position.z;

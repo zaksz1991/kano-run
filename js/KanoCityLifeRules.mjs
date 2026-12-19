@@ -1,0 +1,194 @@
+/**
+ * Kano Run city life: the rules, with no browser or three.js in them so they can be tested on their own.
+ *
+ *  - traffic keeps a following distance and only changes lane when the next lane is really free
+ *  - market districts come and go along the route
+ *  - roadside people pick a place to be (a stall, a bus stop, the kerb at a crossing) when they are put back on the road
+ *  - how often drivers honk, and how loud each kind of street sound should be
+ */
+
+export const WORLD_UNITS_PER_KM = 1008; // the renderer's road units in one kilometre
+export const DEPTH_METRES = 88;         // one unit of traffic "depth" is 88 m of road
+
+export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+// --------------------------------------------------------------------------------------------------------------------
+// Traffic
+// --------------------------------------------------------------------------------------------------------------------
+
+/** Rough body length (m) of each traffic type, used for the gap between bumpers. */
+export const VEHICLE_LENGTH_M = Object.freeze({
+  keke: 2.7, motorcycle: 2.1, car: 4.5, taxi: 4.5, suv: 4.8, police: 4.7, karota: 4.7, truck: 7.8, bus: 9.4,
+});
+export const vehicleLengthM = (type) => VEHICLE_LENGTH_M[type] || 4.2;
+
+/**
+ * The speed (km/h) a follower should aim for. Free road: its own cruising speed. Closing on a slower vehicle:
+ * ease down to the leader's speed so the gap is held instead of driving through it.
+ */
+export function followTargetKmh({ gapM, vFollowerKmh, vLeaderKmh, cruiseKmh }) {
+  const cruise = Math.max(0, Number(cruiseKmh) || 0);
+  const leader = Math.max(0, Number(vLeaderKmh) || 0);
+  if (!Number.isFinite(gapM)) return cruise;
+  const vf = Math.max(0, Number(vFollowerKmh) || 0) / 3.6;
+  const wanted = 3 + 0.9 * vf;          // the gap a careful driver keeps, in metres
+  const lookAhead = wanted * 2.4;
+  if (gapM >= lookAhead || leader >= cruise) return cruise;
+  if (gapM <= 1) return Math.max(0, leader - 4);   // nearly touching: drop back and open the gap
+  const k = clamp((gapM - wanted * 0.55) / (lookAhead - wanted * 0.55), 0, 1);
+  return Math.min(cruise, leader + k * (cruise - leader));
+}
+
+/** Eases the current speed (km/h) toward a target: gentle acceleration, firm braking, a hard stop when it is close. */
+export function easeSpeedKmh(current, target, dt, gapM = Infinity) {
+  const cur = Number(current) || 0;
+  const goal = Number(target) || 0;
+  const step = clamp(Number(dt) || 0, 0, 0.25);
+  if (goal >= cur) return Math.min(goal, cur + 9 * step);
+  const brake = gapM < 2.5 ? 90 : gapM < 6 ? 42 : 22; // km/h lost per second
+  return Math.max(goal, cur - brake * step);
+}
+
+/** Is the lane free for a vehicle of this type at this depth? Other vehicles are { lane, depth, speedKmh, type }. */
+export function laneIsFree({ lane, depth, type, speedKmh = 20, vehicles, ignore = null }) {
+  const lenSelf = vehicleLengthM(type);
+  for (const other of vehicles) {
+    if (!other || other === ignore) continue;
+    if (other.direction === -1) continue;
+    const otherLane = Number(other.lane);
+    if (!Number.isFinite(otherLane) || Math.abs(otherLane - lane) >= 0.72) continue;
+    const metres = (Number(other.depth) - depth) * DEPTH_METRES;      // positive: the other one is ahead of us
+    const half = (lenSelf + vehicleLengthM(other.type)) / 2;
+    // A faster vehicle coming up from behind needs more room than a slower one.
+    const closing = Math.max(0, (Number(other.speedKmh) || 0) - speedKmh) / 3.6;
+    const behind = half + 5 + closing * 2.2;
+    const ahead = half + 9;
+    if (metres > -behind && metres < ahead) return false;
+  }
+  return true;
+}
+
+/** Sideways travel (m/s, + is to the right) of a smooth-step lane change at progress e (0..1). */
+export function laneShiftVelocity(from, to, e, durationS, laneWidthM = 3) {
+  const x = clamp(e, 0, 1);
+  return (to - from) * laneWidthM * 6 * x * (1 - x) / Math.max(0.2, durationS);
+}
+
+/** The nose turns into the lane change. Positive yaw turns a vehicle to its left, so moving right is negative. */
+export function laneShiftYaw(lateralMps, forwardMps) {
+  return -Math.atan2(lateralMps, Math.max(5, forwardMps));
+}
+
+export const smoothStep = (e) => { const x = clamp(e, 0, 1); return x * x * (3 - 2 * x); };
+
+// --------------------------------------------------------------------------------------------------------------------
+// Market districts
+// --------------------------------------------------------------------------------------------------------------------
+
+const MARKET_ROUTE = /market|kasuwa|kurmi|sabon\s*gari|dawanau|singer|rimi/i;
+export const isMarketRoute = (name) => MARKET_ROUTE.test(String(name || ''));
+
+/**
+ * Is this point of the route inside a market district? Market routes are market for a bit over half the way, other
+ * routes for under a third. The answer depends only on the position, so the same stretch is a market every time.
+ */
+export function isMarketKm(km, { marketRoute = false } = {}) {
+  const period = marketRoute ? 1.4 : 2.4;
+  const share = marketRoute ? 0.58 : 0.3;
+  const k = Number(km);
+  if (!Number.isFinite(k)) return false;
+  const phase = (((k + 0.2) % period) + period) % period / period;
+  return phase < share;
+}
+
+/** Stalls are open in the day. */
+export function marketIsOpen(minuteOfDay) {
+  if (minuteOfDay === null || minuteOfDay === undefined) return true; // no clock: open
+  const m = Number(minuteOfDay);
+  if (!Number.isFinite(m)) return true;
+  return m >= 6 * 60 && m < 20 * 60 + 30;
+}
+
+export const isNight = (minuteOfDay) => {
+  if (minuteOfDay === null || minuteOfDay === undefined) return false;
+  const m = Number(minuteOfDay);
+  return Number.isFinite(m) && (m >= 21 * 60 || m < 5 * 60);
+};
+
+/** Kilometres along the route of a roadside object at world z (see the renderer's world anchors). */
+export const kmAtZ = (worldKm, z) => worldKm + (2 - z) / WORLD_UNITS_PER_KM;
+
+// --------------------------------------------------------------------------------------------------------------------
+// Roadside people
+// --------------------------------------------------------------------------------------------------------------------
+
+/** How many people may stand at each kind of place. Phones get fewer. */
+export function attractorCapacity(type, mobile) {
+  if (type === 'stall') return mobile ? 2 : 3;
+  if (type === 'bus') return mobile ? 2 : 3;
+  if (type === 'bench') return 1;
+  if (type === 'cross') return mobile ? 2 : 4; // per kerb
+  return 0;
+}
+
+const ATTRACTOR_WEIGHT = Object.freeze({ stall: 3, cross: 3, bus: 2, bench: 1 });
+
+/**
+ * Picks where a person who has just been put back on the road should be.
+ * places: [{ type, z, side, taken }] — only places inside the window where nobody can see the person appear.
+ * Returns the chosen place, or null to just walk the pavement.
+ */
+export function chooseAttractor(places, { mobile = false, roll = Math.random(), pick = Math.random(), chance = 0.78 } = {}) {
+  const open = [];
+  for (const place of places || []) {
+    if (!place) continue;
+    if ((place.taken || 0) >= attractorCapacity(place.type, mobile)) continue;
+    open.push(place);
+  }
+  if (!open.length || roll > chance) return null;
+  let total = 0;
+  for (const place of open) total += ATTRACTOR_WEIGHT[place.type] || 1;
+  let r = pick * total;
+  for (const place of open) {
+    r -= ATTRACTOR_WEIGHT[place.type] || 1;
+    if (r <= 0) return place;
+  }
+  return open[open.length - 1];
+}
+
+/**
+ * The yaw that turns a person to look the right way. `lookX` is +1 to face the right-hand kerb side, -1 for the left.
+ * Some people models face +z and some -z (`frontSign`).
+ */
+export function facingYaw(lookX, frontSign = 1) {
+  return (lookX >= 0 ? Math.PI / 2 : -Math.PI / 2) + (frontSign < 0 ? Math.PI : 0);
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Street sound
+// --------------------------------------------------------------------------------------------------------------------
+
+/** Drivers honk more in thick traffic, in a jam at a red light and in the market; hardly at all at night. */
+export function hornsPerMinute({ density = 1, redQueue = 0, market = false, night = false, jumuah = false } = {}) {
+  let rate = 1.6 + 2.4 * clamp(density, 0.3, 2);
+  rate += clamp(redQueue, 0, 5) * 1.3;
+  if (market) rate *= 1.35;
+  if (jumuah) rate *= 0.5;      // the Friday prayer hour is quiet
+  if (night) rate *= 0.25;
+  return clamp(rate, 0, 14);
+}
+
+/** Target levels (0..1) for the recorded street layers. */
+export function bedLevels({ market = false, crowdNearby = 0, density = 1, night = false, jumuah = false } = {}) {
+  const day = night ? 0 : 1;
+  return {
+    market: market && !night ? 1 : 0,
+    crowd: clamp(crowdNearby / 6, 0, 1) * (night ? 0.2 : 1),
+    street: clamp(density / 1.3, 0.25, 1) * (night ? 0.3 : 1) * (jumuah ? 0.5 : 1),
+    night: night ? 1 : 0,
+    azan: 0 * day,
+  };
+}
+
+/** Pan (-1..1) for a sound coming from road x (metres, the player is near 0). */
+export const panForX = (x) => clamp((Number(x) || 0) / 9, -0.9, 0.9);

@@ -35,7 +35,7 @@ test('candidate scanning and sorting occur inside the cadence guard', () => {
 test('traffic motion and actor transforms remain in the per-frame traffic loop', () => {
   const trafficSync = blockBetween('  syncTraffic(state) {', '  // ==========================================================\n  // PLAYER DRIVER ANIMATION');
   assert.match(trafficSync, /actor\.position\.set\(/);
-  assert.match(trafficSync, /actor\.rotation\.y\s*=\s*vehicle\.direction\s*===\s*-1\s*\?\s*Math\.PI\s*:\s*0/);
+  assert.match(trafficSync, /actor\.rotation\.y\s*=\s*\(?\s*vehicle\.direction\s*===\s*-1\s*\?\s*Math\.PI\s*:\s*0\s*\)?/);
   assert.match(trafficSync, /const allowGLB\s*=\s*!this\.mobile\s*\|\|\s*mobileGlbIds\.has\(vehicle\.id\)/);
 });
 
