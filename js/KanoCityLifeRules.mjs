@@ -244,3 +244,36 @@ export function bedLevels({ market = false, crowdNearby = 0, density = 1, night 
 
 /** Pan (-1..1) for a sound coming from road x (metres, the player is near 0). */
 export const panForX = (x) => clamp((Number(x) || 0) / 9, -0.9, 0.9);
+
+// --------------------------------------------------------------------------------------------------------------------
+// Where an extra market stall may stand without sitting on one that is already there
+// --------------------------------------------------------------------------------------------------------------------
+
+/** Distance between two positions on a road that loops every `loop` metres. */
+export function loopDistance(a, b, loop = 245) {
+  const d = Math.abs(Number(a) - Number(b)) % loop;
+  return Math.min(d, loop - d);
+}
+
+/**
+ * The scene already has a row of market stalls on each side (evenly spaced, `comb.spacing` apart, one standing at
+ * `comb.z0`) and the road's own stalls (`others`, positions on the 245 m loop). Look for the spot within `reach`
+ * metres of `z` that is furthest from all of them. Returns { z, gap, shift }, or null when no spot is at least
+ * `minGap` from every stall (then the extra stall stays away for this lap).
+ */
+export function pickStallZ({ z, comb = null, others = [], loop = 245, reach = 7.5, step = 0.5, minGap = 4.5 }) {
+  let best = null;
+  for (let d = 0; d <= reach + 1e-9; d += step) {
+    for (const sign of d === 0 ? [1] : [1, -1]) {
+      const zz = z + sign * d;
+      let gap = Infinity;
+      if (comb && comb.spacing > 0) {
+        const m = (((zz - comb.z0) % comb.spacing) + comb.spacing) % comb.spacing;
+        gap = Math.min(m, comb.spacing - m);
+      }
+      for (const o of others) gap = Math.min(gap, loopDistance(zz, o, loop));
+      if (!best || gap > best.gap + 1e-9) best = { z: zz, gap, shift: sign * d };
+    }
+  }
+  return best && best.gap >= minGap ? best : null;
+}

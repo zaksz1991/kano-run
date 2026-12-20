@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   followTargetKmh, easeSpeedKmh, laneIsFree, laneShiftYaw, laneShiftVelocity, smoothStep, vehicleLengthM,
   isMarketKm, isMarketRoute, marketIsOpen, isNight, kmAtZ, attractorCapacity, chooseAttractor, facingYaw,
-  hornsPerMinute, bedLevels, panForX, WORLD_UNITS_PER_KM, stepHawker, pickHawkX, HAWK_KERB_X } from '../js/KanoCityLifeRules.mjs';
+  hornsPerMinute, bedLevels, panForX, WORLD_UNITS_PER_KM, stepHawker, pickHawkX, HAWK_KERB_X, pickStallZ, loopDistance } from '../js/KanoCityLifeRules.mjs';
 
 test('a free road lets a vehicle keep its own speed; closing on a slower one eases it down to the leader', () => {
   assert.equal(followTargetKmh({ gapM: 80, vFollowerKmh: 34, vLeaderKmh: 16, cruiseKmh: 34 }), 34);
@@ -207,4 +207,31 @@ test('pickHawkX stays in the carriageway and covers all three lanes', () => {
     lanes.add(Math.round(x / 3));
   }
   assert.ok(lanes.has(-1) && lanes.has(0) && lanes.has(1), `lanes reached: ${[...lanes]}`);
+});
+
+test('loopDistance measures across the wrap of the road loop', () => {
+  assert.equal(loopDistance(-240, 2, 245), 3);
+  assert.equal(loopDistance(-10, -20, 245), 10);
+});
+
+test('pickStallZ moves an extra stall to the middle between the existing row of stalls', () => {
+  const comb = { z0: -9, spacing: 15.5 };               // existing stalls at -9, -24.5, -40 ...
+  const pick = pickStallZ({ z: -40.5, comb });           // starts 0.5 m from a stall
+  assert.ok(pick, 'a free spot is found');
+  assert.ok(Math.abs(pick.gap - 7.5) < 0.6, 'ends about halfway between two stalls: ' + pick.gap);
+  assert.ok(pick.gap >= 4.5);
+});
+
+test('pickStallZ keeps away from the road\'s own stalls too, across the loop wrap', () => {
+  const comb = { z0: -9, spacing: 20 };                  // stalls at -9, -29, -49, -69 ...
+  const pick = pickStallZ({ z: -57, comb, others: [-58] });
+  assert.ok(pick && loopDistance(pick.z, -58) >= 4.5 && pick.gap >= 4.5, 'clear of both: ' + JSON.stringify(pick));
+  // a stall at +1 is only 3 m from one at -241 on a 245 m loop: it has to move away across the wrap
+  const wrapped = pickStallZ({ z: 1, comb: null, others: [-241], loop: 245 });
+  assert.ok(wrapped && loopDistance(wrapped.z, -241, 245) >= 4.5);
+});
+
+test('pickStallZ gives up (null) when there is no room, so the stall stays away that lap', () => {
+  assert.equal(pickStallZ({ z: 0, comb: { z0: 0, spacing: 6 }, minGap: 4.5 }), null);
+  assert.equal(pickStallZ({ z: 0, others: [-4, -2, 0, 2, 4, 6, -6], minGap: 4.5 }), null);
 });

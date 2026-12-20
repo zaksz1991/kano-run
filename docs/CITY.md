@@ -34,7 +34,7 @@ downloaded after the keke has arrived and not on Data Saver or a 2G link.
 ## Checking it in the browser console
 
 - `window.kanoCityFlow.stats`: `{ overtakes, honks, slowed, errors }`
-- `window.kanoCityLife.stats`: `{ recycled, atStall, atBusStop, atBench, atCrossing, crossed, hawkers, hawked, stretchStalls, errors }`
+- `window.kanoCityLife.stats`: `{ recycled, atStall, atBusStop, atBench, atCrossing, crossed, hawkers, hawked, stretchStalls, stretchSkipped, errors }`
 - `window.kanoCityLife.tuning.hawkChance` (default 0.3): the share of junction visitors who become hawkers; set it to 1 to test, 0 to switch hawkers off
 - `window.kanoCityLife.state()`: the stretch stalls and who is held where
 - `window.kanoCityAmbience.state`: horn and whistle counts, beds, errors; `hornNow()` and `wardenNow()` play one
@@ -43,7 +43,8 @@ downloaded after the keke has arrived and not on Data Saver or a 2G link.
 
 - Vehicles overlapping in the same lane: 29 of 90 samples before, 0 of 40 after.
 - Roadside people on the road after 0.6 km of driving: 0 of 14 before, 14 of 14 after.
-- The market stretch on a phone-size screen adds about 5,000 triangles (112,016 against 107,026) and no extra draw calls.
+- Market stalls no longer stand on top of each other (fix353). The extra market-stretch stalls (your market-stall models) stand on the left only and slide to the middle between the market street's own stalls (7.5 m from the nearest in the test; 0 overlaps). The roadside vendors on the right are put aside wherever one would stand on a market-street stall (3 of 8 in the test; re-checked each time the vendor ring wraps). Each stall model is about 1,500-1,900 triangles, so this is about 3,400-5,100 triangles from vendors plus 3,500 from the two right-side stretch stalls: roughly 7,000-8,500 triangles a frame on a phone-size screen. Whole-frame totals swing by 30,000 or more from moment to moment, so this is counted per stall, not as a before/after frame total.
+- Earlier (fix351): the market stretch added about 5,000 triangles on a phone-size screen (112,016 against 107,026) and no extra draw calls.
 - Horns played, the warden whistle played, and recorded beds (tested with a stand-in file, not shipped) faded in with no errors.
 
 ## Not done

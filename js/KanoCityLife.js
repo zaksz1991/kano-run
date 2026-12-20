@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { Renderer3D } from './renderer3d.js';
 import {
-  WORLD_UNITS_PER_KM, chooseAttractor, facingYaw, isMarketKm, isMarketRoute, marketIsOpen, kmAtZ, clamp, stepHawker,
+  WORLD_UNITS_PER_KM, chooseAttractor, facingYaw, isMarketKm, isMarketRoute, marketIsOpen, kmAtZ, clamp, stepHawker, pickStallZ,
 } from './KanoCityLifeRules.mjs';
 
 const PATCH_KEY = Symbol.for('kano.city.life.v1');
@@ -25,7 +25,7 @@ const PEOPLE_X = [0, 0.45, 0.9];
 const KERB_X = 6.1;
 const CROSS_LOCAL_Z = 6.6; // the zebra stripes of a signalised junction, in the junction group's own space
 
-const stats = { recycled: 0, atStall: 0, atBusStop: 0, atBench: 0, atCrossing: 0, crossed: 0, hawkers: 0, hawked: 0, stretchStalls: 0, errors: 0 };
+const stats = { recycled: 0, atStall: 0, atBusStop: 0, atBench: 0, atCrossing: 0, crossed: 0, hawkers: 0, hawked: 0, stretchStalls: 0, stretchSkipped: 0, errors: 0 };
 // Knobs that can be changed from the console while testing: window.kanoCityLife.tuning.hawkChance = 1
 const tuning = { hawkChance: 0.3 };
 const ORIGINAL = {};
@@ -55,14 +55,16 @@ function farWindow(R) {
 
 function buildStretch(R) {
   if (R.kcStretch || !R.world || !Array.isArray(R.roadProps) || !R.roadProps.length) return;
-  const perSide = R.mobile ? 2 : 4;
+  // The left side only. The right pavement already has the roadside vendors and the market street already has a row of
+  // stalls on both sides, so extra stalls there would stand on top of them.
+  const perSide = R.mobile ? 2 : 5;
   const taken = { '-1': [], 1: [] };
   for (const slot of R.roadProps) taken[slot.side]?.push(Number(slot.actor?.position?.z) || 0);
   const stretch = [];
   let n = 0;
-  for (const side of [-1, 1]) {
+  for (const side of [-1]) {
     for (let k = 0; k < perSide; k += 1) {
-      let z = -150 + (k - (perSide - 1) / 2) * 13 + (side > 0 ? 6.5 : 0);
+      let z = -150 + (k - (perSide - 1) / 2) * 13;
       for (let tries = 0; tries < 8 && taken[side].some((t) => Math.abs(t - z) < 9); tries += 1) z -= 9;
       taken[side].push(z);
       const group = new THREE.Group();
@@ -115,6 +117,34 @@ function fillStall(R, slot, index) {
   return true;
 }
 
+/** Where the market street's own row of stalls stands now (it is evenly spaced, so one stall tells all of them). */
+function marketRow() {
+  try {
+    const su = window.__KANO_LIFE_SCENE_UPGRADE__;
+    const slots = su?.shopSlots;
+    if (!slots?.length || !su.marketRoot?.visible) return null;
+    const first = slots.find((s) => s.side === -1) || slots[0];
+    const perSide = slots.length / 2;
+    const spacing = su.loopLength / perSide;
+    return Number.isFinite(first.z) && spacing > 0 ? { z0: first.z, spacing } : null;
+  } catch (_) { return null; }
+}
+
+/** Slide an extra stall clear of the market street's stalls and the road's own, or return false if there is no room. */
+function clearOfOtherStalls(R, slot) {
+  const comb = marketRow();
+  const others = [];
+  for (const other of R.roadProps) {
+    if (other === slot || other.key !== 'marketStall' || other.side !== slot.side) continue;
+    const z = Number(other.actor?.position?.z);
+    if (Number.isFinite(z)) others.push(z);
+  }
+  const pick = pickStallZ({ z: slot.actor.position.z, comb, others });
+  if (!pick) { stats.stretchSkipped += 1; return false; }
+  slot.actor.position.z = pick.z;
+  return true;
+}
+
 function updateStretch(R, g, km) {
   if (!R.kcStretch) return;
   const marketRoute = isMarketRoute(g.route?.name);
@@ -126,8 +156,9 @@ function updateStretch(R, g, km) {
     // A stall changes between open and closed only when the world loop carries it to the far end, out of sight.
     if (slot.kcLastZ === undefined || z < slot.kcLastZ - 60) {
       slot.kcOn = open && isMarketKm(kmAtZ(km, z), { marketRoute });
+      if (slot.kcOn && !clearOfOtherStalls(R, slot)) slot.kcOn = false; // no room beside the existing stalls this lap
     }
-    slot.kcLastZ = z;
+    slot.kcLastZ = Number(slot.actor.position.z);
     if (slot.kcOn) anyOn = true;
     if (slot.kcOn && !slot.kcFilled) fillStall(R, slot, index);
     if (slot.actor.visible !== slot.kcOn) slot.actor.visible = slot.kcOn;

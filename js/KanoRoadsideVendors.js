@@ -23,8 +23,57 @@ function instanced(group, geometry, material, items, colors) {
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.frustumCulled = false;
+  mesh.userData.kanoVendorItems = items;
   group.add(mesh);
   return mesh;
+}
+
+/**
+ * Where the market street's own row of stalls stands (evenly spaced, one stall tells all of them), or null.
+ * Vendors move with the road at the same speed, so a vendor that is clear of this row stays clear until the ring
+ * wraps; the check is repeated then.
+ */
+function marketRow() {
+  try {
+    const su = window.__KANO_LIFE_SCENE_UPGRADE__;
+    const slots = su?.shopSlots;
+    if (!slots?.length || !su.marketRoot?.visible) return null;
+    const first = slots.find((slot) => slot.side === 1) || slots[0];
+    const spacing = su.loopLength / (slots.length / 2);
+    return Number.isFinite(first.z) && spacing > 0 ? { z0: first.z, spacing } : null;
+  } catch (_) { return null; }
+}
+
+const CLASH_M = 3.4; // two stall models this close along the road (and about 1.5-2 m apart across it) overlap
+
+/** True when a vendor stall at road position `z` would stand on top of one of the market street's stalls. */
+export function vendorClashes(z, row, within = CLASH_M) {
+  if (!row || !(row.spacing > 0)) return false;
+  const m = (((z - row.z0) % row.spacing) + row.spacing) % row.spacing;
+  return Math.min(m, row.spacing - m) < within;
+}
+
+/** Put aside the vendor stalls that would stand on top of a market-street stall. */
+function setAsideClashing(k) {
+  const row = marketRow();
+  const dummy = new THREE.Object3D();
+  let hidden = 0;
+  k.inner.traverse((mesh) => {
+    const items = mesh.userData?.kanoVendorItems;
+    if (!mesh.isInstancedMesh || !items) return;
+    items.forEach((p, i) => {
+      const clash = vendorClashes(k.inner.position.z + p.z, row);
+      dummy.position.set(p.x, clash ? -60 : p.y, p.z);
+      dummy.rotation.set(0, p.ry || 0, 0);
+      const sc = p.s || 1;
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      if (clash) hidden += 1;
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  k.hiddenClashing = hidden;
 }
 
 function build(renderer) {
@@ -82,7 +131,15 @@ function update(renderer, state, dt) {
     ? state.signedSpeed
     : state?.reverse ? -Math.abs(Number(state?.speed) || 0) : Math.abs(Number(state?.speed) || 0);
   const scroll = signed * Math.max(0, Math.min(0.05, dt)) * 0.28;
+  const before = k.inner.position.z;
   k.inner.position.z = (((k.inner.position.z + scroll) % PERIOD) + PERIOD) % PERIOD;
+  // After each wrap of the ring (and now and then while the stalls are still loading) check the stalls against the market street's.
+  if (k.inner.position.z < before - PERIOD / 2 || k.inner.position.z > before + PERIOD / 2 || !k.checkedAt) {
+    k.checkedAt = 1;
+    setAsideClashing(k);
+  }
+  const meshCount = k.inner.children.length;
+  if (meshCount !== k.checkedMeshes) { k.checkedMeshes = meshCount; setAsideClashing(k); } // a stall model finished loading
   // The pavement stalls stand where the service road beside a flyover runs: hide them while a flyover is in range.
   const nearFlyover = (renderer.flyovers || []).some((f) => f?.position && Math.abs(f.position.z) < 200);
   k.root.visible = renderer.lifeScene === 'road' && !renderer.mobileLite && !nearFlyover;
