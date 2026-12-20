@@ -10,7 +10,6 @@ import './KanoKarotaCheckpoint.js';
 import './KanoCngMarket.js';
 import './KanoKanoPolitics.js';
 import './KanoKanoSeason.js';
-import './KanoEveningLife.js';
 import './KanoSunkenRoadSection.js';
 import './KanoTrafficSignals.js';
 import './KanoBlueKerbs.js';
@@ -18,7 +17,6 @@ import './KanoReverseButtonFix.js';
 import './KanoPlayerCleanup.js';
 import './KanoTotalPlayers.js';
 import './KanoMobileGlbTraffic.js';
-import './KanoKekeRace.js';
 import './KanoStartLayout.js';
 // The title screen no longer has its own second 3D window: the game's own live street is the backdrop (see css/kano-title-screen.css).
 import './KanoRoadFailsafe.js';
@@ -125,6 +123,24 @@ const force3d = query.has('force3d');
 setTimeout(() => {
   import('./registerServiceWorker.js').then((m) => m.registerServiceWorker?.()).catch(() => {});
 }, 4000);
+
+// The keke race and the evening-life screens are only used once you are playing. They load after your keke has arrived
+// (so they never compete with it on a slow link) and wait for the game themselves, so loading them late is harmless.
+(function loadAfterKeke() {
+  const start = () => {
+    import('./KanoKekeRace.js').catch(() => {});
+    import('./KanoEveningLife.js').catch(() => {});
+  };
+  const check = () => {
+    let ready = true;
+    try {
+      const state = typeof window.__kanoKekeState === 'function' ? window.__kanoKekeState() : null;
+      ready = !state || state.done || performance.now() > 60000;
+    } catch (_) { /* go ahead */ }
+    if (ready) setTimeout(start, 1500); else setTimeout(check, 800);
+  };
+  setTimeout(check, 2500);
+}());
 
 // Developer diagnostics are opt-in.
 const debugMode = query.has('debugModels');

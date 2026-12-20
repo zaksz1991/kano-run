@@ -5666,18 +5666,26 @@ export class Renderer3D {
 
     // Steering rotates the vehicle slightly, not 180 degrees.
     // Reverse gear moves it backwards without making it face forward.
-    this.player.rotation.z =
-      -(state.steer || 0) * 0.075;
+    // With the driving model the body rolls outwards of a lane change and dips or squats with the brakes and throttle
+    // (suspension springs in KanoDrivingModel); without it the old fixed lean is used.
+    const body = state.driveArcade ? state.drive : null;
+    this.__kanoDriveBody = Boolean(body);
+    this.player.rotation.z = body
+      ? body.roll
+      : -(state.steer || 0) * 0.075;
+    this.player.rotation.x = body ? body.pitch : 0;
 
     // A real keke noses into a lane change: its heading follows the sideways speed (up to about 11 degrees) and
     // straightens again as it settles. Before, it only leaned, so it slid sideways like a sprite.
     const sideSpeed = dt > 1e-4 ? (this.player.position.x - xBefore) / dt : 0;
     const yawTarget = THREE.MathUtils.clamp(-sideSpeed * 0.035, -0.2, 0.2);
     this._kanoSteerYaw = (this._kanoSteerYaw || 0) + (yawTarget - (this._kanoSteerYaw || 0)) * Math.min(1, dt * 9);
-    this.player.rotation.y = this.driveFacingY + this._kanoSteerYaw;
+    this.player.rotation.y = this.driveFacingY + this._kanoSteerYaw + (body ? body.wobble : 0);
 
-    this.player.position.y =
-      Math.sin((state.distance || 0) * 2.2) * 0.025;
+    this._kanoDriveHeave = body ? body.heave : 0; // lets the ride-response layer anchor without counting it twice
+    this.player.position.y = body
+      ? body.heave + 0.012
+      : Math.sin((state.distance || 0) * 2.2) * 0.025;
 
     this.animateFallbackDriver(state, dt);
     this.applyPlayerPaint(state.paint);

@@ -1284,7 +1284,10 @@ function updateImpactEffects(renderer, dt) {
   }
   activeEffects.set(renderer, effects);
   const impact = renderer.__kanoRootCauseLastImpact;
-  if (impact && renderer.player) {
+  if (impact && renderer.__kanoDriveBody) {
+    // The driving model's springs already shake the body for this knock; this old fixed wobble would fight them.
+    renderer.__kanoRootCauseLastImpact = null;
+  } else if (impact && renderer.player) {
     const age = (nowMs() - impact.startAt) / 1000;
     if (age <= impact.duration) {
       const strength = impact.event.severity * (1 - age / impact.duration);

@@ -26,6 +26,9 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   'js/KanoSponsoredRoutesUi.js',
   // Opt-in developer panel: renderer3d.js fetches it only when the address has ?debugKeke=1.
   'js/KanoKekeRuntimeDiagnostics.js',
+  // main.js loads these two after the keke has arrived; both wait for window.kanoGame themselves.
+  'js/KanoKekeRace.js',
+  'js/KanoEveningLife.js',
 ]);
 
 export function importsOf(file) {

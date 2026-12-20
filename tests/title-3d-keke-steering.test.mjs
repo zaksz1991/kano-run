@@ -28,7 +28,7 @@ test('the old keke-3 recolour leaves the real napep models (keke-4, keke-5) alon
 
 test('the keke noses into a lane change (heading follows sideways speed) instead of only leaning', () => {
   assert.match(renderer, /const sideSpeed = dt > 1e-4 \? \(this\.player\.position\.x - xBefore\) \/ dt : 0;/);
-  assert.match(renderer, /this\.player\.rotation\.y = this\.driveFacingY \+ this\._kanoSteerYaw;/);
+  assert.match(renderer, /this\.player\.rotation\.y = this\.driveFacingY \+ this\._kanoSteerYaw \+ \(body \? body\.wobble : 0\);/);
   assert.match(renderer, /THREE\.MathUtils\.clamp\(-sideSpeed \* 0\.035, -0\.2, 0\.2\)/);
 });
 

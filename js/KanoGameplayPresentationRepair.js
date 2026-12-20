@@ -4383,7 +4383,7 @@ function applyPlayerKekeRideResponse(renderer, state, dt) {
   // long run. Re-anchor when the active player model changes or road play resumes.
   if (renderer._kanoRideBasePlayer !== player || !Number.isFinite(renderer._kanoRideBaseY)) {
     renderer._kanoRideBasePlayer = player;
-    renderer._kanoRideBaseY = Number(player.position.y) || 0;
+    renderer._kanoRideBaseY = (Number(player.position.y) || 0) - (Number(renderer._kanoDriveHeave) || 0);
   }
 
   const delta = clamp(Number(dt) || 0, 0, 0.05);
@@ -4413,13 +4413,15 @@ function applyPlayerKekeRideResponse(renderer, state, dt) {
     * (0.0015 + speedFactor * 0.0045) * roadFactor;
   const impact = clamp(Number(state?.crashShake) || 0, 0, 1.25);
   const impactPulse = Math.sin(time * 38) * impact * 0.006;
-  player.position.y = renderer._kanoRideBaseY + suspension + impactPulse;
+  // The driving model (KanoDrivingModel) owns the body motion when it is on: springs for heave, pitch and roll.
+  const body = state?.driveArcade ? state.drive : null;
+  player.position.y = renderer._kanoRideBaseY + (body ? body.heave + impactPulse * 0.5 : suspension + impactPulse);
 
   // The stock renderer has already set its steering bank before it calls the
   // driver animator. Add a small chassis response without accumulating angles.
   const steeringBank = -steer * (0.008 + speedFactor * 0.012);
   const surfaceRoll = Math.sin(time * 3.4) * roadFactor * 0.0018;
-  player.rotation.z = -steer * 0.075 + steeringBank + surfaceRoll;
+  player.rotation.z = body ? body.roll : -steer * 0.075 + steeringBank + surfaceRoll;
 
   // Subtle pitch makes throttle, braking and reversing easier to read visually.
   const pitch = state?.reverse
@@ -4433,8 +4435,12 @@ function applyPlayerKekeRideResponse(renderer, state, dt) {
   // and weight makes the pitch on throttle/brake more pronounced.
   const loadShare = clamp(1 - (Number(state?.loadFactor) || 1), 0, 0.3);
   const loadSquat = -loadShare * 0.2;
-  player.rotation.x = pitch * (1 + loadShare * 6) * 2.2 + loadSquat + Math.sin(time * 31) * impact * 0.0025;
-  player.position.y -= loadShare * 0.18;
+  if (body) {
+    player.rotation.x = body.pitch + Math.sin(time * 31) * impact * 0.0025;
+  } else {
+    player.rotation.x = pitch * (1 + loadShare * 6) * 2.2 + loadSquat + Math.sin(time * 31) * impact * 0.0025;
+    player.position.y -= loadShare * 0.18;
+  }
 
   // Imported keke models may not provide their wheels through the native driver
   // rig. Rotate only explicitly named wheels in that case to avoid double-spin.

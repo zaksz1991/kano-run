@@ -22,6 +22,15 @@ import {
   addDailyMissionProgress,
 } from './storage.js';
 
+import {
+  createDriveState,
+  stepSpeed,
+  stepSteer,
+  stepBody,
+  applyBump,
+  surfaceOf,
+} from './KanoDrivingModel.mjs';
+
 // Real Kano keke stops / junction names (replaces the old generic title).
 // A drop-off stop closer than this (about 40 m) is already on screen, so it is left alone rather than swapped in view.
 const EMPTY_DROP_RETARGET_DEPTH = 0.45;
@@ -167,6 +176,9 @@ export class Game {
     this.dayCycle = null;
     this.pendingBreak = null;
 
+    // 'arcade' = the driving model; ?drive=classic (or kanoGame.driveModel = 'classic') brings back the old straight-line feel.
+    this.driveModel = /[?&]drive=classic\b/.test(typeof location !== 'undefined' ? location.search : '') ? 'classic' : 'arcade';
+
     this.state = 'INTRO';
     this.mode = 'career';
     this.route = ROUTES[0];
@@ -252,6 +264,9 @@ export class Game {
 
       steer: 0,
       targetLane: 0,
+
+      // Driving model: engine, brakes, grip and the body's suspension (see KanoDrivingModel.mjs).
+      drive: createDriveState(),
 
       gas: false,
       brake: false,
@@ -1039,6 +1054,8 @@ export class Game {
     // ----------------------------------------------------------
 
     if (s.reverse) {
+      // The driving model's forward-gear step is not running: let its weight-transfer reading fade out.
+      if (s.drive) s.drive.longG += (0 - s.drive.longG) * Math.min(1, dt * 6);
       // Reverse accelerates only while the brake is held.
       if (s.fuel > 0 && s.brake) {
         s.speed +=
@@ -1082,9 +1099,24 @@ export class Game {
       s.loadFactor = 1 - 0.055 * seatsLoaded;
 
       const engineResponse = 0.62 + 0.38 * engineHealth;
-      s.speed +=
-        (desiredSpeed - s.speed) *
-        Math.min(1, acceleration * engineResponse * loadPull * dt);
+      const arcadeDrive = this.driveModel !== 'classic' && s.drive;
+      if (arcadeDrive) {
+        // Engine torque curve with gears, progressive brakes, engine braking, and grip from the road surface.
+        s.speed = stepSpeed(s.drive, {
+          speed: s.speed,
+          vmax: maxSpeed,
+          gas: Boolean(s.gas && s.fuel > 0),
+          brake: Boolean(s.brake),
+          grip: surfaceOf(s.environment).grip,
+          seats: seatsLoaded,
+          power: engineHealth,
+          paceScale: this.mode === 'timeAttack' ? 0.72 : 1,
+        }, dt);
+      } else {
+        s.speed +=
+          (desiredSpeed - s.speed) *
+          Math.min(1, acceleration * engineResponse * loadPull * dt);
+      }
 
       if (s.brake) {
         // Slamming the brakes at speed throws passengers forward. Each rider
@@ -1099,10 +1131,12 @@ export class Game {
             }
           }
         }
-        s.speed = Math.max(
-          0,
-          s.speed - 31 * loadBrake * dt,
-        );
+        if (!arcadeDrive) {
+          s.speed = Math.max(
+            0,
+            s.speed - 31 * loadBrake * dt,
+          );
+        }
       }
     }
 
@@ -1129,9 +1163,26 @@ export class Game {
           : 6.6
     ) * tyreHandling * steeringResponse;
 
-    s.steer +=
-      (s.targetLane - s.steer) *
-      Math.min(1, dt * steeringRate);
+    const seatsNow = Math.min(
+      4,
+      (s.passengers || []).reduce((t, p) => t + (Number(p?.seats) || 1), 0),
+    );
+    if (this.driveModel !== 'classic' && s.drive) {
+      // A damped spring towards the chosen lane, eased in and capped, less agile at speed / on a slippery road / loaded.
+      s.steer = stepSteer(s.drive, {
+        steer: s.steer,
+        target: s.targetLane,
+        speed: s.speed,
+        vmax: maxSpeed,
+        grip: surfaceOf(s.environment).grip,
+        seats: seatsNow,
+        handling: tyreHandling * steeringResponse,
+      }, dt);
+    } else {
+      s.steer +=
+        (s.targetLane - s.steer) *
+        Math.min(1, dt * steeringRate);
+    }
 
     // Microsleep: an exhausted driver drifts toward the lane edge for about a
     // second, with a rumble-strip shake, then the normal steering pulls back.
@@ -1205,6 +1256,19 @@ export class Game {
     }
 
     this.syncSignedSpeed();
+
+    // The body: weight transfer, suspension, rough road. Visual only, the renderer reads s.drive.
+    s.driveArcade = this.driveModel !== 'classic' && Boolean(s.drive);
+    if (s.driveArcade) {
+      const surface = surfaceOf(s.environment);
+      stepBody(s.drive, {
+        speed: s.speed,
+        distanceDelta: (s.speed / 3600) * dt,
+        seats: seatsNow,
+        rough: surface.rough,
+        latLanesPerS2: s.drive.latAcc,
+      }, dt);
+    }
 
     // Reverse travel does not count as forward career distance.
     if (
@@ -1674,6 +1738,7 @@ export class Game {
     const s = this.s;
 
     s.potholeHits += 1;
+    if (s.drive) applyBump(s.drive, s.environment === 'muddy' ? 1.1 : 0.9);
 
     const severity =
       s.environment === 'badRoad'

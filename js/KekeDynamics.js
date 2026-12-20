@@ -113,6 +113,7 @@ export class KekeDynamics {
 
     this.detectImpact(state);
     this.updateChassis(delta, {
+      arcade: Boolean(state.driveArcade),
       speedMps,
       speedRatio,
       steering,
@@ -484,6 +485,19 @@ export class KekeDynamics {
       drift,
       environment,
     } = input;
+
+    // The driving model (KanoDrivingModel) moves the whole keke with proper weight transfer; leave the body alone
+    // so it does not lean twice. Wheels and rear lamps below are unaffected.
+    if (input.arcade) {
+      if (this.visualPivot) {
+        this.visualPivot.rotation.z = 0;
+        this.visualPivot.rotation.x = 0;
+        this.visualPivot.position.y = 0;
+      }
+      this.roll = 0; this.rollVelocity = 0; this.pitch = 0; this.pitchVelocity = 0;
+      this.suspensionY = 0; this.suspensionVelocity = 0;
+      return;
+    }
 
     const steeringAngle = steering * this.maxSteerAngle;
     const lateralAcceleration = (

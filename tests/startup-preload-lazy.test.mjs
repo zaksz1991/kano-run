@@ -20,10 +20,13 @@ test('developer-only and timer-delayed screens are not downloaded ahead of the g
     // index.html loads it by itself; the rider module imports it only when a bike needs a rider
     '/js/KanoLifeRootCauseRepair.js',
     '/js/KanoVisualUpgrade.js',
+    // main.js loads these two after the keke has arrived (fix354, to pay for the driving model)
+    '/js/KanoKekeRace.js',
+    '/js/KanoEveningLife.js',
   ]) {
     assert.ok(!list.includes(lazy), `${lazy} should load on demand, not at start-up`);
   }
-  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 8);
+  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 10);
 });
 
 test('the lazy screens are still loaded by main.js when their moment comes', () => {
@@ -49,7 +52,7 @@ test('start-up scripts stay within a download budget for 3G connections', () => 
     brotli += zlib.brotliCompressSync(readFileSync(root + file.slice(1))).length;
   }
   const kb = brotli / 1024;
-  // About 357 KB today (fix350: +4 KB for adaptive quality, idle-character LOD and the life-rig scheduler, after moving the
+  // About 354 KB today (fix350: +4 KB for adaptive quality, idle-character LOD and the life-rig scheduler, after moving the
   // opt-in keke diagnostics panel out of the start-up download). Raise this deliberately, not by accident: players are on 3-18 KB/s.
   assert.ok(kb <= 360, `start-up scripts are ${kb.toFixed(0)} KB brotli-compressed (budget 360 KB)`);
 });
