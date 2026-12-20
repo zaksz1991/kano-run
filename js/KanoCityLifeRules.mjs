@@ -165,6 +165,58 @@ export function facingYaw(lookX, frontSign = 1) {
 }
 
 // --------------------------------------------------------------------------------------------------------------------
+// Hawkers at a red light
+// --------------------------------------------------------------------------------------------------------------------
+
+export const HAWK_KERB_X = 6.1;
+const HAWK_LANE_X = [-3, 0, 3];
+
+/** Where a hawker stops next: the gap in front of one of the three waiting lanes, a little off its centre. */
+export function pickHawkX(rng = Math.random) {
+  const lane = HAWK_LANE_X[Math.min(2, Math.floor(rng() * 3))];
+  return clamp(lane + (rng() * 2 - 1) * 1.1, -4.6, 4.6);
+}
+
+/**
+ * One step of a hawker's work at a red light. `kc` is the person's state (mode wait | work | leave), `phase` is the light
+ * ({state, left, redAge}) or null. They wait at the kerb until the light has been red a moment, walk out to a lane,
+ * stay a few seconds facing the drivers, move to another lane, and leave for the kerb before the light turns green.
+ * Returns { moving, look, done }: `look` is -1/+1 while walking sideways and 0 while standing facing the cars.
+ */
+export function stepHawker(kc, dt, phase, now, rng = Math.random) {
+  const red = !!phase && phase.state === 'red';
+  const goodToWork = red && phase.redAge > 1 && phase.left > 8;
+  const walk = (toX, speed) => {
+    const dir = Math.sign(toX - kc.x) || 1;
+    kc.x += dir * speed * dt;
+    if ((toX - kc.x) * dir <= 0) { kc.x = toX; return { arrived: true, dir }; }
+    return { arrived: false, dir };
+  };
+  if (kc.mode === 'wait') {
+    if (goodToWork) {
+      if (kc.startAt == null) kc.startAt = now + rng() * 3;
+      if (now >= kc.startAt) { kc.mode = 'work'; kc.targetX = pickHawkX(rng); kc.holdT = 0; kc.holding = false; }
+    }
+    return { moving: false, look: 0, done: false, facingKerb: true };
+  }
+  if (kc.mode === 'work') {
+    if (!red || phase.left < 4) { kc.mode = 'leave'; return { moving: false, look: 0, done: false }; }
+    if (!kc.holding) {
+      const w = walk(kc.targetX, kc.speed);
+      if (w.arrived) { kc.holding = true; kc.holdT = 0; kc.holdFor = 3 + rng() * 3; }
+      return { moving: !w.arrived, look: w.arrived ? 0 : w.dir, done: false };
+    }
+    kc.holdT += dt;
+    if (kc.holdT >= kc.holdFor) { kc.holding = false; kc.targetX = pickHawkX(rng); }
+    return { moving: false, look: 0, done: false };
+  }
+  // leave: back to the kerb, a little faster, then back to ordinary walking
+  const toX = kc.side * HAWK_KERB_X;
+  const w = walk(toX, kc.speed * 1.5);
+  return { moving: !w.arrived, look: w.dir, done: w.arrived };
+}
+
+// --------------------------------------------------------------------------------------------------------------------
 // Street sound
 // --------------------------------------------------------------------------------------------------------------------
 

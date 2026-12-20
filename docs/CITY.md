@@ -8,7 +8,7 @@ Every one is wrapped so a fault skips a step and never stops the game.
 |---|---|
 | `js/KanoCityLifeRules.mjs` | The rules, as plain functions with no browser in them (following distance, who may change lane, where the market is, when the market is open, how many horns a minute). Tested in Node. |
 | `js/KanoCityFlow.js` | **Traffic.** Vehicles keep a gap to the one in front, ease off instead of driving through it, honk when held up, and a held-up car or keke pulls into a free lane (the nose turns as it goes). Trucks and buses stay in lane. In the market district more pick-ups are spawned. |
-| `js/KanoCityLife.js` | **People and market.** Roadside pedestrians are put back on the road ahead when they fall behind you (they used to vanish after about 300 m). They choose a place to be: a stall, the bus stop, a bench, or the kerb of a signalised junction, where they wait and cross on red. A market stretch adds extra stalls (2 a side on phones, 4 on desktop) in market districts, only during market hours. |
+| `js/KanoCityLife.js` | **People and market.** Roadside pedestrians are put back on the road ahead when they fall behind you (they used to vanish after about 300 m). They choose a place to be: a stall, the bus stop, a bench, or the kerb of a signalised junction, where they wait and cross on red, or (3 in 10) work as a hawker: once the light has been red a moment they walk out into the gaps in front of the waiting cars, stand a few seconds facing the drivers, move to another gap, and are back on the kerb before the light turns green (at most 2 at a junction). They are the same people models as everyone else; they carry nothing. A market stretch adds extra stalls (2 a side on phones, 4 on desktop) in market districts, only during market hours. |
 | `js/KanoCityAmbience.js` | **Sound.** Other drivers honk from where they really are (panned, duller when far, different pitch) using your `horn.mp3`; the junction warden whistles as a light turns green using your `whistle.mp3`; optional recorded beds, see below. |
 
 Also changed: `js/renderer3d.js` (a vehicle's `visualYaw` turns its nose), `js/KanoStreetLifeMotionUpgrade.js`
@@ -34,7 +34,8 @@ downloaded after the keke has arrived and not on Data Saver or a 2G link.
 ## Checking it in the browser console
 
 - `window.kanoCityFlow.stats`: `{ overtakes, honks, slowed, errors }`
-- `window.kanoCityLife.stats`: `{ recycled, atStall, atBusStop, atBench, atCrossing, crossed, stretchStalls, errors }`
+- `window.kanoCityLife.stats`: `{ recycled, atStall, atBusStop, atBench, atCrossing, crossed, hawkers, hawked, stretchStalls, errors }`
+- `window.kanoCityLife.tuning.hawkChance` (default 0.3): the share of junction visitors who become hawkers; set it to 1 to test, 0 to switch hawkers off
 - `window.kanoCityLife.state()`: the stretch stalls and who is held where
 - `window.kanoCityAmbience.state`: horn and whistle counts, beds, errors; `hornNow()` and `wardenNow()` play one
 
@@ -47,6 +48,6 @@ downloaded after the keke has arrived and not on Data Saver or a 2G link.
 
 ## Not done
 
-- Hawkers walking between cars at a red light, the call to prayer, vendors standing behind stalls.
+- Hawkers carrying goods (no model for it), the call to prayer, vendors standing behind stalls.
 - Oncoming traffic in the default one-way mode is unchanged.
 - No frame rate has been measured on a real phone.

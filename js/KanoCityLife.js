@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { Renderer3D } from './renderer3d.js';
 import {
-  WORLD_UNITS_PER_KM, chooseAttractor, facingYaw, isMarketKm, isMarketRoute, marketIsOpen, kmAtZ, clamp,
+  WORLD_UNITS_PER_KM, chooseAttractor, facingYaw, isMarketKm, isMarketRoute, marketIsOpen, kmAtZ, clamp, stepHawker,
 } from './KanoCityLifeRules.mjs';
 
 const PATCH_KEY = Symbol.for('kano.city.life.v1');
@@ -25,7 +25,9 @@ const PEOPLE_X = [0, 0.45, 0.9];
 const KERB_X = 6.1;
 const CROSS_LOCAL_Z = 6.6; // the zebra stripes of a signalised junction, in the junction group's own space
 
-const stats = { recycled: 0, atStall: 0, atBusStop: 0, atBench: 0, atCrossing: 0, crossed: 0, stretchStalls: 0, errors: 0 };
+const stats = { recycled: 0, atStall: 0, atBusStop: 0, atBench: 0, atCrossing: 0, crossed: 0, hawkers: 0, hawked: 0, stretchStalls: 0, errors: 0 };
+// Knobs that can be changed from the console while testing: window.kanoCityLife.tuning.hawkChance = 1
+const tuning = { hawkChance: 0.3 };
 const ORIGINAL = {};
 
 const game = () => (typeof window !== 'undefined' ? (window.kanoGame || window.__KANO_ACTIVE_GAME__) : null);
@@ -169,7 +171,7 @@ function gatherPlaces(R) {
     const z = J.group.position.z + CROSS_LOCAL_Z;
     if (z <= win.near && z >= win.far) {
       for (const side of [-1, 1]) {
-        places.push({ type: 'cross', z, side, J, taken: occupancy(R, (kc) => kc.J === J && kc.side === side) });
+        places.push({ type: 'cross', z, side, J, taken: occupancy(R, (kc) => kc.J === J && kc.side === side), hawks: occupancy(R, (kc) => kc.J === J && kc.type === 'hawk') });
       }
     }
   }
@@ -199,6 +201,13 @@ function putWalkerAt(place, p, frontSign) {
   }
   // the kerb of a signalised junction: wait there, cross on red
   const x = side * (KERB_X + Math.random() * 0.4);
+  if ((place.hawks || 0) < 2 && Math.random() < tuning.hawkChance) {
+    // a hawker: works the gaps in front of the waiting cars while the light is red
+    return {
+      z: place.z + 1.3, x, side,
+      kc: { type: 'hawk', J: place.J, jIndex: place.J.index, side, mode: 'wait', x, look: -side, speed: 0.9 + Math.random() * 0.3, startAt: null },
+    };
+  }
   return {
     z: place.z + jitter(1.1), x, side,
     kc: {
@@ -239,6 +248,7 @@ function recycleWalker(R, g, rec, km) {
   else if (spot.kc?.type === 'bus') stats.atBusStop += 1;
   else if (spot.kc?.type === 'bench') stats.atBench += 1;
   else if (spot.kc?.type === 'cross') stats.atCrossing += 1;
+  else if (spot.kc?.type === 'hawk') stats.hawkers += 1;
 }
 
 function holdWalker(R, rec, p, dt, now) {
@@ -246,6 +256,27 @@ function holdWalker(R, rec, p, dt, now) {
   const actor = rec.node;
   rec.walkOffsetZ = 0; // a person at a stall or a kerb does not drift along the pavement
   const frontSign = frontSignOf(actor);
+
+  if (kc.type === 'hawk') {
+    const sig = typeof window !== 'undefined' ? window.kanoSignals : null;
+    const ph = sig?.phase ? sig.phase(kc.jIndex) : null;
+    const before = kc.mode;
+    const step = stepHawker(kc, dt, ph, now);
+    if (before === 'wait' && kc.mode === 'work') stats.hawked += 1;
+    if (step.done) {
+      p.kc = null;
+      p.kcFaceYaw = undefined;
+      p.walkSpeed = p.kcWalkSpeed;
+      p.walkDirection = Math.random() < 0.5 ? 1 : -1;
+      return;
+    }
+    p.walkSpeed = step.moving ? 0.3 : 0;
+    actor.userData.kanoStreetWalkBaseX = kc.x;
+    // at the kerb: face the road; walking: face the way they go; standing in a gap: face the drivers (towards the camera)
+    p.kcFaceYaw = step.facingKerb ? facingYaw(-kc.side, frontSign)
+      : (step.look ? facingYaw(step.look, frontSign) : (frontSign < 0 ? Math.PI : 0));
+    return;
+  }
 
   if (kc.type === 'cross') {
     const sig = typeof window !== 'undefined' ? window.kanoSignals : null;
@@ -332,6 +363,7 @@ if (!Renderer3D.prototype[PATCH_KEY]) {
 if (typeof window !== 'undefined') {
   window.kanoCityLife = {
     stats,
+    tuning,
     state() {
       const R = window.kanoRenderer;
       return {

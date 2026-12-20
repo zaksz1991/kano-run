@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import {
   followTargetKmh, easeSpeedKmh, laneIsFree, laneShiftYaw, laneShiftVelocity, smoothStep, vehicleLengthM,
   isMarketKm, isMarketRoute, marketIsOpen, isNight, kmAtZ, attractorCapacity, chooseAttractor, facingYaw,
-  hornsPerMinute, bedLevels, panForX, WORLD_UNITS_PER_KM,
-} from '../js/KanoCityLifeRules.mjs';
+  hornsPerMinute, bedLevels, panForX, WORLD_UNITS_PER_KM, stepHawker, pickHawkX, HAWK_KERB_X } from '../js/KanoCityLifeRules.mjs';
 
 test('a free road lets a vehicle keep its own speed; closing on a slower one eases it down to the leader', () => {
   assert.equal(followTargetKmh({ gapM: 80, vFollowerKmh: 34, vLeaderKmh: 16, cruiseKmh: 34 }), 34);
@@ -146,4 +145,66 @@ test('recorded layers: market only in the market by day, crowd follows the peopl
   assert.ok(night.street < day.street);
   assert.ok(bedLevels({ crowdNearby: 0 }).crowd === 0);
   assert.ok(panForX(-9) < 0 && panForX(9) > 0 && Math.abs(panForX(100)) <= 0.9);
+});
+
+// ---- hawkers at a red light --------------------------------------------------------------------------------------------
+
+const makeHawker = (side = 1) => ({ type: 'hawk', side, mode: 'wait', x: side * HAWK_KERB_X, speed: 1.1, startAt: null });
+const seq = (...values) => { let i = 0; return () => values[Math.min(i++, values.length - 1)]; };
+
+test('a hawker stays at the kerb while the light is green, and only starts once it has been red a moment', () => {
+  const h = makeHawker();
+  stepHawker(h, 0.1, { state: 'green', left: 20, redAge: 0 }, 0);
+  assert.equal(h.mode, 'wait');
+  stepHawker(h, 0.1, { state: 'red', left: 38, redAge: 0.4 }, 1);
+  assert.equal(h.mode, 'wait', 'not until it has been red for more than a second');
+  stepHawker(h, 0.1, { state: 'red', left: 36, redAge: 2 }, 2, () => 0);
+  stepHawker(h, 0.1, { state: 'red', left: 35, redAge: 3 }, 2.1, () => 0);
+  assert.equal(h.mode, 'work');
+});
+
+test('a hawker does not go out for the last seconds of a red light', () => {
+  const h = makeHawker();
+  stepHawker(h, 0.1, { state: 'red', left: 6, redAge: 34 }, 5, () => 0);
+  stepHawker(h, 0.1, { state: 'red', left: 5.9, redAge: 34.1 }, 6, () => 0);
+  assert.equal(h.mode, 'wait');
+});
+
+test('a working hawker walks to a gap, stands facing the drivers, then moves to another gap', () => {
+  const h = { ...makeHawker(), mode: 'work', targetX: -1.5, holding: false, holdT: 0, x: HAWK_KERB_X };
+  const red = { state: 'red', left: 30, redAge: 8 };
+  let moved = false; let stood = false;
+  for (let i = 0; i < 60 * 12; i += 1) {
+    const r = stepHawker(h, 1 / 60, red, 10 + i / 60, seq(0.2, 0.8, 0.5));
+    if (r.moving) moved = true;
+    if (!r.moving && h.holding) { stood = true; assert.equal(r.look, 0, 'standing means facing the cars'); }
+    assert.ok(Math.abs(h.x) <= HAWK_KERB_X + 1e-9, 'never beyond the kerb');
+  }
+  assert.ok(moved && stood);
+  assert.ok(Math.abs(h.x) <= 4.6 + 1e-9, `it works inside the carriageway, not at ${h.x}`);
+});
+
+test('a hawker leaves for the kerb before the light goes green and then hands back to ordinary walking', () => {
+  const h = { ...makeHawker(1), mode: 'work', targetX: 1, holding: true, holdT: 0, holdFor: 99, x: 1 };
+  let done = false;
+  for (let i = 0; i < 60 * 10 && !done; i += 1) {
+    const r = stepHawker(h, 1 / 60, { state: 'red', left: 3, redAge: 37 }, 50 + i / 60);
+    done = r.done;
+  }
+  assert.ok(done, 'it reached the kerb');
+  assert.equal(h.x, HAWK_KERB_X);
+  assert.equal(h.mode, 'leave');
+  const g = { ...makeHawker(-1), mode: 'work', targetX: 0, holding: true, holdT: 0, holdFor: 99, x: 0 };
+  stepHawker(g, 0.1, { state: 'green', left: 20, redAge: 0 }, 60);
+  assert.equal(g.mode, 'leave', 'a green light sends them back at once');
+});
+
+test('pickHawkX stays in the carriageway and covers all three lanes', () => {
+  const lanes = new Set();
+  for (let i = 0; i < 300; i += 1) {
+    const x = pickHawkX();
+    assert.ok(x >= -4.6 && x <= 4.6);
+    lanes.add(Math.round(x / 3));
+  }
+  assert.ok(lanes.has(-1) && lanes.has(0) && lanes.has(1), `lanes reached: ${[...lanes]}`);
 });
