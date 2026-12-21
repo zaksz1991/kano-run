@@ -289,13 +289,11 @@
   {
    "key": "pedestrian",
    "files": [
-    "characters/pedestrians/pedestrian.glb",
     "characters/pedestrians/Man in Long Sleeves.glb"
    ],
    "upright": true,
    "target": 1.7,
    "yawFix": [
-    0,
     0
    ]
   },

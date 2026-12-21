@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { Renderer3D } from './renderer3d.js';
 import { PACK_ASPHALT_URL, PACK_COBBLE_URL } from './KanoRoadPackTextures.js';
+import { SURFACE, generateWear, scrollFraction, surfaceShaderParts } from './KanoRoadSurface.mjs';
 
 const PATCH = Symbol.for('kano.life.dustyRoadLook.v1');
 
@@ -54,6 +55,24 @@ function dustyAsphalt() {
     img.src = PACK_ASPHALT_URL;
   } catch (e) { /* keep procedural tar */ }
   return asphaltTexture;
+}
+
+// The wear picture and the two numbers the road shader reads each frame (see KanoRoadSurface.mjs).
+const WEAR_SCROLL = { value: 0 };
+const ROAD_DETAIL = { value: 1 };
+let wearTexture = null;
+function roadWear() {
+  if (wearTexture) return wearTexture;
+  const size = SURFACE.wearSize;
+  wearTexture = new THREE.DataTexture(generateWear(size), size, size, THREE.RGBAFormat);
+  wearTexture.wrapS = THREE.RepeatWrapping;
+  wearTexture.wrapT = THREE.RepeatWrapping;
+  wearTexture.magFilter = THREE.LinearFilter;
+  wearTexture.minFilter = THREE.LinearMipmapLinearFilter;
+  wearTexture.generateMipmaps = true;
+  wearTexture.anisotropy = 2;
+  wearTexture.needsUpdate = true;
+  return wearTexture;
 }
 
 function applyTexture(material, repeat) {
@@ -148,34 +167,29 @@ function recolour(renderer) {
       road.scale.x = wide;
       if (road.material.map) road.material.map.repeat.x *= wide;
     }
-    // Hard shoulder on BOTH sides (between the white edge line at 4.5 and the kerb at 7.8): paler dusty
-    // paving, painted in the road's own shader so it bends and scrolls with the road (no extra planes).
-    if (!road.userData.kanoShoulderShader) {
-      road.userData.kanoShoulderShader = true;
-      const scaleX = road.scale.x;
+    // Surface wear on the player's carriageway and a dusty hard shoulder on BOTH sides, painted in the road's own
+    // shader so it bends and scrolls with the road (no extra planes). See KanoRoadSurface.mjs.
+    if (!road.userData.kanoRoadSurface) {
+      road.userData.kanoRoadSurface = true;
+      const parts = surfaceShaderParts(road.scale.x);
       const mat = road.material;
       const prior = mat.onBeforeCompile;
-      mat.onBeforeCompile = (shader, renderer) => {
-        if (typeof prior === 'function') prior.call(mat, shader, renderer);
+      mat.onBeforeCompile = (shader, renderer3) => {
+        if (typeof prior === 'function') prior.call(mat, shader, renderer3);
+        shader.uniforms.tKWear = { value: roadWear() };
+        shader.uniforms.uKWearScroll = WEAR_SCROLL;
+        shader.uniforms.uKRoadDetail = ROAD_DETAIL;
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying float vKRoadX;')
-          .replace('#include <begin_vertex>', `#include <begin_vertex>\nvKRoadX = position.x * ${scaleX.toFixed(3)};`);
+          .replace('#include <common>', parts.vertexCommon)
+          .replace('#include <begin_vertex>', parts.vertexBegin);
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying float vKRoadX;')
-          .replace('#include <map_fragment>', `#include <map_fragment>
-{
-  float ax = abs(vKRoadX);
-  float sh = smoothstep(4.55, 4.7, ax);
-  float lum = dot(diffuseColor.rgb, vec3(0.333));
-  // The road texture has pale edge strips that, tiled across the widened road, showed as a grey band on
-  // the left. Beyond the white edge line the surface is always dark tarmac, identical on both sides.
-  vec3 tar = vec3(0.028, 0.029, 0.031) * (0.9 + clamp(lum, 0.0, 0.1) * 1.5);
-  diffuseColor.rgb = mix(diffuseColor.rgb, tar, sh);
-}`);
+          .replace('#include <common>', parts.fragmentCommon)
+          .replace('#include <map_fragment>', parts.fragmentMap);
       };
       const key = mat.customProgramCacheKey?.bind(mat);
-      mat.customProgramCacheKey = () => `${key ? key() : ''}kanoShoulder`;
+      mat.customProgramCacheKey = () => `${key ? key() : ''}kanoRoadSurface1`;
       mat.needsUpdate = true;
+      renderer.__kanoRoadSurface = true; // the old translucent tyre strips (KanoRoadDetail.js) are now drawn by this shader
     }
   }
   const k = renderer.__kanoTwoWay;
@@ -212,6 +226,7 @@ if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.protot
         const st = args[0]; const dt = Math.max(0, Math.min(0.05, Number(args[1]) || 0));
         const signed = Number.isFinite(st?.signedSpeed) ? st.signedSpeed : st?.reverse ? -Math.abs(Number(st?.speed) || 0) : Math.abs(Number(st?.speed) || 0);
         this.__kanoRoadGritScroll = (this.__kanoRoadGritScroll || 0) + signed * dt * 0.28;
+        WEAR_SCROLL.value = scrollFraction(this.__kanoRoadGritScroll, SURFACE.wearLength);
         if (this.lifeScene === 'road') {
           const rows = [];
           const road = this.world?.children?.find((c) => c.geometry?.parameters?.width === 10 && c.geometry?.parameters?.height === 250);
@@ -226,6 +241,8 @@ if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.protot
       const now = performance.now();
       if (now - last > 1000) {
         last = now;
+        // A LOW phone skips the second look at the grit (one texture read less per road pixel).
+        ROAD_DETAIL.value = (typeof window !== 'undefined' && window.kanoGraphics?.preset === 'low') ? 0 : 1;
         try { if (this.lifeScene === 'road') recolour(this); } catch (error) { console.warn('[Kano Life] Dusty road look skipped safely.', error); }
       }
       return draw.apply(this, args);

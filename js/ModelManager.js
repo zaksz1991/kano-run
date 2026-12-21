@@ -145,7 +145,8 @@ const CATALOG = {
   ],
 
   pedestrian: [
-    'characters/pedestrians/pedestrian.glb',
+    // pedestrian.glb is a 50 KB woman model whose geometry is 9.7 m deep, so the size check
+    // rejects it on every start. It is left out so a first visit does not download it for nothing.
     'characters/pedestrians/Man in Long Sleeves.glb',
     'characters/pedestrians/low_poly_people_free_sample_pack.glb',
     'characters/pedestrians/hi_guys.glb',
