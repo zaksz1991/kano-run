@@ -23,10 +23,14 @@ test('developer-only and timer-delayed screens are not downloaded ahead of the g
     // main.js loads these two after the keke has arrived (fix354, to pay for the driving model)
     '/js/KanoKekeRace.js',
     '/js/KanoEveningLife.js',
+    // game.js fetches the ride rules when a run starts (fix356)
+    '/js/KanoRideEconomy.mjs',
+    '/js/KanoRideEconomyUi.js',
+    '/js/KanoBusinessPanel.js',
   ]) {
     assert.ok(!list.includes(lazy), `${lazy} should load on demand, not at start-up`);
   }
-  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 10);
+  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 13);
 });
 
 test('the lazy screens are still loaded by main.js when their moment comes', () => {

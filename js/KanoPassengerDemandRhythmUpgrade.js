@@ -66,7 +66,8 @@ function promoteNewZone(game, beforeLength) {
   const promoted = promoteEmptyDropToPickup(zone, {
     passengerCount: game.s?.passengers?.length || 0,
     environment: game.s?.environment || 'clear',
-    pickupBias: profile.pickupBias,
+    // A driver passengers know and trust is hailed more often (0 for a newcomer, up to +0.32 for a park legend).
+    pickupBias: profile.pickupBias + Math.max(0, (Number(game.econ?.demandMult) || 1) - 1),
     roll: Math.random(),
   });
   if (promoted) {

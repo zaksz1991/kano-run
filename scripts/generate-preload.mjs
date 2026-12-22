@@ -29,6 +29,10 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   // main.js loads these two after the keke has arrived; both wait for window.kanoGame themselves.
   'js/KanoKekeRace.js',
   'js/KanoEveningLife.js',
+  // game.js fetches the ride rules (ratings, reputation, day ledger, fleet) when a run starts; the first drop-off is minutes away.
+  'js/KanoRideEconomy.mjs',
+  'js/KanoRideEconomyUi.js',
+  'js/KanoBusinessPanel.js',
 ]);
 
 export function importsOf(file) {

@@ -700,6 +700,7 @@ export class Game {
       DRIVERS[0];
 
     this.resetRun();
+    this.loadEconomy();
 
     this.state = 'PLAY';
     this.s.runStartedAt = Date.now();
@@ -712,6 +713,73 @@ export class Game {
     );
 
     this.checkDaily();
+  }
+
+  // ==========================================================
+  // RIDE ECONOMY (ratings, reputation, day ledger, fleet income)
+  // ==========================================================
+
+  loadEconomy() {
+    // The rules live in KanoRideEconomy.mjs, fetched after the first screen so the start-up download stays small.
+    this.econ = null;
+    this.econToken = (this.econToken || 0) + 1;
+    const token = this.econToken;
+    this.econReady = import('./KanoRideEconomy.mjs').then((module) => {
+      if (token !== this.econToken) return null;
+      const economy = new module.RideEconomy(save.economy);
+      economy.openDay(this.currentWorldDay());
+      this.econ = economy;
+      return economy;
+    }).catch((error) => {
+      console.warn('[Kano] Ride economy unavailable; the game plays without ratings.', error);
+      return null;
+    });
+  }
+
+  currentWorldDay() {
+    const day = Math.floor(Number(
+      this.dayCycle?.state?.day
+      ?? (typeof window !== 'undefined' ? window.kanoDayCycle?.state?.day : undefined)
+      ?? save.lifestyle?.worldDayNumber,
+    ));
+    return Number.isFinite(day) && day >= 1 ? day : 1;
+  }
+
+  economyTick(dt) {
+    const economy = this.econ;
+    if (!economy) return;
+    const s = this.s;
+    for (const passenger of s.passengers) {
+      passenger.kq ||= {};
+      economy.watch(passenger.kq, dt, s.speed, s.steer);
+    }
+    economy.observeCash(
+      s.elapsed,
+      Number(s.score) || 0,
+      Number(s.fuel) || 0,
+      (Number(s.tyres) || 0) + (Number(s.engine) || 0) + (Number(s.condition) || 0),
+    );
+    economy.accrueFleet(dt * (Number(this.dayCycle?.rate) || 1.1));
+    const day = this.currentWorldDay();
+    if (day > economy.day.day) this.closeEconomyDay(day, 'new-day');
+  }
+
+  closeEconomyDay(nextDay, reason) {
+    const economy = this.econ;
+    if (!economy) return null;
+    economy.flushCash(this.s.elapsed);
+    const summary = economy.closeDay(nextDay);
+    if (summary.fleetPaid > 0) {
+      save.money = (Math.floor(Number(save.money)) || 0) + summary.fleetPaid;
+    }
+    save.economy = economy.toJSON();
+    persist();
+    try {
+      window.dispatchEvent(new CustomEvent('kano:day-closed', {
+        detail: { summary, reason, tier: economy.tier, rating: economy.rating, business: economy.business },
+      }));
+    } catch { /* the card is cosmetic */ }
+    return summary;
   }
 
   checkDaily() {
@@ -929,6 +997,8 @@ export class Game {
 
     s.elapsed += dt;
     s.time += dt;
+
+    this.economyTick(dt);
 
     s.invuln = Math.max(0, s.invuln - dt);
     s.refillCooldown = Math.max(0, s.refillCooldown - dt);
@@ -2532,6 +2602,37 @@ export class Game {
       s.safeTripStreak = 0;
     }
 
+    // Star rating, rating tip or cut, reputation, five-star streak and the day ledger (KanoRideEconomy.mjs).
+    let econResult = null;
+    let ratingText = '';
+    if (this.econ) {
+      try {
+        const rideStart = passenger.tripStart || {};
+        const since = (now, then) => Math.max(0, (Number(now) || 0) - (Number.isFinite(then) ? then : (Number(now) || 0)));
+        const ride = passenger.kq || {};
+        econResult = this.econ.settleDrop({
+          fare,
+          seed: s.drops,
+          trip: {
+            collisions: since(s.collisions, rideStart.collisions),
+            nearMisses: since(s.nearMisses, rideStart.nearMisses),
+            potholes: since(s.potholeHits, rideStart.potholeHits),
+            harshBrakes: ride.harsh || 0,
+            swerves: ride.swerves || 0,
+            wearTaken: vehicleWearDuringTrip,
+            km: since(s.distance, rideStart.distance),
+            seconds: since(s.elapsed, rideStart.elapsed),
+            matched,
+          },
+        });
+        fare = Math.max(0, fare + econResult.change);
+        ratingText = ` · ${'★'.repeat(econResult.stars)}${'☆'.repeat(5 - econResult.stars)}`;
+      } catch (error) {
+        console.warn('[Kano] Ride rating skipped.', error);
+        econResult = null;
+      }
+    }
+
     s.passengers.shift();
 
     s.drops += 1;
@@ -2576,7 +2677,7 @@ export class Game {
       ? ` · gratitude tip +₦${passengerGratitudeTip.toLocaleString()}`
       : '';
     this.ui.toast(
-      `${passenger.name} dropped · +₦${fare.toLocaleString()}${masteryText}${fuelEconomyText}${trustedDriverText}${marketServiceText}${vehicleCareText}${gratitudeText}`,
+      `${passenger.name} dropped · +₦${fare.toLocaleString()}${masteryText}${fuelEconomyText}${trustedDriverText}${marketServiceText}${vehicleCareText}${gratitudeText}${ratingText}`,
     );
 
     this.missionAdd('drops', 1);
@@ -2587,6 +2688,16 @@ export class Game {
     }
 
     this.audio.pickup();
+
+    if (econResult) {
+      save.economy = this.econ.toJSON();
+      persist();
+      try {
+        window.dispatchEvent(new CustomEvent('kano:ride-settled', {
+          detail: { ...econResult, passenger: passenger.name, fare, dest: passenger.dest },
+        }));
+      } catch { /* the receipt card is cosmetic */ }
+    }
 
     return true;
   }
@@ -3970,6 +4081,8 @@ export class Game {
     ) {
       this.dailyAdd('potholesClean', 1);
     }
+
+    this.closeEconomyDay(this.currentWorldDay(), 'run-end');
 
     const earned = bankRun({
       score: s.score,

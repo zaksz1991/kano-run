@@ -997,6 +997,9 @@ export class UI {
         paint.color,
       );
     }
+
+    // Reputation and business growth load on demand, so they never add to the start-up download.
+    import('./KanoBusinessPanel.js').then((panel) => panel.renderBusinessPanel(this)).catch(() => {});
   }
 
   addGarageItem(
