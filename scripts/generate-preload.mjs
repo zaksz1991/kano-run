@@ -33,6 +33,9 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   'js/KanoRideEconomy.mjs',
   'js/KanoRideEconomyUi.js',
   'js/KanoBusinessPanel.js',
+  'js/KanoProgression.js',
+  'js/KanoProgression.mjs',
+  'js/KanoProgressionUi.js',
 ]);
 
 export function importsOf(file) {

@@ -21,6 +21,7 @@ import {
   dailyLoginStatus,
   addDailyMissionProgress,
 } from './storage.js';
+import { applyClass, ensureProgression } from './KanoStreak.mjs';
 
 import {
   createDriveState,
@@ -186,6 +187,7 @@ export class Game {
     this.driver =
       DRIVERS.find((item) => item.id === save.driverId) ||
       DRIVERS[0];
+    this.driver = applyClass(this.driver, ensureProgression(save).classId);
 
     this.resetRun();
     this.ui.bind(this);
@@ -698,6 +700,8 @@ export class Game {
       DRIVERS.find((driver) => driver.id === save.driverId) ||
       this.driver ||
       DRIVERS[0];
+    // The keke class chosen in the Garage (Phase 7) folds its fare and damage numbers into the driver for this run.
+    this.driver = applyClass(this.driver, ensureProgression(save).classId);
 
     this.resetRun();
     this.loadEconomy();
@@ -792,6 +796,8 @@ export class Game {
   dailyAdd(key, amount) {
     // Only a run that started a sponsored challenge has `s.sponsored`; the code that handles it loads when CHALLENGES is opened.
     if (this.s?.sponsored) window.kanoSponsored?.add(this, key, amount);
+    // Weekly challenges count the same things the daily missions do. The code that handles them loads after the keke arrives.
+    window.kanoProgression?.add(key, amount);
 
     const newlyReady = addDailyMissionProgress(
       key,

@@ -131,6 +131,7 @@ setTimeout(() => {
     import('./KanoKekeRace.js').catch(() => {});
     import('./KanoEveningLife.js').catch(() => {});
     import('./KanoRideEconomyUi.js').catch(() => {});
+    import('./KanoProgression.js').catch(() => {});
   };
   const check = () => {
     let ready = true;

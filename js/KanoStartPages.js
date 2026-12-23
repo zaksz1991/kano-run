@@ -137,7 +137,7 @@ function classify(card) {
   roadChoice(card);
   const setKp = (el, page) => { if (el.dataset.kp !== page) el.dataset.kp = page; };
   for (const child of card.children) {
-    if (child.id === 'kano-missions-panel' || child.id === 'kano-road-choice') continue;
+    if (child.id === 'kano-missions-panel' || child.id === 'kano-road-choice' || child.id === 'kano-progress-hub') continue;
     if (child.classList.contains('start-extra')) {
       for (const btn of child.children) setKp(btn, btn.id === 'garage-btn' ? 'career' : 'more');
       continue;
@@ -150,6 +150,11 @@ function show(screen, page) {
   screen.dataset.kpage = page;
   // The sponsored-routes card is only fetched when someone opens CHALLENGES.
   if (page === 'more') import('./KanoSponsoredRoutesUi.js').catch(() => {});
+  // The goals hub (daily, weekly, level, achievements) is only fetched when MISSIONS is opened.
+  if (page === 'missions') {
+    const startCard = screen.querySelector('.start-card');
+    import('./KanoProgressionUi.js').then((m) => { if (startCard) m.mountHub(startCard); }).catch(() => {});
+  }
   screen.querySelectorAll('#kano-start-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.page === page)));
   const card = screen.querySelector('.start-card');
   if (card) { missionsPanel(card); card.scrollTop = 0; }

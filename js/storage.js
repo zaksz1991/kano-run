@@ -1,4 +1,5 @@
 import { ROUTES, DRIVERS, RADIO, PAINTS } from './config.js';
+import { streakStep, dailyReward, milestoneFor, welcomeBack, ensureProgression, MAX_SAVERS } from './KanoStreak.mjs';
 
 // Keep the established save key so existing player wallets and progress survive.
 const STORAGE_KEY = 'kano-life-save-v4';
@@ -476,10 +477,25 @@ export function tribeLeaderboards() {
 export function dailyLoginStatus() {
   const today = todayInWAT();
   const claimed = save.daily.date === today && Boolean(save.daily.claimed);
-  const yesterday = todayInWAT(new Date(Date.now() - 24 * 60 * 60 * 1000));
-  const nextStreak = save.daily.date === yesterday ? (save.daily.streak || 0) + 1 : 1;
-  const rewardStreak = claimed ? (save.daily.streak || 1) : nextStreak;
-  return { claimed, streak: save.daily.streak || 0, reward: 500 + Math.min(rewardStreak, 7) * 100 };
+  const prog = ensureProgression(save);
+  // What claiming today would do: the streak (a streak saver covers one missed day), the milestone and the welcome-back gift.
+  const step = streakStep({ date: save.daily.date, streak: save.daily.streak }, today, prog.savers);
+  const rewardStreak = claimed ? (save.daily.streak || 1) : step.streak;
+  const milestone = claimed ? null : milestoneFor(step.streak);
+  const back = claimed ? null : welcomeBack(step.gap);
+  const base = dailyReward(rewardStreak);
+  return {
+    claimed,
+    streak: save.daily.streak || 0,
+    reward: base + (milestone?.money || 0) + (back?.money || 0),
+    baseReward: base,
+    nextStreak: step.streak,
+    usedSaver: !claimed && step.usedSaver,
+    broke: !claimed && step.broke,
+    milestone,
+    welcomeBack: back,
+    savers: prog.savers,
+  };
 }
 
 export function claimDaily() {
@@ -488,20 +504,38 @@ export function claimDaily() {
     return { ok: false, message: 'Daily reward already claimed.' };
   }
   const previous = { ...save.daily, progress: { ...save.daily.progress }, missionIds: [...save.daily.missionIds], claimedMissions: [...save.daily.claimedMissions] };
+  const previousProgression = JSON.parse(JSON.stringify(ensureProgression(save)));
+  const previousPaints = [...save.unlockedPaints];
   const oldMoney = save.money;
-  const yesterday = todayInWAT(new Date(Date.now() - 24 * 60 * 60 * 1000));
-  save.daily.streak = save.daily.date === yesterday ? (save.daily.streak || 0) + 1 : 1;
+  const prog = ensureProgression(save);
+  const step = streakStep({ date: save.daily.date, streak: save.daily.streak }, today, prog.savers);
+  save.daily.streak = step.streak;
   save.daily.date = today;
   save.daily.claimed = true;
-  const reward = 500 + Math.min(save.daily.streak, 7) * 100;
+  if (step.usedSaver) prog.savers -= 1;
+  const milestone = milestoneFor(step.streak);
+  const back = welcomeBack(step.gap);
+  const base = dailyReward(step.streak);
+  const reward = base + (milestone?.money || 0) + (back?.money || 0);
+  prog.savers = Math.min(MAX_SAVERS, prog.savers + (milestone?.saver || 0) + (back?.saver || 0));
+  prog.bestLoginStreak = Math.max(prog.bestLoginStreak, step.streak);
+  let paint = null;
+  if (milestone?.paint && PAINTS.some((item) => item.id === milestone.paint) && !save.unlockedPaints.includes(milestone.paint)) {
+    save.unlockedPaints.push(milestone.paint);
+    paint = milestone.paint;
+  }
   save.money = nonNegativeInteger(save.money) + reward;
   if (!persist()) {
     save.daily = previous;
     save.money = oldMoney;
+    save.progression = previousProgression;
+    save.unlockedPaints = previousPaints;
     dispatchWalletUpdate(false, 'daily-reward-failed');
     return { ok: false, message: 'The reward could not be saved. Browser storage is unavailable.' };
   }
-  return { ok: true, reward, streak: save.daily.streak };
+  return {
+    ok: true, reward, base, streak: save.daily.streak, milestone, welcomeBack: back, usedSaver: step.usedSaver, broke: step.broke, paint, savers: prog.savers,
+  };
 }
 
 export function updateBestTime(routeId, seconds) {

@@ -41,7 +41,7 @@ export function economyFor(ui) {
 
 export function renderBusinessPanel(ui) {
   const garage = document.getElementById('garage-screen');
-  const anchor = document.getElementById('garage-store') || document.getElementById('garage-paints');
+  const anchor = document.getElementById('garage-class') || document.getElementById('garage-store') || document.getElementById('garage-paints');
   if (!garage || !anchor) return;
 
   let host = document.getElementById('garage-business');

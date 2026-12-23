@@ -829,9 +829,12 @@ export class UI {
     this.refreshWallet();
 
     if (result.ok) {
-      this.toast(
-        `Daily reward claimed · +₦${result.reward.toLocaleString()} · ${result.streak}-day streak`,
-      );
+      const bits = [`Daily reward claimed · +₦${result.reward.toLocaleString()} · ${result.streak}-day streak`];
+      if (result.usedSaver) bits.push('Streak saver used, your streak is safe');
+      if (result.milestone) bits.push(`${result.milestone.label}!${result.paint ? ' New keke paint unlocked.' : ''}${result.milestone.saver ? ' +1 streak saver.' : ''}`);
+      if (result.welcomeBack) bits.push(result.welcomeBack.label);
+      this.toast(bits.join(' · '));
+      try { window.dispatchEvent(new CustomEvent('kano:daily-claimed', { detail: result })); } catch { /* cosmetic */ }
     } else {
       this.toast(result.message || 'Daily reward already claimed.');
     }
@@ -1000,6 +1003,7 @@ export class UI {
 
     // Reputation and business growth load on demand, so they never add to the start-up download.
     import('./KanoBusinessPanel.js').then((panel) => panel.renderBusinessPanel(this)).catch(() => {});
+    import('./KanoProgressionUi.js').then((panel) => panel.renderClassPanel(this)).catch(() => {});
   }
 
   addGarageItem(
