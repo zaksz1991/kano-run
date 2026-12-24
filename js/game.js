@@ -483,8 +483,9 @@ export class Game {
     // A drop-off needs someone to drop. With nobody aboard the stop would be a dead end
     // ("No passengers onboard"), so the road offers a pick-up instead.
     if (type === 'drop' && !this.s.passengers.length) type = 'pickup';
-    if (opts && opts.type === 'pickup' && type !== 'pothole') type = 'pickup';
-    if (opts && opts.type === 'drop' && this.s.passengers.length && type !== 'pothole') type = 'drop';
+    // A stop re-made in place (retargetStaleDropZones) is forced: a 1% roll for a pothole must not leave the passenger without one.
+    if (opts && opts.type === 'pickup' && (opts.force || type !== 'pothole')) type = 'pickup';
+    if (opts && opts.type === 'drop' && this.s.passengers.length && (opts.force || type !== 'pothole')) type = 'drop';
 
     const side = opts && (opts.side === -1 || opts.side === 1)
       ? opts.side
@@ -570,9 +571,9 @@ export class Game {
       const needsStop = s.passengers.find((p) => !covered.has(p.dest));
       if (needsStop) {
         covered.add(needsStop.dest);
-        this.spawnZone(null, { depth: zone.depth, side: zone.side, type: 'drop', dest: needsStop.dest });
+        this.spawnZone(null, { depth: zone.depth, side: zone.side, type: 'drop', dest: needsStop.dest, force: true });
       } else {
-        this.spawnZone(null, { depth: zone.depth, side: zone.side, type: 'pickup' });
+        this.spawnZone(null, { depth: zone.depth, side: zone.side, type: 'pickup', force: true });
       }
     }
   }

@@ -959,7 +959,7 @@ export class UI {
       const note = document.createElement('p');
       note.id = 'garage-store-note';
       note.className = 'garage-wallet-line';
-      note.textContent = 'Extra finishes, paid for with your banked wallet. Collections: Northern Heritage, Festival Paints, Kano Taxi Pack and Golden Keke.';
+      note.textContent = 'Extra finishes, paid for with your banked wallet. Collections: Northern Heritage, Festival Paints, Textile Market, Kano Taxi Pack and Golden Keke. Premium paints are marked PREMIUM.';
       storeHost = document.createElement('div');
       storeHost.className = 'garage-list';
       storeHost.id = 'garage-store';
@@ -981,7 +981,7 @@ export class UI {
       this.addGarageItem(
         host,
         paint.name,
-        `${paint.collection ? `${paint.collection} · ` : ''}${paint.blurb}${owned ? '' : ` · Cost ₦${paint.price.toLocaleString()}${missionUnlockLevel('paint', paint.id) ? ` · or 🔓 reach mission level ${missionUnlockLevel('paint', paint.id)}` : ''}`}`,
+        `${paint.premium ? 'PREMIUM · ' : ''}${paint.collection ? `${paint.collection} · ` : ''}${paint.blurb}${owned ? '' : ` · Cost ₦${paint.price.toLocaleString()}${missionUnlockLevel('paint', paint.id) ? ` · or 🔓 reach mission level ${missionUnlockLevel('paint', paint.id)}` : ''}`}`,
         buttonText,
         selected,
         () => {
@@ -1004,6 +1004,7 @@ export class UI {
     // Reputation and business growth load on demand, so they never add to the start-up download.
     import('./KanoBusinessPanel.js').then((panel) => panel.renderBusinessPanel(this)).catch(() => {});
     import('./KanoProgressionUi.js').then((panel) => panel.renderClassPanel(this)).catch(() => {});
+    import('./KanoStorePanel.js').then((panel) => panel.renderStorePanel(this)).catch(() => {});
   }
 
   addGarageItem(

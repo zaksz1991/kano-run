@@ -117,3 +117,18 @@ test('an empty drop-off is not a stop: no warning, no pull-in, no "No passengers
   assert.equal((source.match(/!idleDrop/g) || []).length, 3);
   assert.match(source, /this\.retargetStaleDropZones\(\);/);
 });
+
+test('a re-made stop stays a stop even when the random roll would have been a pothole', () => {
+  const game = makeGame();
+  game.s.passengers = [{ name: 'Zainab', dest: 'Rijiya', fare: 400 }];
+  game.s.zones = [
+    { id: 'old', type: 'drop', lane: 0, side: -1, roadside: true, depth: 0.8, dest: 'Kundila', seats: 0, hub: false, stopName: '', label: 'DROP OFF · Kundila' },
+  ];
+  const realRandom = Math.random;
+  Math.random = () => 0.995; // the 1% pothole branch of spawnZone
+  try { game.retargetStaleDropZones(); } finally { Math.random = realRandom; }
+  const remade = game.s.zones.find((zone) => zone.depth === 0.8);
+  assert.ok(remade);
+  assert.equal(remade.type, 'drop');
+  assert.equal(remade.dest, 'Rijiya');
+});

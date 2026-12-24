@@ -30,10 +30,13 @@ test('developer-only and timer-delayed screens are not downloaded ahead of the g
     '/js/KanoProgression.js',
     '/js/KanoProgression.mjs',
     '/js/KanoProgressionUi.js',
+    // the garage's Skins & nameplate section, fetched when the garage opens (fix359)
+    '/js/KanoStorePanel.js',
+    '/js/KanoMonetization.mjs',
   ]) {
     assert.ok(!list.includes(lazy), `${lazy} should load on demand, not at start-up`);
   }
-  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 16);
+  assert.equal(LAZY_DYNAMIC_IMPORTS.size, 18);
 });
 
 test('the lazy screens are still loaded by main.js when their moment comes', () => {

@@ -29,3 +29,12 @@ GLSL), and the second grit read must stay inside `#ifdef USE_MAP`.
 ## Not changed
 
 Lane markings, kerbs, zebra crossings, potholes, collisions and the oncoming carriageway of the two-way road.
+
+## Pavement and flyover (fix358)
+
+**Pavement** (`js/KanoPavement.js`). A raised strip of paving slabs on each side, from the kerb (x = 5.0) to x = 8.0 and 9 cm above the road, with a dark gutter stain on the kerb side and windblown dust on the outer edge. Two planes, one shared material, one draw call each. The slabs scroll with the road through `renderer.__kanoRoadGritScroll`. Numbers are in `PAVEMENT` at the top of the file. Three things in this game will quietly break a long flat plane, and the module guards against each:
+- The curved-world shader bends every *vertex* by `k * depth^2`, so a plane with four vertices over 250 m shears across the road. The pavement is cut into 100 segments.
+- `KanoSignClarity.js` enlarges every canvas-textured plane between 1.5 m and 8 m wide by 50% (meant for sign boards). The pavement sets `userData.kanoSignBoosted` so it is left alone.
+- The road plane is drawn with a polygon offset of -2 / -2, which beats anything only 9 cm above it at a shallow angle. The pavement uses -6 / -6.
+
+**Flyover deck** (`js/KanoFlyoverDriveabilityUpgrade.js`). The model is no longer squeezed into 10.8 m. Its deck top is scaled to 12.6 m (`GLB_DECK_HALF_WIDTH = 6.3`), so the three lanes (x = -3, 0, 3) ride on the carriageway with a footway beside each outer lane. The model's own sideways drift (about 2.5 m each way over its length) is removed by `straightenDeckModel`, which works on a per-flyover copy of the geometry. A thin ribbon laid over the carriageway (`KANO_FLYOVER_LANE_RIBBON`, one draw call) draws the three-lane markings: dashed dividers at x = ±1.8 like the ground road, and solid edge lines. The painted parapet blocks (`KanoFlyoverTrim.js`) follow the deck edge through `record.deckHalf`.

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "campaigns": [
+    {
+      "id": "example-brand-dry-season",
+      "brand": "Example Brand",
+      "headline": "Stay cool this Harmattan",
+      "sub": "Ask for it at any kiosk",
+      "foot": "examplebrand.example",
+      "bg": "#0d3b66",
+      "fg": "#ffd84a",
+      "fg2": "#ffffff",
+      "starts": "2027-01-04",
+      "ends": "2027-02-01",
+      "link": "https://examplebrand.example"
+    }
+  ]
+}

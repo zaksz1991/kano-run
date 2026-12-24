@@ -33,6 +33,9 @@ export const LAZY_DYNAMIC_IMPORTS = new Set([
   'js/KanoRideEconomy.mjs',
   'js/KanoRideEconomyUi.js',
   'js/KanoBusinessPanel.js',
+  // The garage's "Skins & nameplate" section (Phase 8): fetched when the garage opens.
+  'js/KanoStorePanel.js',
+  'js/KanoMonetization.mjs',
   'js/KanoProgression.js',
   'js/KanoProgression.mjs',
   'js/KanoProgressionUi.js',

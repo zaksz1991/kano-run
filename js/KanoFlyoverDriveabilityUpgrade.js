@@ -205,16 +205,21 @@ const GLB_HALF = 150; // 300 m flyover with long, gentle ramps (was 144 m)
 const FLYOVER_SPACING = 1700; // real flyovers are kilometres apart, not one every 260 m
 const GLB_DECK_HEIGHT = 5.2;
 const GLB_SPAN = GLB_HALF * 2;
-const GLB_WIDTH = 10.8; // deck covers all three lanes edge to edge: one road, no ground lane beside it
+// The deck TOP (carriageway plus its two raised footways) is 12.6 m wide, so the three lanes (x = -3, 0, 3) sit on
+// the carriageway with a real footway beside each outer lane. (The old code scaled the model's whole bounding box,
+// end retaining walls included, to 10.8 m, which squeezed the deck top to about 7 m: the outer lanes rode on the footway.)
+const GLB_DECK_HALF_WIDTH = 6.3;
+const GLB_WIDTH_FALLBACK = 10.8; // only if the deck cannot be measured
 const GLB_CENTER_X = 0; // lanes sit at x=-3, 0 and 3, so the deck is centred on the road
+const GLB_CARRIAGEWAY_RATIO = 4.43 / 7.05; // the model's asphalt is this fraction of its deck top, each side of the centre
 
-function sampleDeck(wrapper) {
+function sampleDeck(wrapper, x = 0) {
   wrapper.updateMatrixWorld(true);
   const raycaster = new THREE.Raycaster();
   const down = new THREE.Vector3(0, -1, 0);
   const heights = [];
   for (let z = -GLB_HALF; z <= GLB_HALF; z += 1) {
-    raycaster.set(new THREE.Vector3(0, 200, z), down);
+    raycaster.set(new THREE.Vector3(x, 200, z), down);
     const hit = raycaster.intersectObject(wrapper, true)[0];
     heights.push(hit ? hit.point.y : null);
   }
@@ -223,6 +228,180 @@ function sampleDeck(wrapper) {
   last = null;
   for (let i = heights.length - 1; i >= 0; i -= 1) { if (heights[i] === null) heights[i] = last; else last = heights[i]; }
   return heights;
+}
+
+// The model's deck is not straight: its lateral centre drifts about +-2.5 m (raw) from one end to the other. Bake the
+// model's transforms into per-instance geometry, fit that drift with a straight line over the middle 70% of the deck
+// and take it out, so the flyover runs dead straight down the road. Returns the deck-top half width in model units.
+export function straightenDeckModel(model, lengthAxisIsX) {
+  const meshes = [];
+  model.updateMatrixWorld(true);
+  model.traverse((node) => { if (node.isMesh && node.geometry?.attributes?.position) meshes.push(node); });
+  if (!meshes.length) return null;
+  const li = lengthAxisIsX ? 0 : 2;
+  const wi = lengthAxisIsX ? 2 : 0;
+  const baked = [];
+  for (const mesh of meshes) {
+    const geometry = mesh.geometry.clone();
+    geometry.applyMatrix4(mesh.matrixWorld);
+    baked.push({ mesh, geometry });
+  }
+  let lMin = Infinity; let lMax = -Infinity;
+  for (const { geometry } of baked) {
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const l = li === 0 ? pos.getX(i) : pos.getZ(i);
+      if (l < lMin) lMin = l;
+      if (l > lMax) lMax = l;
+    }
+  }
+  const half = (lMax - lMin) / 2;
+  const mid = (lMax + lMin) / 2;
+  const BINS = 28;
+  const lo = new Array(BINS).fill(Infinity);
+  const hi = new Array(BINS).fill(-Infinity);
+  for (const { geometry } of baked) {
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const l = li === 0 ? pos.getX(i) : pos.getZ(i);
+      const w = wi === 0 ? pos.getX(i) : pos.getZ(i);
+      const t = (l - mid) / half; // -1 .. 1
+      if (Math.abs(t) > 0.7) continue;
+      const bin = Math.min(BINS - 1, Math.floor(((t + 0.7) / 1.4) * BINS));
+      if (w < lo[bin]) lo[bin] = w;
+      if (w > hi[bin]) hi[bin] = w;
+    }
+  }
+  const pts = [];
+  for (let b = 0; b < BINS; b += 1) {
+    if (Number.isFinite(lo[b]) && Number.isFinite(hi[b])) pts.push([mid + (((b + 0.5) / BINS) * 1.4 - 0.7) * half, (lo[b] + hi[b]) / 2, (hi[b] - lo[b]) / 2]);
+  }
+  let slope = 0; let offset = 0;
+  if (pts.length >= 6) {
+    const n = pts.length;
+    const mx = pts.reduce((a, q) => a + q[0], 0) / n;
+    const my = pts.reduce((a, q) => a + q[1], 0) / n;
+    let sxx = 0; let sxy = 0;
+    for (const q of pts) { sxx += (q[0] - mx) ** 2; sxy += (q[0] - mx) * (q[1] - my); }
+    slope = sxx > 1e-9 ? sxy / sxx : 0;
+    offset = my - slope * mx;
+  }
+  // Deck-top half width in the middle of the span (straightened).
+  const deckHalf = pts.length ? pts.reduce((a, q) => a + q[2], 0) / pts.length : null;
+  const group = new THREE.Group();
+  for (const { mesh, geometry } of baked) {
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      const l = li === 0 ? pos.getX(i) : pos.getZ(i);
+      const shift = offset + slope * l;
+      if (wi === 0) pos.setX(i, pos.getX(i) - shift); else pos.setZ(i, pos.getZ(i) - shift);
+    }
+    pos.needsUpdate = true;
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    geometry.userData = { ...(geometry.userData || {}), kanoOwnGeometry: true };
+    const clone = mesh.clone(false);
+    clone.geometry = geometry;
+    clone.position.set(0, 0, 0); clone.quaternion.identity(); clone.scale.set(1, 1, 1);
+    group.add(clone);
+  }
+  return { group, deckHalf, slope, offset };
+}
+
+// Three-lane markings, drawn once as a thin ribbon over the model's carriageway. The model's own single dashed
+// centre line sits under the middle lane (the keke straddled it) and its dashes are stretched 2.2x by the scale, so
+// the ribbon replaces the carriageway's look: dark asphalt, two lane dividers, two edge lines. It follows the
+// drivable height profile, is a child of the flyover group (so it moves with the world) and costs one draw call.
+const RIBBON_PERIOD = 8.5; // metres per texture repeat: a 3.4 m dash and a 5.1 m gap, the same as the ground road's lane dashes
+export function buildDeckRibbonGeometry(rawHeights, carriageHalf, minHeight = 0.12) {
+  const positions = []; const uvs = []; const indices = [];
+  const n = rawHeights.length;
+  let first = -1; let last = -1;
+  for (let i = 0; i < n; i += 1) { if (rawHeights[i] > minHeight) { if (first < 0) first = i; last = i; } }
+  if (first < 0 || last - first < 4) return null;
+  for (let i = first; i <= last; i += 1) {
+    const z = -GLB_HALF + i;
+    const y = rawHeights[i] + 0.045;
+    positions.push(-carriageHalf, y, z, carriageHalf, y, z);
+    const v = z / RIBBON_PERIOD;
+    uvs.push(0, v, 1, v);
+  }
+  for (let i = 0; i < last - first; i += 1) {
+    const a = i * 2;
+    indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function makeRibbonTexture(carriageHalf) {
+  if (typeof document === 'undefined') return null;
+  const PX = 32; // pixels per metre
+  const w = Math.round(carriageHalf * 2 * PX);
+  const h = RIBBON_PERIOD * PX;
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#34353a';
+  ctx.fillRect(0, 0, w, h);
+  // Fine grit, and two polished wheel tracks in each lane.
+  let seed = 7;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 2600; i += 1) {
+    const g = 40 + Math.floor(rand() * 34);
+    ctx.fillStyle = `rgba(${g},${g},${g + 3},0.55)`;
+    ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 1.5, 1 + rand() * 1.5);
+  }
+  for (const laneX of [-3, 0, 3]) {
+    for (const off of [-0.55, 0.55]) {
+      const cx = (carriageHalf + laneX + off) * PX;
+      const grad = ctx.createLinearGradient(cx - 14, 0, cx + 14, 0);
+      grad.addColorStop(0, 'rgba(70,70,76,0)'); grad.addColorStop(0.5, 'rgba(70,70,76,0.32)'); grad.addColorStop(1, 'rgba(70,70,76,0)');
+      ctx.fillStyle = grad; ctx.fillRect(cx - 14, 0, 28, h);
+    }
+  }
+  // Markings: dashed dividers at x = +-1.8 like the ground road (3.4 m dash, 5.1 m gap), solid edge lines just inside the footway kerb.
+  const paint = '#e8e0c8';
+  ctx.fillStyle = paint;
+  for (const x of [-1.8, 1.8]) ctx.fillRect((carriageHalf + x - 0.06) * PX, 0, 0.12 * PX, 3.4 * PX);
+  for (const x of [-(carriageHalf - 0.2), carriageHalf - 0.2]) ctx.fillRect((carriageHalf + x - 0.07) * PX, 0, 0.14 * PX, h);
+  // Weather the paint a little so it is not a clean vector line.
+  for (let i = 0; i < 520; i += 1) {
+    ctx.fillStyle = 'rgba(52,53,58,0.7)';
+    ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 2, 1 + rand() * 2);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function addDeckRibbon(renderer, record, wrapper, rawHeights, carriageHalf) {
+  const geometry = buildDeckRibbonGeometry(rawHeights, carriageHalf);
+  if (!geometry) return null;
+  const map = makeRibbonTexture(carriageHalf);
+  const material = typeof renderer.material === 'function'
+    ? renderer.material(0xffffff, 0.94)
+    : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94 });
+  if (map) { material.map = map; material.needsUpdate = true; }
+  material.polygonOffset = true;
+  material.polygonOffsetFactor = -2;
+  material.polygonOffsetUnits = -4;
+  material.userData = { ...(material.userData || {}), kanoNoShift: true };
+  const ribbon = new THREE.Mesh(geometry, material);
+  ribbon.name = 'KANO_FLYOVER_LANE_RIBBON';
+  ribbon.frustumCulled = false;
+  ribbon.receiveShadow = true;
+  ribbon.renderOrder = 2;
+  record.group.add(ribbon);
+  return ribbon;
 }
 
 function skinWithGlb(renderer, record) {
@@ -237,11 +416,23 @@ function skinWithGlb(renderer, record) {
   }
   record.glbSkinTried = true;
   try {
-    const model = renderer.models.getInstance('flyover');
+    let model = renderer.models.getInstance('flyover');
     if (!model) return;
     model.updateMatrixWorld(true);
+    const rawSize = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    const lengthAxisIsX = rawSize.x >= rawSize.z;
+    // Take the model's sideways drift out first (see straightenDeckModel), then scale the straightened deck.
+    let deckHalfModel = null;
+    try {
+      const straight = straightenDeckModel(model, lengthAxisIsX);
+      if (straight?.group) {
+        model = straight.group;
+        deckHalfModel = straight.deckHalf > 0.5 ? straight.deckHalf : null;
+        record.deckStraightened = { slope: straight.slope, offset: straight.offset };
+      }
+    } catch (_) { /* keep the model as it is */ }
+    model.updateMatrixWorld(true);
     const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
-    const lengthAxisIsX = size.x >= size.z;
     const wrapper = new THREE.Group();
     wrapper.name = 'KANO_FLYOVER_GLB_DECK';
     wrapper.add(model);
@@ -254,6 +445,8 @@ function skinWithGlb(renderer, record) {
         material.polygonOffset = true;
         material.polygonOffsetFactor = 1;
         material.polygonOffsetUnits = 2;
+        // The deck must never be torn apart by the two-way road's sideways shift of everything left of x = -5.7.
+        material.userData = { ...(material.userData || {}), kanoNoShift: true };
       }
     });
     // Put the long axis along the road (z).
@@ -261,7 +454,7 @@ function skinWithGlb(renderer, record) {
     const length = Math.max(size.x, size.z);
     const width = Math.min(size.x, size.z);
     const lengthScale = GLB_SPAN / length;
-    const widthScale = GLB_WIDTH / width;
+    const widthScale = deckHalfModel ? GLB_DECK_HALF_WIDTH / deckHalfModel : GLB_WIDTH_FALLBACK / width;
     // Local x is the long axis when rotated, local z otherwise.
     if (lengthAxisIsX) wrapper.scale.set(lengthScale, lengthScale, widthScale);
     else wrapper.scale.set(widthScale, lengthScale, lengthScale);
@@ -272,6 +465,12 @@ function skinWithGlb(renderer, record) {
     wrapper.scale.y *= GLB_DECK_HEIGHT / rise;
     heights = sampleDeck(wrapper);
     const base = endsOf(heights);
+    // The raw top of the deck between the lanes (x = +-2.2), less the 5 cm the deck is sunk. Sampled off the middle
+    // so the model's own raised centre-line dashes cannot lift or poke through the lane ribbon. (Sampled here, while
+    // the wrapper is still outside the flyover group, so its matrices are the model's own.)
+    const sideLeft = sampleDeck(wrapper, -2.2);
+    const sideRight = sampleDeck(wrapper, 2.2);
+    const ribbonSurface = heights.map((h, i) => Math.min(Number.isFinite(sideLeft[i]) ? sideLeft[i] : h, Number.isFinite(sideRight[i]) ? sideRight[i] : h) - base - 0.05);
     // Sink the deck 5 cm so the flat ground end of the GLB never covers (or z-fights with) the painted lane lines.
     wrapper.position.y = -base - 0.05;
     wrapper.position.x = GLB_CENTER_X;
@@ -303,6 +502,13 @@ function skinWithGlb(renderer, record) {
     record.wrapper = wrapper;
     purgeBuiltInFlyover(record);
     record.profile = profile;
+    record.deckHalf = deckHalfModel ? GLB_DECK_HALF_WIDTH : GLB_WIDTH_FALLBACK / 2;
+    record.carriageHalf = record.deckHalf * GLB_CARRIAGEWAY_RATIO;
+    if (deckHalfModel) {
+      try {
+        addDeckRibbon(renderer, record, wrapper, ribbonSurface, record.carriageHalf);
+      } catch (_) { /* the model's own markings stay */ }
+    }
     record.glbSkinned = true;
     AUDIT.glbFlyoverSkins = (AUDIT.glbFlyoverSkins || 0) + 1;
     console.info('[Kano Life] Flyover GLB active as the drivable deck.');
@@ -313,7 +519,7 @@ function skinWithGlb(renderer, record) {
 
 // Remove (not just hide) the built-in white/red boxes, ramps and stripes, so nothing can show them again.
 function purgeBuiltInFlyover(record) {
-  const keep = (child) => child === record.wrapper || /SIGN|ROUNDABOUT|PARAPET_TRIM/i.test(String(child.name || ''));
+  const keep = (child) => child === record.wrapper || /SIGN|ROUNDABOUT|PARAPET_TRIM|LANE_RIBBON/i.test(String(child.name || ''));
   for (const holder of [record.flyover, record.group]) {
     if (!holder?.children) continue;
     for (const child of holder.children.slice()) {
@@ -406,7 +612,7 @@ function elevateActor(renderer, actor) {
   if (!actor?.position) return 0;
   const surface = nearestSurfaceForZ(renderer, actor.position.z);
   // Every lane is on the deck; only people standing out on the verge stay at ground level.
-  const height = Math.abs(actor.position.x) > 5.4 ? 0 : (surface?.height || 0);
+  const height = Math.abs(actor.position.x) > 6.2 ? 0 : (surface?.height || 0);
   actor.position.y = height;
   return height;
 }

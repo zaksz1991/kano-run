@@ -92,3 +92,6 @@ tests/KanoTrafficTurnDispatch.test.mjs
 tests/gameplaySystems.test.js
 tests/render-audit-smoke.test.mjs
 tests/smoke-test.mjs
+
+== retired in fix358 (replaced by js/KanoPavement.js; nothing imports it any more) ==
+js/KanoRoadSidesFix.js

@@ -11,7 +11,8 @@ const PATCH = Symbol.for('kano.life.flyoverTrim.v1');
 const HALF = 150;
 const STEP = 3;
 const DECK_CENTER_X = 0;
-const EDGE_X = 5.05;      // block centre, inside the deck's outer edge
+const EDGE_X = 5.05;      // block centre when the deck width is unknown (built-in deck)
+const EDGE_INSET = 0.2;   // painted blocks sit this far inside the deck's outer edge
 const RED = [0x202326, 0xeee9df];
 const GREEN = [0x202326, 0xeee9df];
 const RED_SITES = /KOFAR MATA|DAN AGUNDI|MURTALA|BUK/;
@@ -32,6 +33,7 @@ function heightAt(profile, z) {
 
 function addTrim(renderer, record) {
   const profile = record.profile;
+  const edgeX = record.deckHalf ? record.deckHalf - EDGE_INSET : EDGE_X;
   const count = Math.floor((HALF * 2) / STEP) * 2;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
   material.userData = { kanoNoShift: true };
@@ -47,7 +49,7 @@ function addTrim(renderer, record) {
     const y = (y0 + y1) / 2;
     const pitch = Math.atan2(y1 - y0, STEP);   // z grows toward the camera, so a rising road slopes toward -z
     for (const side of [-1, 1]) {
-      dummy.position.set(DECK_CENTER_X + side * EDGE_X, y + 0.2, z);
+      dummy.position.set(DECK_CENTER_X + side * edgeX, y + 0.2, z);
       dummy.rotation.set(-pitch, 0, 0);
       dummy.updateMatrix();
       mesh.setMatrixAt(n, dummy.matrix);
@@ -71,7 +73,7 @@ function addTrim(renderer, record) {
     const y1 = heightAt(profile, z + STEP / 2);
     const pitch = Math.atan2(y1 - y0, STEP);
     for (const side of [-1, 1]) {
-      dummy.position.set(DECK_CENTER_X + side * EDGE_X, (y0 + y1) / 2 + 0.4, z);
+      dummy.position.set(DECK_CENTER_X + side * edgeX, (y0 + y1) / 2 + 0.4, z);
       dummy.rotation.set(-pitch, 0, 0);
       dummy.updateMatrix();
       cap.setMatrixAt(m, dummy.matrix);

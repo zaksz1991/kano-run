@@ -56,7 +56,12 @@ export const PAINTS=[
 {id:'festival-orange',name:'Festival Orange',color:'#e8731a',price:4400,store:true,collection:'Festival Paints',blurb:'Bold colour for celebration days'},
 {id:'durbar-crimson',name:'Durbar Crimson',color:'#9b1b30',price:4800,store:true,collection:'Festival Paints',blurb:'The colour of the Sallah durbar'},
 {id:'sallah-teal',name:'Sallah Teal',color:'#0f8f8a',price:5200,store:true,collection:'Festival Paints',blurb:'Fresh Sallah-morning teal'},
-{id:'golden-keke',name:'Golden Keke',color:'#d99a00',price:6500,store:true,collection:'Golden Keke',blurb:'A deep, rich gold finish'}
+{id:'golden-keke',name:'Golden Keke',color:'#d99a00',price:6500,store:true,collection:'Golden Keke',blurb:'A deep, rich gold finish'},
+// Premium paints (Phase 8). Still bought with banked naira only. `premium` only labels them; it never changes how the keke drives.
+{id:'kantin-kwari-magenta',name:'Kantin Kwari Magenta',color:'#b0206b',price:9500,store:true,premium:true,collection:'Textile Market',blurb:'Textile-market pink, loud and proud'},
+{id:'ankara-lime',name:'Ankara Lime',color:'#9fc32b',price:9500,store:true,premium:true,collection:'Textile Market',blurb:'Fresh lime from the cloth stalls'},
+{id:'zaria-copper',name:'Zaria Copper',color:'#8d4b24',price:11000,store:true,premium:true,collection:'Northern Heritage',blurb:'Warm copper, like a polished calabash'},
+{id:'harbour-sky',name:'Harbour Sky',color:'#1aa7e0',price:12000,store:true,premium:true,collection:'Premium',blurb:'Clear-morning sky blue'}
 ];
 // Finishing mission levels opens the garage. `level` is the mission level you must have reached
 // (finishing level 1 takes you to level 2, so the first reward arrives after your first mission).
