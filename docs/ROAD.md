@@ -38,3 +38,18 @@ Lane markings, kerbs, zebra crossings, potholes, collisions and the oncoming car
 - The road plane is drawn with a polygon offset of -2 / -2, which beats anything only 9 cm above it at a shallow angle. The pavement uses -6 / -6.
 
 **Flyover deck** (`js/KanoFlyoverDriveabilityUpgrade.js`). The model is no longer squeezed into 10.8 m. Its deck top is scaled to 12.6 m (`GLB_DECK_HALF_WIDTH = 6.3`), so the three lanes (x = -3, 0, 3) ride on the carriageway with a footway beside each outer lane. The model's own sideways drift (about 2.5 m each way over its length) is removed by `straightenDeckModel`, which works on a per-flyover copy of the geometry. A thin ribbon laid over the carriageway (`KANO_FLYOVER_LANE_RIBBON`, one draw call) draws the three-lane markings: dashed dividers at x = ±1.8 like the ground road, and solid edge lines. The painted parapet blocks (`KanoFlyoverTrim.js`) follow the deck edge through `record.deckHalf`.
+
+## Kerb stops and the street wall (fix360)
+
+**Where a stopped keke parks.** The pavement (x 5.0 to 8.0) stands beyond the kerb line (x 4.86). A keke in the side lane
+is drawn 4.2 m from the road centre (`KERB_LANE_X` in `js/renderer3d.js`), so its outer edge is on the kerb line, and a stop
+only nudges it 12 cm further (`KERB_NUDGE_X`). Before, a stop pulled it to x 5.4, on the pavement, with the waiting passenger
+inside its body. Traffic passing a parked keke eases sideways in the picture only (`kerbYieldTarget`); game logic is unchanged.
+
+**Buildings.** The renderer's own ring of low blocks (`Renderer3D.buildingSlots`) is kept. `js/KanoStreetWall.js` adds:
+- a tall building (your models) in the middle of each gap between low blocks on phones, a row behind the ring on desktop,
+  and a skyline row on stronger devices (`js/KanoStreetWallLayout.mjs` has the counts, distances and sizes per device class);
+- a baked "dust and shade" vertex colour on every building model (dark and dusty at the foot, none on roofs), free per frame;
+- a pass that keeps every low block's nearest wall at least 8.6 m from the road centre, behind the pavement.
+`window.kanoStreetWall.disable()` / `.enable()` / `.status()` switch it for testing. The earlier left and right frontage
+modules are removed: their 40 m spacing left an 80 m hole on phones and drifted into the ring's blocks.

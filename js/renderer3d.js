@@ -135,6 +135,21 @@ export function portraitFov(aspect) {
   return Math.max(58, Math.min(80, wanted));
 }
 
+/** Side-lane position of the keke (m from the road centre) and the extra nudge against the kerb at a stop. See Renderer3D.draw. */
+export const KERB_LANE_X = 4.2;
+export const KERB_NUDGE_X = 0.12;
+/**
+ * Visual-only sideways ease for a vehicle passing the keke while it is parked at the kerb.
+ * Traffic keeps its lane in the game logic (no collision while pulled over); this only stops the bodies visibly overlapping.
+ * Returns the offset (m, signed) the vehicle should be drawn at, given the keke's x, the vehicle's lane x and its distance ahead.
+ */
+export function kerbYieldTarget(side, type, playerX, vehicleX, dz) {
+  const half = type === 'motorcycle' ? 0.4 : type === 'keke' ? 0.65 : type === 'truck' || type === 'bus' ? 1.15 : 0.95;
+  const push = half + 0.75 - Math.abs(playerX - vehicleX); // keke half width 0.65 plus a 10 cm gap
+  const near = Math.min(1, Math.max(0, (12 - Math.abs(dz)) / 6)); // starts easing 12 m out, full strength inside 6 m
+  return push > 0 && vehicleX * side > 0 ? -side * push * near : 0;
+}
+
 export class Renderer3D {
   constructor(canvas, models, { mobile = false } = {}) {
     this.canvas = canvas;
@@ -4948,6 +4963,8 @@ export class Renderer3D {
 
   syncTraffic(state) {
     const traffic = Array.isArray(state.traffic) ? state.traffic : [];
+    const kerbSide = Math.sign(state.pullOverSide || 0);
+    const kerbEase = Math.min(1, (this._kerbDt || 0.016) * 6);
     const activeIds = this._activeTrafficIds;
     activeIds.clear();
     for (const vehicle of traffic) activeIds.add(vehicle.id);
@@ -5090,11 +5107,13 @@ export class Renderer3D {
       }
 
       actor.visible = visible;
-      actor.position.set(
-        (vehicle.lane - 1) * 3 + (Number(vehicle.visualOffsetX) || 0),
-        0,
-        -Math.max(-0.05, Number(vehicle.depth) || 0) * 88,
-      );
+      const vehicleX = (vehicle.lane - 1) * 3 + (Number(vehicle.visualOffsetX) || 0);
+      const vehicleZ = -Math.max(-0.05, Number(vehicle.depth) || 0) * 88;
+      if (kerbSide || vehicle.kanoKerbYield) {
+        const target = kerbSide ? kerbYieldTarget(kerbSide, vehicle.type, this.player.position.x, vehicleX, vehicleZ - this.player.position.z) : 0;
+        vehicle.kanoKerbYield = Math.abs(target - (vehicle.kanoKerbYield || 0)) < 0.004 ? target : (vehicle.kanoKerbYield || 0) + (target - (vehicle.kanoKerbYield || 0)) * kerbEase;
+      }
+      actor.position.set(vehicleX + (vehicle.kanoKerbYield || 0), 0, vehicleZ);
       actor.rotation.y = (vehicle.direction === -1 ? Math.PI : 0) + (Number(vehicle.visualYaw) || 0); // the nose turns into a lane change
       if (vehicle.type === 'motorcycle') this.ensureAchabaRiders(actor);
     }
@@ -5126,11 +5145,13 @@ export class Renderer3D {
         const transform = this._mobileTrafficInstanceTransform;
         for (let index = 0; index < vehicles.length; index += 1) {
           const vehicle = vehicles[index];
-          transform.position.set(
-            (vehicle.lane - 1) * 3 + (Number(vehicle.visualOffsetX) || 0),
-            0,
-            -Math.max(-0.05, Number(vehicle.depth) || 0) * 88,
-          );
+          const vehicleX = (vehicle.lane - 1) * 3 + (Number(vehicle.visualOffsetX) || 0);
+          const vehicleZ = -Math.max(-0.05, Number(vehicle.depth) || 0) * 88;
+          if (kerbSide || vehicle.kanoKerbYield) {
+            const target = kerbSide ? kerbYieldTarget(kerbSide, vehicle.type, this.player.position.x, vehicleX, vehicleZ - this.player.position.z) : 0;
+            vehicle.kanoKerbYield = Math.abs(target - (vehicle.kanoKerbYield || 0)) < 0.004 ? target : (vehicle.kanoKerbYield || 0) + (target - (vehicle.kanoKerbYield || 0)) * kerbEase;
+          }
+          transform.position.set(vehicleX + (vehicle.kanoKerbYield || 0), 0, vehicleZ);
           transform.rotation.set(0, (vehicle.direction === -1 ? Math.PI : 0) + (Number(vehicle.visualYaw) || 0), 0);
           transform.scale.set(1, 1, 1);
           transform.updateMatrix();
@@ -5592,6 +5613,7 @@ export class Renderer3D {
     if (this.garageGroup) this.garageGroup.visible = false;
 
     this.syncZones(state);
+    this._kerbDt = dt; // read by syncTraffic (its signature is pinned by the traffic-allocation tests)
     this.syncTraffic(state);
     this.upgradeWorldAssets();
     this.upgradePedestrians();
@@ -5649,13 +5671,16 @@ export class Renderer3D {
     // On open road the keke may reach the grey shoulder deck (pick-ups and drop-offs happen there);
     // up on a flyover deck it stays inside the parapets.
     const onFlyoverDeck = this._kanoFlyoverCurrentIndex != null && this.__kanoFlyMode !== 'side';
-    const reachX = onFlyoverDeck ? 3.45 : 5.4;
+    // Fix360: the footway (x 5.0 to 8.0) now stands beyond the kerb line (x 4.86). The side lanes used to sit at 4.7 and the stop
+    // pull-over pushed the keke to 5.4, so a parked keke stood ON the pavement with the waiting passenger inside its body. A side lane
+    // is now 4.2 m from the centre (the body's outer edge on the kerb line) and a stop only nudges the last 12 cm against the kerb.
+    const reachX = onFlyoverDeck ? 3.45 : KERB_LANE_X * (3.45 / 3);
     const laneX = Math.max(
       -reachX,
       Math.min(
         reachX,
         (state.steer || 0) * 3 * (reachX / 3.45) +
-          (state.pullOverSide || 0) * 2.35,
+          (state.pullOverSide || 0) * (onFlyoverDeck ? 2.35 : KERB_NUDGE_X),
       ),
     );
 

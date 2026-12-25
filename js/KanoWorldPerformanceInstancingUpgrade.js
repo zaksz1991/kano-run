@@ -69,6 +69,7 @@ import './KanoDropChip.js';
 import './KanoSceneryDiet.js';
 import './KanoPavement.js';
 import './KanoKekeSkins.js';
+import './KanoStreetWall.js';
 import './KanoSkeletonLeakGuard.js';
 import './KanoBoardingCamera.js';
 import './KanoRoadPaintDepth.js';

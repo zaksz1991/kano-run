@@ -37,8 +37,6 @@ import './KanoRadioHud.js';
 import './KanoAutoPause.js';
 import './KanoDeviceComfort.js';
 import './KanoCrispText.js';
-import './KanoLeftFrontage.js';
-import './KanoRightFrontage.js';
 import './KanoCentreLine.js';
 import './KanoRoadMirror.js';
 import './KanoRoadDetail.js';
