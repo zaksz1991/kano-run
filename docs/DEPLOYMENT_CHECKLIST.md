@@ -12,7 +12,7 @@ Tick each box in order. Items marked **GATE** must pass before you tell anyone t
 ## B. Vercel settings (Project → Settings → Environment Variables → Production)
 
 - [ ] `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set (the leaderboard and live counts need them).
-- [ ] `KANO_ANALYTICS_KEY` is set to a long random value (`openssl rand -hex 32`). Keep a copy somewhere safe; it is how you read the statistics.
+- [ ] `KANO_ANALYTICS_KEY` is added. It is just a password you make up (30 or more random letters and numbers), and it is the password for your `/stats` page. Add it in Vercel's website: project → Settings → Environment Variables → Name `KANO_ANALYTICS_KEY`, Value = your password, tick **Production**, Save. Add it **before** you upload the zip so the new deployment picks it up (otherwise press Redeploy afterwards). Keep a copy of the password somewhere safe. The game works without it; you just cannot read the numbers.
 - [ ] If you use a custom domain: `KANO_ALLOWED_ORIGINS` lists every address players use, comma separated, for example `https://kano-run.vercel.app,https://play.example.ng`.
 - [ ] Redeploy after changing any variable (they apply to new deployments only).
 
@@ -27,8 +27,6 @@ curl -s $D/robots.txt ; curl -s $D/sitemap.xml | grep -c "<loc>"        # → 4
 # 3. Statistics endpoint  → HTTP 204 and x-kano-analytics: stored
 curl -si -X POST $D/api/event -H 'Content-Type: text/plain' \
   --data '{"v":1,"ev":[{"e":"run_start","p":{"mode":"career"}}]}' | grep -i -E "^HTTP|x-kano"
-# 4. Statistics read  → JSON with "ok":true  (use your key)
-curl -s "$D/api/event?days=1" -H "Authorization: Bearer YOUR_KEY"
 # 5. Leaderboard answers  → JSON, not an error
 curl -s "$D/api/leaderboard?board=all&limit=5" | head -c 300
 # 6. Dev files are not served  → each should redirect (307) to /
@@ -36,6 +34,7 @@ curl -sI $D/tests/ | head -1 ; curl -sI $D/docs/SEO.md | head -1 ; curl -sI $D/A
 ```
 
 - [ ] **GATE** headers present (step 1), `x-kano-analytics: stored` (step 3).
+- [ ] Open `https://kano-run.vercel.app/stats`, type your password, press **Show numbers**. After the step-3 test you should see 1 run started. ("That password is not right" means the variable is missing or the site was not redeployed after adding it.)
 - [ ] Step 5 answers without a 5xx error. Also open the game with the browser's Network tab open: `/api/live-users` and `/api/players-ever` should answer 200. A 5xx on any of them means the Upstash settings are missing, and it logs console errors that lower the Lighthouse Best Practices score.
 
 ## D. In a real browser (a real Android phone, not a desktop window)
@@ -70,16 +69,16 @@ Chrome → DevTools → Lighthouse → **Mobile**, **Navigation**, in a private 
 
 ## G. After launch: first 72 hours
 
-- [ ] Day 1, 2, 3: run `KANO_ANALYTICS_KEY=… npm run analytics:report -- --days 7`. Look at: sessions, first-load time, frame rates, share of sessions with errors.
+- [ ] Day 1, 2, 3: open `/stats` and choose 7 days. Look at: sessions, first-load time, frame rates, share of sessions with errors.
 - [ ] Vercel → Logs: look for 4xx/5xx on `/api/*`.
 - [ ] Add a free uptime monitor on the home page and on `/api/live-users`.
-- [ ] Day 7 and day 30: read the retention table.
+- [ ] Day 7 and day 30: read the Retention table on `/stats`.
 
 ## H. Rollback
 
 - **Whole release:** Vercel → Deployments → the previous Ready deployment → **Promote to Production**. Takes seconds.
 - **Only the security policy** (if it blocks something): delete the `Content-Security-Policy` block from `vercel.json` and redeploy. Tell me what was blocked.
-- **Only the statistics:** switch off by removing `KANO_ANALYTICS_KEY` and the Upstash variables, or delete `/js/KanoAnalytics.js` loader lines from `index.html`.
+- **Only the statistics:** delete the `/js/KanoAnalytics.js` lines from the loader in `index.html` and redeploy (removing `KANO_ANALYTICS_KEY` only hides the numbers; it does not stop the counting).
 
 ## I. Go / no-go
 

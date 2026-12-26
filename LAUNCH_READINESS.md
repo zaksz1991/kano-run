@@ -1,6 +1,6 @@
-# Kano Run: launch readiness report (fix362)
+# Kano Run: launch readiness report (fix363)
 
-Date: 26 December 2026. Covers everything built from fix283 to fix362.
+Date: 26 December 2026. Covers everything built from fix283 to fix363.
 
 **How to read this.** I could not run Google Lighthouse here (it is not installed and the package registry is blocked), and
 nothing was tested on a real phone. Every number below is one of three kinds, and each is marked:
@@ -17,7 +17,7 @@ nothing was tested on a real phone. Every number below is one of three kinds, an
 
 | Area | Weight | Score | Evidence in one line |
 |---|---:|---:|---|
-| Game and content | 25 | 70 | Phases 0–9 built; 2,121 automated checks pass. Never played on a real phone. No recordings for market, street or call-to-prayer sound, and pickup, crash and button sounds are silent. |
+| Game and content | 25 | 70 | Phases 0–9 built; 2,123 automated checks pass. Never played on a real phone. No recordings for market, street or call-to-prayer sound, and pickup, crash and button sounds are silent. |
 | Speed and loading | 20 | 40 | Estimated Lighthouse Performance 45–55. First visit on 3G is heavy. No real-device frame rate yet. |
 | Security and privacy | 15 | 75 | Headers, strict statistics endpoint, no secrets, privacy page now truthful. Backends never run against your real Upstash/Vercel. |
 | Accessibility | 10 | 80 | No serious or moderate problems left in my audit. Not tested with TalkBack, VoiceOver or colour-blind players. |
@@ -192,22 +192,22 @@ Built and tested; **not live until you set the environment variables.** Full des
 
 - Counts only, bucketed, no ID or cookie, off by switch or Do Not Track / Global Privacy Control, loaded after the keke arrives (start-up size unchanged at 357.6 KB).
 - Answers: day-1, day-7 and day-30 return rates, real-phone frame rates, first-load time, where runs end, how many pages logged errors.
-- `npm run analytics:report` prints the report.
+- Read it on your own site at `/stats` (password = `KANO_ANALYTICS_KEY`); `npm run analytics:report` prints the same report in a terminal.
 - Privacy page rewritten to describe it truthfully (the old text said "no analytics"), with an on/off button that works without opening the game. It also no longer says "no ads", since the game shows billboards for your own services.
 
 ---
 
-## 9. What changed in fix362
+## 9. What changed in fix363
 
 - `vercel.json`: Content-Security-Policy, X-Frame-Options, HSTS, Cross-Origin-Opener-Policy.
-- New: `api/event.js`, `api/_analytics-schema.js`, `js/KanoAnalytics.js`, `js/KanoAnalyticsCore.mjs`, `scripts/analytics-report.mjs`, `tests/analytics.test.mjs`, `tests/security-headers.test.mjs`, and these docs.
+- New: `api/event.js`, `api/_analytics-schema.js`, `js/KanoAnalytics.js`, `js/KanoAnalyticsCore.mjs`, `js/KanoAnalyticsReport.mjs`, `stats.html`, `js/KanoStatsPage.js`, `scripts/analytics-report.mjs`, `tests/analytics.test.mjs`, `tests/security-headers.test.mjs`, and these docs.
 - `index.html`: an inline error counter and the statistics script in the after-keke loader.
 - `privacy.html`: statistics section, on/off button, truthful wording. `about.html`, `terms.html`, `privacy.html`: footer links now 44 px tall.
-- 45 new tests; all 2,121 pass.
+- 47 new tests; all 2,123 pass.
 
 ## 10. Recommended order from here
 
-1. Deploy fix362, set the four environment variables, run the checklist.
+1. Deploy fix363, add the `KANO_ANALYTICS_KEY` password in Vercel (and check the two database settings are there), run the checklist.
 2. Run Lighthouse on the live address and record the scores next to my estimates.
 3. Play on a real low-end and mid-range phone; note `?perf=1` numbers.
 4. Soft launch free. After a week read `npm run analytics:report`.

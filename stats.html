@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kano Run statistics</title>
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#0c1a2b" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+:root{color-scheme:dark;--bg:#0c1a2b;--card:#12263d;--line:#ffffff1f;--text:#eef3f8;--muted:#b5c3d3;--gold:#f5c431;--bad:#ff9d8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 56px}
+.brand{font-weight:800;letter-spacing:.14em;color:var(--gold);font-size:13px;margin:0 0 6px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:18px;margin:28px 0 6px;color:var(--gold)}
+.muted{color:var(--muted);font-size:14px}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+input,select{font:inherit;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0c1a2b;color:var(--text)}
+input{min-width:230px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#status{min-height:1.6em;margin:0 0 8px}
+#status.error{color:var(--bad)}
+.scroll{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;min-width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+ul{padding-left:20px}
+li{margin:4px 0}
+a{color:var(--gold);display:inline-block;padding:2px 0}
+nav{margin:26px 0 0;font-size:14px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">KANO RUN</p>
+  <h1>Statistics</h1>
+  <p class="muted">Only you can see this: it needs the password you set in Vercel as <strong>KANO_ANALYTICS_KEY</strong>. The numbers are anonymous counts: no names, no IDs. This page is not listed in search.</p>
+
+  <form id="form" autocomplete="off">
+    <label for="key">Password
+      <input id="key" name="key" type="password" autocomplete="off" required />
+    </label>
+    <label for="days">Show the last
+      <select id="days">
+        <option value="7">7 days</option>
+        <option value="14">14 days</option>
+        <option value="30" selected>30 days</option>
+        <option value="90">90 days</option>
+      </select>
+    </label>
+    <button type="submit">Show numbers</button>
+  </form>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="report" aria-live="polite"></div>
+
+  <nav aria-label="Kano Run pages"><a href="/">Play Kano Run</a></nav>
+</main>
+<script type="module" src="/js/KanoStatsPage.js"></script>
+</body>
+</html>

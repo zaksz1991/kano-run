@@ -1,6 +1,6 @@
 # Anonymous statistics (analytics)
 
-Added in fix362. This is how Kano Run finds out whether people come back, how fast the game runs on real
+Added in fix362 (the `/stats` page in fix363). This is how Kano Run finds out whether people come back, how fast the game runs on real
 phones, and where runs end, without a player ID, a cookie, or anything a player types.
 
 ## Switching it on
@@ -12,7 +12,7 @@ In Vercel, Project → Settings → Environment Variables (Production):
 |---|---|---|
 | `UPSTASH_REDIS_REST_URL` | already set for the leaderboard | where counts are stored |
 | `UPSTASH_REDIS_REST_TOKEN` | already set for the leaderboard | |
-| `KANO_ANALYTICS_KEY` | a long random string, e.g. `openssl rand -hex 32` | lets *you* read the counts; nobody else can |
+| `KANO_ANALYTICS_KEY` | a password you make up: 30 or more random letters and numbers | the password for the `/stats` page; only you can read the counts. The game works without it, you just cannot see the numbers. |
 | `KANO_ALLOWED_ORIGINS` | only if you use a custom domain: `https://kano-run.vercel.app,https://your-domain.ng` | the statistics endpoint already accepts your own domain, but the leaderboard needs this |
 
 Without the Upstash settings the endpoint still answers `204` and drops the events (the response header
@@ -27,12 +27,12 @@ curl -si -X POST https://kano-run.vercel.app/api/event \
 
 ## Reading the numbers
 
-```bash
-KANO_ANALYTICS_KEY=your-key node scripts/analytics-report.mjs --days 30
-# or: npm run analytics:report -- --days 30
-```
+**Open `https://kano-run.vercel.app/stats`** (your own site), type the password, choose how many days, and press *Show numbers*.
+The page is not listed in search, keeps the password only until you close the tab, and draws everything as plain text.
 
-It prints players per day, **1-day, 7-day and 30-day retention**, devices and graphics levels, how long the first
+(For people who prefer a terminal: `KANO_ANALYTICS_KEY=your-key node scripts/analytics-report.mjs --days 30`, or `npm run analytics:report -- --days 30`. It prints the same report.)
+
+It shows players per day, **1-day, 7-day and 30-day retention**, devices and graphics levels, how long the first
 load takes, frames per second by device, page speed as players saw it, where runs end, and how many pages logged errors.
 
 How retention is worked out without any ID: the game sends "days since this browser first opened the game" (0 to 90)
@@ -82,5 +82,6 @@ on/off choice. Only the number of days since the first visit ever leaves the dev
 ## Files
 
 `js/KanoAnalyticsCore.mjs` (rules) · `js/KanoAnalytics.js` (page side, loaded after the keke arrives) ·
-`api/event.js` (endpoint) · `api/_analytics-schema.js` (what is allowed) · `scripts/analytics-report.mjs` (report) ·
-`tests/analytics.test.mjs` (35 tests including "the browser can only make what the server accepts").
+`api/event.js` (endpoint) · `api/_analytics-schema.js` (what is allowed) · `js/KanoAnalyticsReport.mjs` (the report) ·
+`stats.html` + `js/KanoStatsPage.js` (the page you read it on) · `scripts/analytics-report.mjs` (terminal version) ·
+`tests/analytics.test.mjs` (37 tests including "the browser can only make what the server accepts").

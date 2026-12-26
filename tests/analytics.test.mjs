@@ -564,3 +564,25 @@ test('the endpoint matches the content security policy', () => {
   assert.match(csp, /connect-src 'self'/);
   assert.equal(core.ENDPOINT, '/api/event');
 });
+
+test('the /stats page is private, not in search, and draws text only', () => {
+  const html = read('stats.html');
+  assert.match(html, /<meta name="robots" content="noindex,nofollow"/);
+  assert.doesNotMatch(html, /rel="canonical"|og:title/);
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, 'no inline script, so it works under the content security policy without exceptions');
+  assert.match(html, /src="\/js\/KanoStatsPage\.js"/);
+  assert.doesNotMatch(read('public/sitemap.xml'), /stats/);
+  assert.doesNotMatch(read('public/robots.txt'), /stats/, 'robots.txt does not advertise the page');
+  const page = read('js/KanoStatsPage.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.doesNotMatch(page, /innerHTML|insertAdjacentHTML|document\.write|localStorage/);
+  assert.match(page, /sessionStorage/);
+});
+
+test('the report code runs in the browser as well as in Node, and both ways give the same answer', async () => {
+  const shared = read('js/KanoAnalyticsReport.mjs');
+  assert.doesNotMatch(shared, /from 'node:|require\(|process\./, 'no Node-only code, so the page can load it');
+  const cli = await import('../scripts/analytics-report.mjs');
+  const browser = await import('../js/KanoAnalyticsReport.mjs');
+  assert.equal(cli.summarize, browser.summarize);
+  assert.equal(cli.formatReport, browser.formatReport);
+});

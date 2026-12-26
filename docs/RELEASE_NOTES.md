@@ -1,7 +1,7 @@
 # Kano Run: release notes
 
-**Release candidate fix362 · 26 December 2026**
-Everything below is built and covered by automated checks (2,121 pass). Nothing has been tested on a real phone yet; see "Known limits".
+**Release candidate fix363 · 26 December 2026**
+Everything below is built and covered by automated checks (2,123 pass). Nothing has been tested on a real phone yet; see "Known limits".
 
 ## Driving
 
