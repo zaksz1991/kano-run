@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --import ./tests/register-three.mjs --test tests/*.test.mjs",
     "seo": "node scripts/generate-seo.mjs",
-    "seo:check": "node scripts/generate-seo.mjs --check"
+    "seo:check": "node scripts/generate-seo.mjs --check",
+    "analytics:report": "node scripts/analytics-report.mjs"
   }
 }

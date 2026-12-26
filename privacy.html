@@ -91,7 +91,10 @@ p,li{color:var(--text)}
 .short{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0}
 ul{padding-left:20px}
 li{margin:6px 0}
-a{color:var(--gold)}
+a{color:var(--gold);display:inline-block;padding:2px 0}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:22px 0 0;font-size:14px}
 </style>
 </head>
@@ -99,14 +102,15 @@ nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:22px 0 0;font-size:14px}
 <main>
 <p class="brand">KANO RUN</p>
 <h1>Privacy Policy</h1>
-<p class="muted">Last updated: 7 December 2026. Kano Run is made by Ruffneck Entertainment, Lagos, Nigeria (game developer: Hassan Zakariya). In this page “we” means Ruffneck Entertainment.</p>
+<p class="muted">Last updated: 26 December 2026. Kano Run is made by Ruffneck Entertainment, Lagos, Nigeria (game developer: Hassan Zakariya). In this page “we” means Ruffneck Entertainment.</p>
 
-<div class="short"><strong>The short version.</strong> You can play without an account and without giving a name. We run no ads, no analytics or tracking tools, and we do not sell your data. Your progress lives on your own device. Only the optional online features below send anything to our servers.</div>
+<div class="short"><strong>The short version.</strong> You can play without an account and without giving a name. We use no advertising networks and no third-party trackers, and we do not sell your data. The game counts anonymous usage statistics (no name, no ID, only totals) so we can find problems and make it faster; you can switch that off. Your progress lives on your own device. Only the optional online features and the anonymous statistics below send anything to our servers.</div>
 
 <h2>What stays on your device</h2>
 <ul>
 <li>Your progress: money, garage, drivers, settings, achievements and saved runs.</li>
 <li>A random player ID that is not linked to your name, phone or email.</li>
+<li>One date: the day you first opened the game, and your choice about anonymous statistics. The date is used only to work out how many days it has been since your first visit. It is never sent as a date, and it is never linked to a name or an ID.</li>
 <li>Saved copies of game files, so the game starts faster and works with a weak connection.</li>
 </ul>
 <p>This data stays on your device. It is removed when you remove the app or the site's data in your browser settings.</p>
@@ -116,20 +120,21 @@ nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:22px 0 0;font-size:14px}
 <li><strong>Leaderboard (optional).</strong> When you submit a score we store the display name you typed (up to 24 characters), score, distance, tribe, driver, game mode and time, plus a random session ID. Leaderboard entries are public. Names with offensive words are replaced. Only the top 500 entries are kept. To stop spam we use your IP address only as a one-way scrambled value (a hash) that disappears after 60 seconds.</li>
 <li><strong>“Players now” count.</strong> While the game is open it sends a random ID for that browser tab every few seconds. We remove it about 45 seconds after you leave.</li>
 <li><strong>“Total players” count.</strong> The random player ID above is sent once so we can count unique players. If our server cannot be reached, the game may use a public counter service (counterapi.dev), which adds one to a number once per device and, like any website, can see your IP address.</li>
+<li><strong>Anonymous usage statistics (you can switch these off).</strong> The game sends small counts, always as ranges, never exact values: that a visit happened, how many days since your first visit (0 to 90), whether you are on a phone or a larger screen, the graphics level and connection type your browser reports, whether you use accessibility options, your daily-streak range, how long the first load took, which game mode you started and finished with ranges for drop-offs and time, the average frames per second during a few seconds of driving, how fast the page appeared, and how many errors the page logged (a number, never the message). We do not collect your name, an ID, your email, your location, anything you type, your device model or the text of any error. Our server adds each count to a daily total and keeps the totals for up to 100 days. It uses your IP address only as a one-way hash for spam control that disappears after 60 seconds; the address is not stored with the counts. You can turn this off in LIFE &amp; CAREER, then Settings, under “Anonymous statistics”, or with the button below. It is also off automatically when your browser sends Do Not Track or Global Privacy Control.</li>
 <li><strong>Cloud save account (optional).</strong> If you choose to make an account to continue on another phone, we store your email address and your save data with our account provider, Supabase. Your password is handled by that service and is not stored by us. You can play the whole game without an account.</li>
 </ul>
 
 <h2>Services that help us run the game</h2>
 <ul>
 <li><strong>Vercel</strong> hosts the game. Like every web host, its server logs can include your IP address and device type.</li>
-<li><strong>Upstash</strong> stores the leaderboard and the player counts.</li>
+<li><strong>Upstash</strong> stores the leaderboard, the player counts and the anonymous statistics totals.</li>
 <li><strong>Supabase</strong> stores cloud saves, only if you create an account.</li>
 <li><strong>jsDelivr</strong> delivers the 3D library the game runs on, so it sees your IP address when the game loads.</li>
 </ul>
 
 <h2>What we do not do</h2>
 <ul>
-<li>We do not run advertising networks, analytics or tracking tools, and we do not use tracking cookies.</li>
+<li>We do not use advertising networks, third-party trackers or tracking cookies. The only counts we keep are the anonymous statistics described above.</li>
 <li>We do not ask for your location, camera or microphone.</li>
 <li>We do not sell or rent your data, and we do not profile you.</li>
 <li>The road-side billboards in the game advertise our own services. If you open one of those links, that site's own privacy policy applies.</li>
@@ -137,6 +142,22 @@ nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin:22px 0 0;font-size:14px}
 
 <h2>Children</h2>
 <p>Kano Run is a game for a general audience and is not aimed at young children. If you are under 18, please ask a parent or guardian before you type a name on the leaderboard or make an account.</p>
+
+<h2>Anonymous statistics: your choice</h2>
+<p id="stats-state" aria-live="polite" class="muted"></p>
+<p><button id="stats-toggle" type="button" hidden></button></p>
+<noscript><p class="muted">Turn the statistics off inside the game: Life &amp; Career, then Settings.</p></noscript>
+<script>
+(function(){var K='kano.analytics.v1',st=document.getElementById('stats-state'),b=document.getElementById('stats-toggle');
+function get(){try{return JSON.parse(localStorage.getItem(K)||'null')||{}}catch(e){return {}}}
+function set(off){try{var s=get();s.off=off;localStorage.setItem(K,JSON.stringify(s));return true}catch(e){return false}}
+function paint(){var sig=navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true,off=get().off===true;
+if(sig){st.textContent='Anonymous statistics are off on this device, because your browser asks not to be tracked.';b.hidden=true;return}
+st.textContent=off?'Anonymous statistics are switched off on this device.':'Anonymous statistics are on for this device.';
+b.textContent=off?'Switch them on':'Switch them off';b.hidden=false}
+b.addEventListener('click',function(){if(set(get().off!==true))paint();else st.textContent='This browser will not save the choice. Use Do Not Track instead.'});
+paint()})();
+</script>
 
 <h2>Your choices and rights</h2>
 <p>You can ask us to show, correct or delete the personal information we hold about you (for example a leaderboard name or a cloud-save account), and to stop using it. We handle these requests under the Nigeria Data Protection Act 2023. Tell us the display name or account email you used so we can find it.</p>

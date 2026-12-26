@@ -9,6 +9,8 @@
   if(s.contrast==='high'||(s.contrast!=='normal'&&m('(prefers-contrast: more)')))d.setAttribute('data-a11y-contrast','high');
   if(s.targets==='large')d.setAttribute('data-a11y-targets','large');
   if(s.motion==='reduce'||(s.motion!=='full'&&m('(prefers-reduced-motion: reduce)')))d.setAttribute('data-a11y-motion','reduce');}catch(e){}})();</script>
+  <script>/* Counts page errors for the anonymous statistics: a number only, never the message. js/KanoAnalytics.js reads window.__kanoErr. */
+  window.__kanoErr={js:0,res:0};addEventListener('error',function(e){try{if(e.target&&e.target!==window&&e.target.tagName)window.__kanoErr.res++;else window.__kanoErr.js++}catch(x){}},true);addEventListener('unhandledrejection',function(){window.__kanoErr.js++});</script>
   <!-- three.js is the biggest single download. Open its connection and start fetching it now, before the
        stylesheets: the script that preloads the rest (kano-preload.js) only runs once those have arrived,
        which on a slow phone connection is several seconds later. -->
@@ -382,6 +384,11 @@
       a11y.type = 'module';
       a11y.src = '/js/KanoAccessibility.js';
       document.head.appendChild(a11y);
+      // Anonymous statistics (counts only; the player can switch them off in the pause menu). See docs/ANALYTICS.md.
+      var stats = document.createElement('script');
+      stats.type = 'module';
+      stats.src = '/js/KanoAnalytics.js';
+      document.head.appendChild(stats);
       console.info('[Boot] deferred modules loading', tags.length);
     }
     // The life/career/social modules wait until the game itself is ready, so on a slow connection they cannot slow its start.
