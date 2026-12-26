@@ -72,24 +72,24 @@ function ensurePanel() {
   if (section) return section;
   section = document.createElement('section');
   section.id = 'kano-day-settlement-panel';
-  section.setAttribute('aria-labelledby', 'kds-title');
+  section.setAttribute('aria-labelledby', 'kds-day-title');
   section.innerHTML = `
-    <h3 class="klc-section-title" id="kds-title">END-OF-DAY SETTLEMENT</h3>
+    <h3 class="klc-section-title" id="kds-day-title">END-OF-DAY SETTLEMENT</h3>
     <p class="kds-note">Close a daily statement of trips, fares, park activity, savings and outstanding bills. This report does not charge the wallet again; per-shift expenses remain part of the existing career ledger.</p>
     <div class="kds-stat"><span>Current in-game day</span><strong id="kds-current-day">Day 1</strong></div>
     <div class="kds-stat"><span>Most recent closed statement</span><strong id="kds-latest-day">No statement yet</strong></div>
     <div class="kds-stat"><span>Latest day's recorded fares</span><strong id="kds-latest-fares">₦0</strong></div>
     <div class="kds-stat"><span>Trips / safe trips</span><strong id="kds-latest-trips">0 / 0</strong></div>
-    <div class="kds-actions"><button class="kds-primary" id="kds-close-day" type="button">CLOSE TODAY'S BOOKS</button><button id="kds-export" type="button">EXPORT LATEST STATEMENT</button></div>
-    <p id="kds-notice" role="status" aria-live="polite"></p>
-    <h4 class="klc-section-title">RECENT DAILY STATEMENTS</h4><div class="kds-history" id="kds-history"><p class="kds-note">No day has been closed yet.</p></div>`;
+    <div class="kds-actions"><button class="kds-primary" id="kds-close-day" type="button">CLOSE TODAY'S BOOKS</button><button id="kds-day-export" type="button">EXPORT LATEST STATEMENT</button></div>
+    <p id="kds-day-notice" role="status" aria-live="polite"></p>
+    <h4 class="klc-section-title">RECENT DAILY STATEMENTS</h4><div class="kds-history" id="kds-day-history"><p class="kds-note">No day has been closed yet.</p></div>`;
   const parkPanel = parent.querySelector('#kano-park-operations-panel');
   if (parkPanel?.nextSibling) parent.insertBefore(section, parkPanel.nextSibling); else parent.append(section);
   ensureStyles();
   section.querySelector('#kds-close-day')?.addEventListener('click', () => {
     const { day } = context();
     const result = closeDay(day, 'manual');
-    const notice = section.querySelector('#kds-notice');
+    const notice = section.querySelector('#kds-day-notice');
     if (!result.ok) {
       const message = result.reason === 'active_run' ? 'Finish the active driving run before closing today’s books.'
         : result.reason === 'already_closed' ? `Day ${day} already has a closing statement. It will not charge the wallet twice.`
@@ -101,9 +101,9 @@ function ensurePanel() {
     }
     refreshPanel();
   });
-  section.querySelector('#kds-export')?.addEventListener('click', () => {
+  section.querySelector('#kds-day-export')?.addEventListener('click', () => {
     const reportText = ledger.exportReport();
-    const notice = section.querySelector('#kds-notice');
+    const notice = section.querySelector('#kds-day-notice');
     if (!reportText) { if (notice) notice.textContent = 'There is no saved statement to export.'; return; }
     try {
       const blob = new Blob([reportText], { type: 'application/json;charset=utf-8' });
@@ -130,7 +130,7 @@ function refreshPanel() {
   const closed = ledger.getReport(day);
   closeButton.disabled = Boolean(closed) || hasActiveRun(context().game);
   closeButton.textContent = closed ? 'TODAY ALREADY CLOSED' : hasActiveRun(context().game) ? 'FINISH ACTIVE RUN FIRST' : "CLOSE TODAY'S BOOKS";
-  const history = section.querySelector('#kds-history');
+  const history = section.querySelector('#kds-day-history');
   history.replaceChildren();
   if (!snapshot.reports.length) {
     const empty = document.createElement('p'); empty.className = 'kds-note'; empty.textContent = 'No day has been closed yet.'; history.append(empty); return;

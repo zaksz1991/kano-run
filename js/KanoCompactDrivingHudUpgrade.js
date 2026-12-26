@@ -34,13 +34,15 @@ const css = `
     text-shadow: 0 1px 3px #07111e;
   }
   #kano-compact-driving-hud .kcdh-brand {
-    font-size: 10px; font-weight: 900; letter-spacing: .12em;
+    font-size: 11px; font-weight: 900; letter-spacing: .12em;
+    /* A solid chip: over a bright sky the bare text measured 1.65:1 (accessibility pass). */
+    padding: 3px 8px; border-radius: 8px; background: rgba(5, 20, 34, .88);
   }
   #kano-compact-driving-hud button {
     pointer-events: auto; min-height: 32px; min-width: 54px;
     padding: 5px 10px; border: 1px solid #6f879b;
     border-radius: 9px; background: rgba(8, 24, 39, .94);
-    color: #f7fafc; font: 800 10px/1 system-ui, sans-serif;
+    color: #f7fafc; font: 800 11px/1 system-ui, sans-serif;
     touch-action: manipulation;
   }
   #kano-compact-driving-hud .kcdh-grid {
@@ -53,8 +55,8 @@ const css = `
     box-shadow: 0 2px 8px rgba(0,0,0,.16); text-align: center;
   }
   #kano-compact-driving-hud .kcdh-label {
-    display: block; color: #a9c6d8; font-size: 8px; font-weight: 800;
-    letter-spacing: .08em; white-space: nowrap;
+    display: block; color: #b9d2e2; font-size: 10px; font-weight: 800;
+    letter-spacing: .04em; white-space: nowrap;
   }
   #kano-compact-driving-hud .kcdh-value {
     display: block; overflow: hidden; margin-top: 4px;

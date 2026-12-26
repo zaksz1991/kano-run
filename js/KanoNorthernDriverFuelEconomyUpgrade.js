@@ -90,9 +90,9 @@ function currentStyleDescription(style) {
   return 'Middle-ground fuel use for an ordinary working shift.';
 }
 function ensureStyles() {
-  if (document.getElementById('kfe-style')) return;
+  if (document.getElementById('kfe-stylesheet')) return;
   const style = document.createElement('style');
-  style.id = 'kfe-style';
+  style.id = 'kfe-stylesheet';
   style.textContent = `
     #kano-fuel-economy-panel{margin-top:16px;padding-top:13px;border-top:1px solid #29465b;min-width:0;color:#e7f0f7}
     #kano-fuel-economy-panel .kfe-note{font-size:12px;line-height:1.5;color:#a9bdcc}

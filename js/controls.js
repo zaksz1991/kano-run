@@ -105,6 +105,13 @@ export class Controls {
     );
   }
 
+  isUiTarget(target, key) {
+    if (!(target instanceof Element)) return false;
+    if (target.closest('.screen, .event-card, [role="dialog"]')) return true;
+    return (key === ' ' || key === 'enter')
+      && Boolean(target.closest('button, a, summary, [role="button"]'));
+  }
+
   // ----------------------------------------------------------
   // KEYBOARD INPUT
   // ----------------------------------------------------------
@@ -114,6 +121,13 @@ export class Controls {
 
     // Do not steer or change gears while typing in an input.
     if (this.isEditableTarget(event.target) && key !== 'escape') {
+      return;
+    }
+
+    // Keys pressed inside a menu, panel or dialog belong to that screen (Tab, Space,
+    // Enter and the arrow keys must not be swallowed by the game), and Space/Enter on a
+    // focused button must activate the button instead of braking.
+    if (key !== 'escape' && this.isUiTarget(event.target, key)) {
       return;
     }
 

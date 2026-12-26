@@ -8,7 +8,7 @@ import {
 
 const SECTION_ID = 'kano-festival-economy';
 const STORAGE_KEY = 'kano-life-festival-economy-budget-v1';
-const STYLE_ID = 'kfe-style';
+const STYLE_ID = 'kfe-festival-style';
 const INSTALL_KEY = Symbol.for('kano.life.festivalEconomy.installed.v1');
 let observer = null;
 let state = loadState();

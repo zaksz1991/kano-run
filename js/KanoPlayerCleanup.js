@@ -5,7 +5,7 @@
 const STYLE = `
 #klc-run-runtime-audit,#klc-export-runtime-report,#klc-runtime-audit-summary,.klc-diagnostics-actions,
 #klc-sim-status,#klc-sim-status-card .klc-hub-note,#klc-sim-status-title,.klc-hub-overview,#kano-launch-diagnostics,
-#kfe-export,#knrc-export,#kvm-export,#kds-export,#kcs-export,
+#kfe-export,#knrc-export,#kvm-export,#kds-export,#kds-day-export,#kcs-export,
 [data-kcp-action="export"],[data-kem-action="export"],[data-kes-action="export"],[data-khu-action="export"],
 [data-kano-workshop-ledger-recovery-export],.kano-workshop-ledger-audit,
 #kano-model-audit,.kano-model-audit,.model-audit-panel,#kano-perf-monitor,.kano-debug-panel{display:none !important}

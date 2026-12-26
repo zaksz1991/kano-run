@@ -21,9 +21,9 @@ if (!window[KEY]) {
   document.body.append(layer);
 
   const KINDS = {
-    pickup: { c: '#2fe08d', head: 'PICK UP' },
-    drop: { c: '#ff9a3c', head: 'DROP OFF' },
-    fuel: { c: '#4aa8ff', head: 'FUEL' },
+    pickup: { k: 'pickup', c: '#2fe08d', head: 'PICK UP' },
+    drop: { k: 'drop', c: '#ff9a3c', head: 'DROP OFF' },
+    fuel: { k: 'fuel', c: '#4aa8ff', head: 'FUEL' },
   };
   const pool = [];
   const v = new THREE.Vector3();
@@ -77,7 +77,7 @@ if (!window[KEY]) {
         const e = chip(n++);
         const full = String(it.z.label || '').replace(/^(PICK UP|DROP OFF|DROP-OFF|FUEL STATION)\s*[·:-]\s*/i, '');
         // Only touch the text when it changed: rewriting identical text makes the phone re-style the page every tick.
-        if (e.kztColor !== it.kind.c) { e.kztColor = it.kind.c; e.style.setProperty('--c', it.kind.c); }
+        if (e.kztColor !== it.kind.c) { e.kztColor = it.kind.c; e.style.setProperty('--c', it.kind.c); e.dataset.kind = it.kind.k; } // data-kind lets colour-blind mode restyle the tag
         const head = `${it.kind.head} ${Math.round(it.depth * 88)} m`;
         if (e.kztHead !== head) { e.kztHead = head; e.firstChild.textContent = head; }
         if (e.kztFull !== full) { e.kztFull = full; e.querySelector('u').textContent = full; }

@@ -4700,6 +4700,8 @@ export class Renderer3D {
             pickup: 0x28d78a,
             drop: 0xf5c542,
             fuel: 0x54e6a1,
+            // Colour-blind mode (KanoAccessibility.js) swaps in markers that differ in hue and brightness.
+            ...(globalThis.kanoA11y?.zoneColors?.pads || null),
           };
 
           const radius = zone.hub
@@ -4807,7 +4809,7 @@ export class Renderer3D {
           } catch { /* decorative only */ }
           actor.userData.labelTexture = labelTexture;
 
-          const beaconColor = zone.type === 'drop' ? 0xffc400 : zone.type === 'fuel' ? 0x3aa0ff : 0x2fe08d;
+          const beaconColor = globalThis.kanoA11y?.zoneColors?.beacon?.[zone.type] ?? (zone.type === 'drop' ? 0xffc400 : zone.type === 'fuel' ? 0x3aa0ff : 0x2fe08d);
           const bay = new THREE.Mesh(
             new THREE.PlaneGeometry(1.7, 4.6),
             new THREE.MeshBasicMaterial({ color: beaconColor, transparent: true, opacity: 0.55, depthWrite: false, fog: false }), // green pick-up / yellow drop-off bay
@@ -5865,7 +5867,8 @@ export class Renderer3D {
     this.camera.position.y = driverView ? 2.9 : view.y;
     this.camera.position.z = driverView ? 7.2 : view.z;
 
-    const shake = Math.max(
+    // Reduced-motion mode (KanoAccessibility.js) turns the crash shake off.
+    const shake = globalThis.kanoA11y?.reducedMotion ? 0 : Math.max(
       0,
       Number(state.crashShake) || 0,
     );

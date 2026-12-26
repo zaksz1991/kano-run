@@ -88,7 +88,7 @@ function commit(nextState, nextWallet, successMessage = '', completed = false) {
 function notify(message, error = false) {
   notice = safeText(message);
   noticeIsError = Boolean(error);
-  const node = el('kcp-notice');
+  const node = el('kcp-civic-notice');
   if (node) { node.textContent = notice; node.dataset.state = error ? 'error' : 'ok'; }
   context().ui?.toast?.(String(message));
 }
@@ -165,7 +165,7 @@ function ensureSection() {
     <h3 class="klc-section-title" id="kcp-title">CIVIC LIFE · NEIGHBOURHOOD PROJECTS</h3>
     <p class="kcp-note">Build community projects, volunteer, and track fictional neighbourhood service reports. Project targets are game-balance values, not real construction estimates. Reports never leave the game and are not sent to any authority.</p>
     <div id="kcp-content"></div>
-    <p class="kcp-notice" id="kcp-notice" role="status" aria-live="polite"></p>
+    <p class="kcp-notice" id="kcp-civic-notice" role="status" aria-live="polite"></p>
   `;
   const anchor = el('kano-adashi-support') || el('kano-seasonal-resilience') || el('kano-parenthood') || el('kano-lefe-negotiation') || el('kano-aure-journey');
   if (anchor && anchor.parentElement === host) anchor.after(section); else host.append(section);
@@ -290,7 +290,7 @@ function render() {
   historyCard.append(makeButton('EXPORT CIVIC ACTIVITY REPORT (.JSON)', 'export-report'));
   content.append(historyCard);
   addText(content, 'p', 'Simulated neighbour funding is project progress, not an addition to the player wallet. Contributions from the player are deducted only from the existing saved wallet after storage confirms the full update.', 'kcp-disclosure');
-  if (notice) { const node = el('kcp-notice'); if (node) { node.textContent = notice; node.dataset.state = noticeIsError ? 'error' : 'ok'; } }
+  if (notice) { const node = el('kcp-civic-notice'); if (node) { node.textContent = notice; node.dataset.state = noticeIsError ? 'error' : 'ok'; } }
 }
 
 function handleAction(action) {

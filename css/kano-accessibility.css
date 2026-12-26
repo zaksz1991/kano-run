@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Kano Run accessibility styles.
+   Modes are switched by data-a11y-* attributes on <html> (see js/KanoAccessibility.js
+   and the one-line snippet in index.html's <head>):
+     data-a11y-cb="redgreen|blueyellow"   colour-blind palette + non-colour cues
+     data-a11y-contrast="high"            high contrast
+     data-a11y-targets="large"            48 px touch targets, larger text
+     data-a11y-motion="reduce"            no animation or camera shake
+   ========================================================================== */
+
+/* ---- always on ---------------------------------------------------------- */
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.skip-link {
+  position: fixed; left: 8px; top: -64px; z-index: 100000; padding: 12px 16px; border-radius: 8px;
+  background: #ffd23f; color: #101a26; font: 800 14px/1.1 system-ui, sans-serif; text-decoration: none;
+}
+.skip-link:focus { top: calc(8px + env(safe-area-inset-top, 0px)); }
+
+/* A focus ring that shows on dark panels, on the road picture and on yellow buttons (WCAG 2.4.7). */
+html :is(button, a[href], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #ffd23f !important; outline-offset: 2px !important;
+  box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.85) !important;
+}
+html :is(.primary, .close-x, #kano-start-tabs button[aria-selected="true"]):focus-visible { outline-color: #fff !important; }
+
+/* Targets: nothing the player taps is smaller than 24 x 24 CSS px (WCAG 2.5.8). */
+#game-container :is(a[href], summary) { display: inline-block; min-height: 24px; line-height: 24px; }
+#game-container summary { display: list-item; padding-block: 3px; }
+#game-container :is(button, select, input:not([type="checkbox"]):not([type="radio"])) { min-height: 32px; }
+
+/* Text floor: nothing on a menu is set below 11 px. */
+.start-fields label, .start-fields label span, #kano-race-start-secondary, .drive-controls .control,
+#reverse-btn, .screen small, .screen .eyebrow, .kano-tribe-record { font-size: max(11px, 1em); }
+
+/* Accessibility button on the title screen. */
+.kano-a11y-open {
+  position: absolute; z-index: 6; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px;
+  min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(10, 21, 32, 0.88); color: #f6f8fb; font: 800 11px/1 system-ui, sans-serif; letter-spacing: 0.08em; cursor: pointer;
+}
+#kano-a11y-screen .a11y-note { margin: 0 0 10px; color: #cfd8df; font-size: 13px; }
+#kano-a11y-screen h3 { margin: 16px 0 6px; font-size: 13px; letter-spacing: 0.08em; }
+#kano-a11y-screen .setting-row select { min-height: 40px; max-width: 100%; }
+.kano-a11y-menu-row button { min-height: 36px; font-size: 11px; }
+#game-container button.daily-claim { font-size: 11px; }
+#game-container #kano-challenge { font-size: 11px !important; }
+#game-container #reverse-btn { font-size: 10px !important; }
+@media (min-width: 361px) { #game-container .drive-controls .control:not(.lane):not(.reverse) { font-size: 11px !important; } }
+
+/* ---- colour-blind modes ------------------------------------------------- */
+html[data-a11y-cb] { --mint: var(--a11y-good); --kano-good: var(--a11y-good); --kano-bad: var(--a11y-bad); }
+/* Meters get stripes so "full / empty" never depends on hue alone. */
+html[data-a11y-cb] .meter i {
+  background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.32) 0 3px, transparent 3px 7px);
+}
+html[data-a11y-cb] .meter { height: 5px; }
+/* Notices say what they are as well as showing a colour. */
+html[data-a11y-cb] [data-state="ok"]::before, html[data-a11y-cb] .toast.good::before { content: "✔ "; }
+html[data-a11y-cb] [data-state="error"]::before, html[data-a11y-cb] .toast.bad::before { content: "✖ "; }
+html[data-a11y-cb] [data-state="ok"] { color: var(--a11y-good-text) !important; }
+html[data-a11y-cb] [data-state="error"] { color: var(--a11y-bad-text) !important; }
+/* Pick-up / drop-off / fuel tags: distinct hue AND distinct brightness. */
+html[data-a11y-cb] .kzt[data-kind="pickup"] { --c: var(--a11y-zone-pickup) !important; }
+html[data-a11y-cb] .kzt[data-kind="drop"] { --c: var(--a11y-zone-drop) !important; }
+html[data-a11y-cb] .kzt[data-kind="fuel"] { --c: var(--a11y-zone-fuel) !important; }
+html[data-a11y-cb] .kzt[data-kind="pickup"] b::before { content: "▲ "; }
+html[data-a11y-cb] .kzt[data-kind="drop"] b::before { content: "▼ "; }
+html[data-a11y-cb] .kzt[data-kind="fuel"] b::before { content: "● "; }
+
+/* ---- high contrast ------------------------------------------------------ */
+html[data-a11y-contrast="high"] :is(.panel, .start-card, .event-card, .klc-panel, .life-routine-card, .garage-panel, #kano-start-tabs, .toast, .mission-pill, .hud .stat, .hud-bottom span, .passenger-list, .minimap, .kzt, .kano-a11y-open, .start-fields) {
+  background: #000 !important; color: #fff !important; border: 2px solid #fff !important; box-shadow: none !important; text-shadow: none !important;
+}
+html[data-a11y-contrast="high"] :is(.screen, .event-card, .hud) :is(p, small, span, label, li, h1, h2, h3, h4, strong, b, em, i, u, .eyebrow, .subtitle) { color: #fff !important; text-shadow: none !important; }
+html[data-a11y-contrast="high"] .screen { background: rgba(0, 0, 0, 0.9) !important; }
+html[data-a11y-contrast="high"] :is(button, select, input, textarea, .control, .menu-button) {
+  background: #000 !important; color: #fff !important; border: 2px solid #fff !important; text-shadow: none !important;
+}
+html[data-a11y-contrast="high"] :is(button.primary, #kano-start-tabs button[aria-selected="true"]) { background: #ffd23f !important; color: #000 !important; border-color: #000 !important; }
+html[data-a11y-contrast="high"] :is(a[href], .screen a) { color: #9fd4ff !important; text-decoration: underline !important; }
+html[data-a11y-contrast="high"] .meter { background: #555 !important; border: 1px solid #fff; height: 6px; }
+html[data-a11y-contrast="high"] .meter i { background-color: #ffd23f !important; }
+html[data-a11y-contrast="high"] button:disabled, html[data-a11y-contrast="high"] [aria-disabled="true"] { color: #d0d0d0 !important; border-style: dashed !important; }
+
+/* Windows / Android forced colours: keep controls visible. */
+@media (forced-colors: active) {
+  button, select, input, .control { border: 2px solid ButtonText; }
+  .meter i { background: Highlight !important; }
+}
+
+/* ---- large touch targets ------------------------------------------------ */
+/* #game-container in the selector so these beat the ID-based sizes in the other stylesheets. */
+html[data-a11y-targets="large"] #game-container :is(button, select, summary, a[href], [role="button"], [role="tab"], input:not([type="checkbox"]):not([type="radio"])) {
+  min-height: 48px; min-width: 48px;
+}
+html[data-a11y-targets="large"] #game-container .drive-controls .control { min-height: 68px; }
+html[data-a11y-targets="large"] #game-container .menu-button { width: 46px; height: 46px; min-width: 46px; min-height: 46px; font-size: 22px; } /* 46 keeps it clear of the MORE button */
+html[data-a11y-targets="large"] #game-container #kano-start-tabs button { min-height: 54px; }
+html[data-a11y-targets="large"] #game-container :is(.drive-controls .control, #reverse-btn) { font-size: 13px; }
+html[data-a11y-targets="large"] #game-container .screen :is(.panel, .klc-panel, .garage-panel, .life-routine-card) { font-size: 1.12em; }
+html[data-a11y-targets="large"] #game-container .screen { overflow-y: auto; }
+html[data-a11y-targets="large"] #game-container .start-card { max-height: 100%; overflow-y: auto; }
+html[data-a11y-targets="large"] #game-container .kano-a11y-open { min-height: 44px; min-width: 44px; top: calc(4px + env(safe-area-inset-top, 0px)); font-size: 11px; }
+@media (max-width: 360px) {
+  html[data-a11y-targets="large"] #game-container #kano-start-tabs button { font-size: 10px; letter-spacing: 0.02em; padding-inline: 1px; min-width: 0; }
+}
+
+/* ---- reduced motion ----------------------------------------------------- */
+html[data-a11y-motion="reduce"] *, html[data-a11y-motion="reduce"] *::before, html[data-a11y-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+}
