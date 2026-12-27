@@ -1,5 +1,5 @@
 /**
- * Real-road detail so the street does not feel thin: tyre-wear strips in every lane, patched tarmac and manholes,
+ * Real-road detail so the street does not feel thin: a gutter beside the kerb,
  * zebra crossings, a stone gutter beside the kerb, a plastered boundary wall with pilasters on the right, side
  * streets that open through that wall, and a soft contact shadow under the keke. One InstancedMesh carries all
  * scrolling pieces (a single draw call) and one shared texture does the shadow. Visual only.
@@ -91,15 +91,7 @@ function build(renderer) {
   const noShift = (m) => { m.userData = { ...(m.userData || {}), kanoNoShift: true }; return m; };
   const lam = (opts) => noShift(renderer.mobile ? new THREE.MeshLambertMaterial(opts) : new THREE.MeshStandardMaterial({ roughness: 0.95, ...opts }));
 
-  // static: tyre-wear strips in each lane and a gutter beside the right kerb
-  const wearMat = lam({ color: 0x2c2f33, transparent: true, opacity: 0.2, depthWrite: false });
-  const wearGeo = new THREE.PlaneGeometry(0.5, 250);
-  const strips = [];   // hidden once the road shader draws the wheel tracks itself (KanoRoadSurface.mjs)
-  for (const lane of [-3, 0, 3]) for (const off of [-0.8, 0.8]) {
-    const m = new THREE.Mesh(wearGeo, wearMat);
-    m.rotation.x = -Math.PI / 2; m.position.set(lane + off, 0.012, -92); m.renderOrder = 1; root.add(m);
-    strips.push(m);
-  }
+  // static: a gutter beside the right kerb (no tyre strips: the road is plain tar)
   const gutter = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 250), lam({ color: 0x34373a }));
   gutter.rotation.x = -Math.PI / 2; gutter.position.set(5.27, -0.045, -92); root.add(gutter);
 
@@ -144,7 +136,7 @@ function build(renderer) {
   renderer.player?.add(blob);
 
   renderer.world.add(root);
-  return { root, mesh, items, offset: 0, dummy: new THREE.Object3D(), blob, signs, signMeshes, awnMesh, strips, renderer };
+  return { root, mesh, items, offset: 0, dummy: new THREE.Object3D(), blob, signs, signMeshes, awnMesh, renderer };
 }
 
 function layout(k) {
@@ -175,8 +167,6 @@ function update(renderer, state, dt) {
   k.offset += signed * Math.max(0, Math.min(0.05, dt)) * 0.28;
   if (!k.laidOut || signed !== 0) { layout(k); k.laidOut = true; }
   k.root.visible = renderer.lifeScene === 'road';
-  const surfaceShaded = renderer.__kanoRoadSurface === true;
-  for (const strip of k.strips) strip.visible = !surfaceShaded;
   if (k.blob && k.blob.parent !== renderer.player && renderer.player) renderer.player.add(k.blob);
 }
 

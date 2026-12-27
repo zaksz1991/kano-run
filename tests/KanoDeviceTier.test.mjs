@@ -37,6 +37,4 @@ test('a checkpoint group gets a long bay marker while a roadside pick-up stays a
   const renderer = read('js/renderer3d.js');
   assert.match(renderer, /checkpointBay\s*\?\s*new THREE\.BoxGeometry\(2\.6, 0\.04, 5\.2\)/);
   assert.match(renderer, /new THREE\.CylinderGeometry\(radius, radius, 0\.04, 20\)/);
-  const flat = read('js/renderer2d.js');
-  assert.match(flat, /bay \? size \* 0\.72 : size \* 0\.35/);
 });

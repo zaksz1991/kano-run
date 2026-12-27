@@ -15,15 +15,20 @@ All radio sound comes from your own files in `public/assets/models/audio/`. Noth
 | 9 | Igbo Radio | `igbo-radio.mp3`, then `Igbo.mp3`, then again |
 | 10 | Yoruba Radio | `yoruba-radio.mp3`, then `yoruba.mp3`, then again |
 | 11 | Nigeria Radio | `nigeria.mp3` |
+| 12 | RuffNeck Radio 1 | `ruffneck.mp3` (28 s clip, repeats) |
+| 13 | RuffNeck Radio 2 | `ruffneck-2.mp3` (22 minutes) |
 
 A station with one file repeats it. A station with two files plays them one after the other.
 
-Stations 7 to 11 were added in fix364 from files that were in the folder but on no station. Their names come from the file names. I could not listen to the files, so rename a station if its content is different (`js/config.js`, the `RADIO` list, keep the order the same as `RADIO_FILES` in `js/audio.js`).
+Stations 7 to 11 were added in fix364 and the two RuffNeck stations in fix365 from files that were in the folder but on no station. Their names come from the file names. I could not listen to the files, so rename a station if its content is different (`js/config.js`, the `RADIO` list, keep the order the same as `RADIO_FILES` in `js/audio.js`).
 The names of stations 1 to 6 are real broadcasters. Check that you may use them (see the launch readiness report).
 
-## Not on any station
-- `ruffneck-2.mp3` (22 minutes). Its tags say it is a talk by Sheikh Idris Bauchi from Lightofislam.com.ng. Do not put it on air until you have permission from whoever owns it. A test fails if someone adds it.
-- `ruffneck.mp3` (28 seconds). It is a short clip, not a station.
+## RuffNeck stations
+Your longer recordings go on the RuffNeck stations: `ruffneck.mp3` on RuffNeck Radio 1 and `ruffneck-2.mp3` on RuffNeck Radio 2. Put the next one on RuffNeck Radio 3 and so on.
+
+`ruffneck-2.mp3`'s tags say it is a talk by Sheikh Idris Bauchi from Lightofislam.com.ng. Before a commercial launch, make sure you have permission to play it.
+
+`engine.mp3`, `horn.mp3` and `whistle.mp3` are sound effects, and `keke_argument.aac` is the passenger-argument sound. They are not radio stations.
 
 ## Loudness
 The files were recorded at very different loudness, from -7 to -28 LUFS. Each file has its own volume in `RADIO_VOLUME` (`js/audio.js`) so every station lands near -24 LUFS on the phone. Measure a new file with

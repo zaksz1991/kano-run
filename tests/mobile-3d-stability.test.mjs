@@ -21,9 +21,9 @@ test('frame errors recover the WebGL renderer instead of forcing 2D', () => {
   assert.doesNotMatch(main, /2D MODE · RECOVERED AFTER ERROR/);
 });
 
-test('all renderer-to-2D transitions pass through the explicit permission guard', () => {
-  assert.match(main, /if \(!canUse2D\(/);
-  assert.match(main, /confirmedNoWebGL = webglUnavailableConfirmed && !webglEverAvailable/);
+test('when WebGL cannot start the game shows a message and retries 3D; there is no 2D mode', () => {
+  assert.doesNotMatch(main, /start2D|Renderer2D|canUse2D/);
+  assert.match(main, /showNo3DMessage\(\);\s*schedule3DRetry\('webgl unavailable'\)/);
   assert.match(main, /isWebGLUnavailableError\(error\)/);
 });
 

@@ -32,13 +32,15 @@ test('every file a station plays exists, is a real recording and has a volume', 
   }
 });
 
-test('the five stations added from the unused files play those files', () => {
+test('the stations added from the unused files play those files', () => {
   const pairs = {
     'Kano Radio': ['kano-radio.mp3'],
     'Kwankwasiyya Radio': ['kwankwasiyya-radio.mp3'],
     'Igbo Radio': ['igbo-radio.mp3', 'Igbo.mp3'],
     'Yoruba Radio': ['yoruba-radio.mp3', 'yoruba.mp3'],
     'Nigeria Radio': ['nigeria.mp3'],
+    'RuffNeck Radio 1': ['ruffneck.mp3'],
+    'RuffNeck Radio 2': ['ruffneck-2.mp3'],
   };
   const s = stations(); const f = files();
   for (const [name, list] of Object.entries(pairs)) {
@@ -60,14 +62,8 @@ test('stations without a frequency never show "undefined" in the toast or the HU
   assert.match(ui, /state\.radio\.freq \? ` \$\{state\.radio\.freq\}` : ''/);
 });
 
-test('the lecture recording is on no station until its rights are confirmed', () => {
-  assert.ok(existsSync(DIR + 'ruffneck-2.mp3'));
-  assert.ok(!files().flat().includes('ruffneck-2.mp3'));
-});
-
-test('no audio file in the folder is left without a purpose', () => {
+test('no mp3 in the audio folder is left off the radio (only the engine, horn and whistle effects are not stations)', () => {
   const used = new Set([...files().flat(), 'engine.mp3', 'horn.mp3', 'whistle.mp3']);
   const loose = readdirSync(DIR).filter((f) => f.endsWith('.mp3') && !used.has(f));
-  // ruffneck.mp3 (28 s) and ruffneck-2.mp3 (lecture) are the only ones allowed to stay unused.
-  assert.deepEqual(loose.sort(), ['ruffneck-2.mp3', 'ruffneck.mp3']);
+  assert.deepEqual(loose, [], `these files are on no station: ${loose.join(', ')}`);
 });

@@ -715,7 +715,7 @@ export class KanoAtmosphere {
       rig.updateMatrixWorld(true);
     };
     const rainCount = this.mobile ? 120 : 200;
-    const dustCount = this.mobile ? 100 : 190;
+    const dustCount = this.mobile ? 22 : 40;   // a few specks, not a cloud (was 100 / 190)
 
     // Rain streaks are thin quads facing the camera: a 1 px line is invisible on a high-density phone screen.
     this.rainParticles = Array.from({ length: rainCount }, () => ({
@@ -736,13 +736,15 @@ export class KanoAtmosphere {
     this.rain.onBeforeRender = followCamera;
     rigHost.add(this.rain);
 
+    // Dust hangs low over the road ahead (about 0.3 to 2.5 m above the ground, 10 to 30 m away), never in the sky
+    // and never up in the camera's face. The camera sits about 3.3 m up, so y is relative to that.
     this.dustParticles = Array.from({ length: dustCount }, () => ({
-      x: rand(-16, 16), y: rand(-7, 12), z: rand(-24, -5), drift: rand(-0.6, 0.6), rise: rand(-0.06, 0.08), phase: rand(0, Math.PI * 2),
+      x: rand(-9, 9), y: rand(-3.0, -0.8), z: rand(-30, -10), drift: rand(-0.25, 0.25), rise: rand(-0.02, 0.03), phase: rand(0, Math.PI * 2),
     }));
     this.dustPositions = new Float32Array(dustCount * 3);
     this.dustGeometry = new THREE.BufferGeometry();
     this.dustGeometry.setAttribute('position', new THREE.BufferAttribute(this.dustPositions, 3));
-    this.dustMaterial = new THREE.PointsMaterial({ color: 0xd8c6a1, size: this.mobile ? 0.04 : 0.055, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false, sizeAttenuation: true });
+    this.dustMaterial = new THREE.PointsMaterial({ color: 0xd8c6a1, size: this.mobile ? 0.02 : 0.028, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false, sizeAttenuation: true });
     this.dust = new THREE.Points(this.dustGeometry, this.dustMaterial);
     this.dust.name = 'KANO_LIGHTWEIGHT_HARMATTAN_DUST';
     this.dust.frustumCulled = false;
@@ -1360,7 +1362,7 @@ export class KanoAtmosphere {
       webgl.toneMappingExposure = profile.time === 'night' ? 1.4 : profile.time === 'evening' ? 1.15 : 1.08;
     }
     if (this.rain) this.rainMaterial.opacity = this.settings.season === 'rainy' || profile.env === 'rainPuddles' ? 0.42 : 0.34;
-    if (this.dustMaterial) this.dustMaterial.opacity = this.settings.season === 'harmattan' || ['harmattan', 'badRoad', 'muddy'].includes(profile.env) ? 0.36 : 0.27;
+    if (this.dustMaterial) this.dustMaterial.opacity = ['harmattan', 'badRoad', 'muddy'].includes(profile.env) ? 0.2 : 0.14;
     this.refreshPanel();
   }
 
@@ -1370,7 +1372,8 @@ export class KanoAtmosphere {
     const inGame = gameState === 'PLAY' && !state.event;
     const env = String(state.environment || 'clear');
     const rainy = this.enabled && activeScene && (this.settings.season === 'rainy' || env === 'rainPuddles') && (sceneName === 'road' || inGame);
-    const dusty = this.enabled && activeScene && (this.settings.season === 'harmattan' || ['harmattan', 'badRoad', 'muddy'].includes(env)) && (sceneName === 'road' || inGame);
+    // Only during a dusty street event (harmattan haze, bad road, mud): the harmattan season alone no longer fills the air.
+    const dusty = this.enabled && activeScene && ['harmattan', 'badRoad', 'muddy'].includes(env) && (sceneName === 'road' || inGame);
     if (this.rain) this.rain.visible = rainy;
     if (this.dust) this.dust.visible = dusty;
     // A muddy stretch shows the same flat patches, brown instead of rain-blue.
@@ -1407,13 +1410,13 @@ export class KanoAtmosphere {
     if (dusty && this.dust) {
       let offset = 0;
       for (const item of this.dustParticles) {
-        item.x += (item.drift + 0.12) * dt;
-        item.y += item.rise * dt + Math.sin(this.elapsed * 0.7 + item.phase) * 0.004;
+        item.x += (item.drift + 0.08) * dt;
+        item.y += item.rise * dt + Math.sin(this.elapsed * 0.7 + item.phase) * 0.003;
         item.phase += dt * 0.25;
-        if (item.x > 18) item.x = -18;
-        if (item.x < -18) item.x = 18;
-        if (item.y > 14) item.y = -7;
-        if (item.y < -8) item.y = 13;
+        if (item.x > 10) item.x = -10;
+        if (item.x < -10) item.x = 10;
+        if (item.y > -0.6) item.y = -3.0;
+        if (item.y < -3.2) item.y = -0.9;
         this.dustPositions[offset++] = item.x;
         this.dustPositions[offset++] = item.y;
         this.dustPositions[offset++] = item.z;

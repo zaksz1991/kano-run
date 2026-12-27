@@ -70,10 +70,8 @@ test('WebGL road geometry, keke, and camera share the same pivoted heading trans
   assert.match(source, /this\.driveFacingY = heading/);
 });
 
-test('Canvas fallback gets a short turn cue without replacing its renderer', () => {
-  assert.match(source, /function installRenderer2DTurnCue\(\)/);
-  assert.match(source, /drawWithKanoTurnCue/);
-  assert.match(source, /originalDraw\.call\(this, state, deltaSeconds, \.\.\.args\)/);
+test('the road navigation code has no Canvas 2D renderer in it', () => {
+  assert.doesNotMatch(source, /Renderer2D|renderer2d/);
 });
 
 test('Navigation exposes a local audit and documents arcade links instead of claiming surveyed routing', () => {

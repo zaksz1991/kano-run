@@ -1,6 +1,6 @@
 /**
  * The pavement on both sides of the road: a raised strip of paving slabs between the kerb and the sand, with a
- * dark gutter stain along the kerb and a dusty fade at the outer edge. Before this the "pavement" was the road's
+ * clean joints between the slabs. Before this the "pavement" was the road's
  * own tarmac shader running on past the kerb, so it read as more road with a fat white kerb beside it.
  *
  * Two planes, one draw call each, one shared slab texture (the left side mirrors it). The slabs scroll with the
@@ -53,25 +53,7 @@ function makeTexture() {
   ctx.fillStyle = 'rgba(88,82,70,0.8)';
   for (let c = 0; c <= PAVEMENT.slabsAcross; c += 1) ctx.fillRect(Math.min(w - 1.5, c * PX - 0.5), 0, 1.5, h);
   for (let r = 0; r <= PAVEMENT.slabsAlong; r += 1) ctx.fillRect(0, Math.min(h - 1.5, r * PX - 0.5), w, 1.5);
-  // A few hairline cracks and oil/dust stains.
-  ctx.strokeStyle = 'rgba(70,64,54,0.55)'; ctx.lineWidth = 1;
-  for (let i = 0; i < 5; i += 1) {
-    let x = rand() * w; let y = rand() * h;
-    ctx.beginPath(); ctx.moveTo(x, y);
-    for (let k = 0; k < 4; k += 1) { x += (rand() - 0.5) * 10; y += 4 + rand() * 8; ctx.lineTo(x, y); }
-    ctx.stroke();
-  }
-  // Road side (u = 0): a darker gutter stain where water and tyre dust collect.
-  const gutter = ctx.createLinearGradient(0, 0, 0.3 * PX * 1.0, 0);
-  gutter.addColorStop(0, 'rgba(46,41,34,0.62)'); gutter.addColorStop(1, 'rgba(46,41,34,0)');
-  ctx.fillStyle = gutter; ctx.fillRect(0, 0, 0.3 * PX * 1.0, h);
-  const wide = ctx.createLinearGradient(0, 0, PX * 1.2, 0);
-  wide.addColorStop(0, 'rgba(70,62,50,0.22)'); wide.addColorStop(1, 'rgba(70,62,50,0)');
-  ctx.fillStyle = wide; ctx.fillRect(0, 0, PX * 1.2, h);
-  // Outer side: windblown red-brown dust drifting over the last half metre.
-  const dust = ctx.createLinearGradient(w - PX * 0.9, 0, w, 0);
-  dust.addColorStop(0, 'rgba(182,150,104,0)'); dust.addColorStop(1, 'rgba(182,150,104,0.6)');
-  ctx.fillStyle = dust; ctx.fillRect(w - PX * 0.9, 0, PX * 0.9, h);
+  // (clean slabs: no cracks, stains or dust)
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.RepeatWrapping;
@@ -86,7 +68,7 @@ function build(renderer) {
   const map = makeTexture();
   if (!map) return null;
   // One material for both sides (KanoRoadMirror.js would make them share one anyway); the left plane's UVs are
-  // flipped instead of its texture, so the dark gutter stain is on the road side of both.
+  // flipped instead of its texture, so both sides line up with the road.
   const material = typeof renderer.material === 'function'
     ? renderer.material(0xffffff, 0.95)
     : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });

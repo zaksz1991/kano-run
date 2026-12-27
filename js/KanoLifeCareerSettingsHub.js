@@ -61,7 +61,6 @@ function moveOriginalSettings() {
     const labels = new Map([
       ['auto', '3D first · automatic recovery'],
       ['3d', 'Prefer 3D renderer'],
-      ['2d', 'Canvas 2D compatibility'],
     ]);
     for (const option of quality.options) {
       if (labels.has(option.value)) option.textContent = labels.get(option.value);

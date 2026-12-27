@@ -53,7 +53,7 @@ function radioShouldWait() {
 // Order must match js/config.js RADIO. These exact filenames exist in the
 // project's asset manifest. Do not probe guessed directories or aliases.
 // A station with two files plays them one after the other, and starts again from the first.
-// ruffneck-2.mp3 is deliberately on no station: its tags say it is a third-party lecture (see docs/RADIO.md).
+// Your own long recordings go on the RuffNeck stations (RuffNeck Radio 1 = ruffneck.mp3, 2 = ruffneck-2.mp3).
 const RADIO_FILES = [
   ['radio-kano.mp3'],
   ['rahama.mp3'],
@@ -66,6 +66,8 @@ const RADIO_FILES = [
   ['igbo-radio.mp3', 'Igbo.mp3'],
   ['yoruba-radio.mp3', 'yoruba.mp3'],
   ['nigeria.mp3'],
+  ['ruffneck.mp3'],
+  ['ruffneck-2.mp3'],
 ];
 const KNOWN_RADIO_FILES = new Set(RADIO_FILES.flat());
 
@@ -87,6 +89,8 @@ export const RADIO_VOLUME = Object.freeze({
   'igbo-radio.mp3': 0.18,
   'Igbo.mp3': 0.36,
   'nigeria.mp3': 0.14,
+  'ruffneck.mp3': 0.25,
+  'ruffneck-2.mp3': 0.47,
   'yoruba.mp3': 1,
   'yoruba-radio.mp3': 1, // raised 3.9 dB in the file (it was -27.9 LUFS), now -24.5
 });

@@ -9,9 +9,8 @@ const renderer = read('js/renderer3d.js');
 const html = read('index.html');
 
 test('a saved "2d" quality can no longer lock the game into the flat renderer', () => {
-  // Reset to Auto at start-up (only the ?force2d debug audit may keep it), and the settings no longer offer Canvas 2D.
-  assert.match(main, /save\.settings\.quality === '2d' && !force2d\) \{\s*save\.settings\.quality = 'auto';/);
-  assert.match(main, /event\.detail\?\.quality === '2d' \? 'auto'/);
+  // Reset to Auto at start-up, and the settings no longer offer Canvas 2D (there is no 2D mode at all).
+  assert.match(main, /save\.settings\.quality === '2d'\) \{\s*save\.settings\.quality = 'auto';/);
   assert.doesNotMatch(html, /<option value="2d">/);
 });
 

@@ -1,13 +1,12 @@
 /**
- * Kano road look, matched to the player's reference photos of the new Kano roads: dark clean
- * charcoal tar (thin crisp white dashes and yellow edge lines come from the road paint), the
- * planted median with black-and-white kerbs and lamp posts, and a pale paved footpath on the
- * outer edge. Visual only: lanes, collisions, stops and fares are untouched.
+ * A plain, normal tarred road: even mid-grey asphalt with a fine grain, the same on the whole width, no patches,
+ * no wheel tracks, no oil, no dust on it. The grain is the asphalt picture from the player's road-pack model, lifted
+ * to a normal grey (the raw picture is nearly black). Lane paint, kerbs and the pavement are separate objects.
+ * Visual only: lanes, collisions, stops and fares are untouched.
  */
 import * as THREE from 'three';
 import { Renderer3D } from './renderer3d.js';
 import { PACK_ASPHALT_URL, PACK_COBBLE_URL } from './KanoRoadPackTextures.js';
-import { SURFACE, generateWear, scrollFraction, surfaceShaderParts } from './KanoRoadSurface.mjs';
 
 const PATCH = Symbol.for('kano.life.dustyRoadLook.v1');
 
@@ -19,20 +18,15 @@ function dustyAsphalt() {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#4d5259';
+  ctx.fillStyle = '#66696d';
   ctx.fillRect(0, 0, size, size);
   let seed = 7;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  // aggregate speckle (coarse + fine)
+  // fine even grain: small light and dark specks, nothing bigger than 2 px, so no pattern shows when it repeats
   for (let i = 0; i < 7000; i += 1) {
-    const v = 68 + Math.floor(rand() * 34);
-    ctx.fillStyle = `rgba(${v},${v + 1},${v + 4},${0.2 + rand() * 0.32})`;
+    const v = 92 + Math.floor(rand() * 34);
+    ctx.fillStyle = `rgba(${v},${v + 1},${v + 3},${0.18 + rand() * 0.28})`;
     ctx.fillRect(Math.floor(rand() * size), Math.floor(rand() * size), 1 + Math.floor(rand() * 2), 1 + Math.floor(rand() * 2));
-  }
-  // worn pale grit
-  for (let i = 0; i < 260; i += 1) {
-    ctx.fillStyle = `rgba(190,188,180,${0.06 + rand() * 0.1})`;
-    ctx.fillRect(Math.floor(rand() * size), Math.floor(rand() * size), 1, 1);
   }
   // (clean tar: no cracks, patches, stains or potholes: the new Kano roads are smooth dark asphalt)
   asphaltTexture = new THREE.CanvasTexture(canvas);
@@ -46,7 +40,7 @@ function dustyAsphalt() {
     img.onload = () => {
       try {
         ctx.drawImage(img, 0, 0, size, size);
-        ctx.fillStyle = 'rgba(104,106,110,0.34)';   // soften the grain so near tarmac reads smooth, not gravelly
+        ctx.fillStyle = 'rgba(134,137,141,0.62)';   // the raw picture is nearly black: lift it to a normal asphalt grey, keep its fine grain
         ctx.fillRect(0, 0, size, size);
         asphaltTexture.needsUpdate = true;
         clones.forEach((t) => { t.needsUpdate = true; });
@@ -55,24 +49,6 @@ function dustyAsphalt() {
     img.src = PACK_ASPHALT_URL;
   } catch (e) { /* keep procedural tar */ }
   return asphaltTexture;
-}
-
-// The wear picture and the two numbers the road shader reads each frame (see KanoRoadSurface.mjs).
-const WEAR_SCROLL = { value: 0 };
-const ROAD_DETAIL = { value: 1 };
-let wearTexture = null;
-function roadWear() {
-  if (wearTexture) return wearTexture;
-  const size = SURFACE.wearSize;
-  wearTexture = new THREE.DataTexture(generateWear(size), size, size, THREE.RGBAFormat);
-  wearTexture.wrapS = THREE.RepeatWrapping;
-  wearTexture.wrapT = THREE.RepeatWrapping;
-  wearTexture.magFilter = THREE.LinearFilter;
-  wearTexture.minFilter = THREE.LinearMipmapLinearFilter;
-  wearTexture.generateMipmaps = true;
-  wearTexture.anisotropy = 2;
-  wearTexture.needsUpdate = true;
-  return wearTexture;
 }
 
 function applyTexture(material, repeat) {
@@ -167,30 +143,6 @@ function recolour(renderer) {
       road.scale.x = wide;
       if (road.material.map) road.material.map.repeat.x *= wide;
     }
-    // Surface wear on the player's carriageway and a dusty hard shoulder on BOTH sides, painted in the road's own
-    // shader so it bends and scrolls with the road (no extra planes). See KanoRoadSurface.mjs.
-    if (!road.userData.kanoRoadSurface) {
-      road.userData.kanoRoadSurface = true;
-      const parts = surfaceShaderParts(road.scale.x);
-      const mat = road.material;
-      const prior = mat.onBeforeCompile;
-      mat.onBeforeCompile = (shader, renderer3) => {
-        if (typeof prior === 'function') prior.call(mat, shader, renderer3);
-        shader.uniforms.tKWear = { value: roadWear() };
-        shader.uniforms.uKWearScroll = WEAR_SCROLL;
-        shader.uniforms.uKRoadDetail = ROAD_DETAIL;
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', parts.vertexCommon)
-          .replace('#include <begin_vertex>', parts.vertexBegin);
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', parts.fragmentCommon)
-          .replace('#include <map_fragment>', parts.fragmentMap);
-      };
-      const key = mat.customProgramCacheKey?.bind(mat);
-      mat.customProgramCacheKey = () => `${key ? key() : ''}kanoRoadSurface1`;
-      mat.needsUpdate = true;
-      renderer.__kanoRoadSurface = true; // the old translucent tyre strips (KanoRoadDetail.js) are now drawn by this shader
-    }
   }
   const k = renderer.__kanoTwoWay;
   if (k) {
@@ -226,7 +178,6 @@ if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.protot
         const st = args[0]; const dt = Math.max(0, Math.min(0.05, Number(args[1]) || 0));
         const signed = Number.isFinite(st?.signedSpeed) ? st.signedSpeed : st?.reverse ? -Math.abs(Number(st?.speed) || 0) : Math.abs(Number(st?.speed) || 0);
         this.__kanoRoadGritScroll = (this.__kanoRoadGritScroll || 0) + signed * dt * 0.28;
-        WEAR_SCROLL.value = scrollFraction(this.__kanoRoadGritScroll, SURFACE.wearLength);
         if (this.lifeScene === 'road') {
           const rows = [];
           const road = this.world?.children?.find((c) => c.geometry?.parameters?.width === 10 && c.geometry?.parameters?.height === 250);
@@ -241,8 +192,6 @@ if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.protot
       const now = performance.now();
       if (now - last > 1000) {
         last = now;
-        // A LOW phone skips the second look at the grit (one texture read less per road pixel).
-        ROAD_DETAIL.value = (typeof window !== 'undefined' && window.kanoGraphics?.preset === 'low') ? 0 : 1;
         try { if (this.lifeScene === 'road') recolour(this); } catch (error) { console.warn('[Kano Life] Dusty road look skipped safely.', error); }
       }
       return draw.apply(this, args);

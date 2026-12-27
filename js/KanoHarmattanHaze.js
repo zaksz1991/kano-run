@@ -18,7 +18,7 @@ function ensure() {
 function strength() {
   const month = new Date().getMonth(); // 0 = Jan
   const harmattan = month >= 10 || month <= 1;
-  const base = harmattan ? 0.85 : month >= 2 && month <= 4 ? 0.55 : 0.3;
+  const base = harmattan ? 0.45 : month >= 2 && month <= 4 ? 0.3 : 0.15;   // a faint horizon haze, not a sandy band
   const minute = Number(game()?.dayCycle?.state?.minuteOfDay);
   let light = 1;
   if (Number.isFinite(minute)) {

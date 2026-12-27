@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import { Game } from './game.js';
 import { Renderer3D } from './renderer3d.js';
-import { Renderer2D } from './renderer2d.js';
 import { ROUTES } from './config.js';
 import { save, persist } from './storage.js';
 
@@ -656,30 +655,6 @@ function installRenderer3DRoadHeading() {
   Object.defineProperty(Renderer3D.prototype, PATCH_KEY, { value: true, configurable: false });
 }
 
-function installRenderer2DTurnCue() {
-  if (Renderer2D.prototype[PATCH_KEY]) return;
-  const originalDraw = Renderer2D.prototype.draw;
-  if (typeof originalDraw !== 'function') return;
-  Renderer2D.prototype.draw = function drawWithKanoTurnCue(state, deltaSeconds, ...args) {
-    const canvas = this.canvas;
-    const turn = state?.kanoRoadTurn;
-    if (canvas?.style) {
-      if (turn && this.lifeScene === 'road') {
-        const progress = clamp(Number(turn.progress) || 0, 0, 1);
-        const wave = Math.sin(progress * Math.PI);
-        const direction = Number(turn.direction) === 2 ? 1 : Math.sign(Number(turn.direction) || 0);
-        canvas.style.transformOrigin = '50% 78%';
-        canvas.style.transform = `translateX(${(direction * 8 * wave).toFixed(2)}px) rotate(${(direction * 1.1 * wave).toFixed(2)}deg) scale(1.02)`;
-      } else if (canvas.style.transform) {
-        canvas.style.transform = '';
-        canvas.style.transformOrigin = '';
-      }
-    }
-    return originalDraw.call(this, state, deltaSeconds, ...args);
-  };
-  Object.defineProperty(Renderer2D.prototype, PATCH_KEY, { value: true, configurable: false });
-}
-
 function installGameHooks() {
   if (Game.prototype[PATCH_KEY]) return;
   const originalStart = Game.prototype.start;
@@ -764,7 +739,7 @@ function publishAudit() {
       : null;
     return {
       version: 1,
-      installed: Boolean(Game.prototype[PATCH_KEY] && Renderer3D.prototype[PATCH_KEY] && Renderer2D.prototype[PATCH_KEY]),
+      installed: Boolean(Game.prototype[PATCH_KEY] && Renderer3D.prototype[PATCH_KEY]),
       activeGame: Boolean(game),
       gameState: game?.state || 'NOT_CREATED',
       currentRoute: game?.route?.name || null,
@@ -790,7 +765,6 @@ ensureReverseButton();
 ensureNavigationHUD();
 installGameHooks();
 installRenderer3DRoadHeading();
-installRenderer2DTurnCue();
 installKeyboardTurnShortcuts();
 publishAudit();
 if (typeof document !== 'undefined' && document.readyState === 'loading') {

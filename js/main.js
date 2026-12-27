@@ -50,7 +50,6 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { Controls } from './controls.js';
 import { AudioManager } from './audio.js';
-import { Renderer2D } from './renderer2d.js';
 import { Renderer3D } from './renderer3d.js';
 import { getMobileTier } from './KanoDeviceTier.js';
 import { ModelManager } from './ModelManager.js';
@@ -75,7 +74,6 @@ import { KanoInteractionReliability } from './KanoInteractionReliability.js';
 import { KanoDayCycle } from './KanoDayCycle.js';
 import { KanoDayHud } from './KanoDayHud.js';
 import {
-  canUse2D,
   createWebGLUnavailableError,
   isWebGLUnavailableError,
   shouldRebuild3DAfterFrameError,
@@ -113,8 +111,6 @@ if (!canvas) {
 }
 
 const query = new URLSearchParams(window.location.search);
-const force2d = query.has('force2d') && (query.has('debugModels') || query.has('browserAudit'));
-const force3d = query.has('force3d');
 
 // Enable the existing offline shell/model cache on HTTPS deployments.
 // Local Playwright runs stay isolated unless explicitly opened with ?sw=1.
@@ -180,18 +176,16 @@ let dayCycle = null;
 let dayHud = null;
 let shiftPending = false;
 
-let renderMode = '2D';
+let renderMode = 'NONE';   // becomes '3D' when WebGL starts; there is no other mode
 let lastFrame = performance.now();
 let runtimeFailureCount = 0;
 let rendererGeneration = 0;
 
-// This is a 3D game. A "2d" quality saved by an older build (or picked by accident) used to lock the phone into the flat Canvas 2D
-// renderer for good, so the game looked 2D. It is reset to Auto here; only the ?force2d debug audit can still ask for 2D.
-if (save?.settings && save.settings.quality === '2d' && !force2d) {
+// This is a 3D game and there is no 2D mode. A "2d" quality saved by an older build is reset to Auto.
+if (save?.settings && save.settings.quality === '2d') {
   save.settings.quality = 'auto';
   try { persist(); } catch { /* storage may be unavailable */ }
 }
-let userSelected2D = save?.settings?.quality === '2d' && !force3d;
 let webglEverAvailable = false;
 let webglUnavailableConfirmed = false;
 let pageClosing = false;
@@ -382,90 +376,44 @@ function freshCanvas() {
 }
 
 // ============================================================
-// CANVAS 2D FALLBACK
+// NO 2D MODE
+// If a phone cannot start WebGL, the game says so and keeps trying 3D. It never draws a flat 2D game.
 // ============================================================
 
-function start2D(reason = '2D MODE · ROAD VISIBLE') {
-  if (pageClosing) return false;
+function showNo3DMessage() {
+  if (pageClosing || document.getElementById('kano-no3d')) return;
+  const box = document.createElement('div');
+  box.id = 'kano-no3d';
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;'
+    + 'padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;'
+    + 'background:rgba(7,11,14,.97);color:#f4f1e8;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;';
+  box.innerHTML = '<div style="max-width:340px">'
+    + '<div style="font-size:12px;letter-spacing:.18em;color:#f3b61f;font-weight:800">KANO RUN</div>'
+    + '<h1 style="font-size:22px;line-height:1.25;margin:10px 0 12px;font-weight:800">3D graphics could not start</h1>'
+    + '<p style="font-size:15px;line-height:1.5;margin:0 0 18px;color:#d9d6cc">This is a 3D game and needs WebGL. Close other tabs and apps, make sure Chrome is up to date, then tap Try again. The game also keeps trying by itself.</p>'
+    + '<button type="button" id="kano-no3d-retry" style="min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#f3b61f;color:#14181b;font-size:16px;font-weight:800">Try again</button>'
+    + '</div>';
+  document.body.appendChild(box);
+  box.querySelector('#kano-no3d-retry')?.addEventListener('click', () => {
+    clearTimeout(rendererRetryTimer);
+    rendererRetryTimer = 0;
+    rendererRetryAttempt = 0;
+    start3D()
+      .then(() => { recoveryToastShown = false; })
+      .catch((error) => handle3DStartFailure(error, 'Try again button'));
+  });
+}
 
-  const confirmedNoWebGL = webglUnavailableConfirmed && !webglEverAvailable;
-  if (!canUse2D({
-    force2d,
-    userSelected2D,
-    webglUnavailable: confirmedNoWebGL,
-  })) {
-    console.error(
-      `[Kano Life] blocked unexpected Canvas 2D transition (${reason}); keeping the WebGL mode and retrying 3D.`,
-    );
-    schedule3DRetry(`blocked 2D transition: ${reason}`);
-    return false;
-  }
-
-  // Invalidate asynchronous 3D initialization and asset callbacks.
-  rendererGeneration += 1;
-
-  // Reuse the current Canvas 2D renderer if already active.
-  if (
-    renderer instanceof Renderer2D &&
-    renderMode === '2D'
-  ) {
-    try {
-      renderer.resize?.();
-    } catch (error) {
-      console.warn(
-        '[Kano Life] Canvas 2D resize warning',
-        error,
-      );
-    }
-
-    setRenderMode('2D');
-    setRenderBadge(reason);
-
-    return;
-  }
-
-  disposeRenderer();
-
-  const newCanvas = freshCanvas();
-
-  try {
-    renderer = new Renderer2D(newCanvas);
-
-    renderer.resize?.();
-
-    visualEffects = new KanoVisualEffects({
-      renderer,
-      game,
-      container,
-      mobile,
-    });
-
-    setRenderMode('2D');
-    setRenderBadge(reason);
-
-    console.info(
-      '[Kano Life] Canvas 2D fallback active',
-    );
-  } catch (error) {
-    renderer = null;
-
-    console.error(
-      '[Kano Life] Canvas 2D renderer could not start',
-      error,
-    );
-
-    setRenderBadge('RENDERER ERROR · RELOAD GAME');
-    return false;
-  }
-
-  return true;
+function hideNo3DMessage() {
+  document.getElementById('kano-no3d')?.remove();
 }
 
 // ============================================================
 // WEBGL CONTEXT RECOVERY — never downgrade after WebGL has worked.
 // ============================================================
 function schedule3DRetry(reason) {
-  if (pageClosing || force2d || userSelected2D || rendererRetryTimer) return;
+  if (pageClosing || rendererRetryTimer) return;
 
   const delay = Math.min(1000 * (2 ** Math.min(rendererRetryAttempt, 4)), 16000);
   rendererRetryAttempt += 1;
@@ -477,7 +425,7 @@ function schedule3DRetry(reason) {
 
   rendererRetryTimer = window.setTimeout(() => {
     rendererRetryTimer = 0;
-    if (pageClosing || force2d || userSelected2D) return;
+    if (pageClosing) return;
     start3D()
       .then(() => {
         rendererRetryAttempt = 0;
@@ -492,8 +440,9 @@ function handle3DStartFailure(error, reason = 'renderer startup') {
 
   if (isWebGLUnavailableError(error) && !webglEverAvailable) {
     webglUnavailableConfirmed = true;
-    console.warn('[Kano Life] WebGL is genuinely unavailable; allowing the 2D accessibility fallback.', error);
-    start2D('2D MODE · WEBGL UNAVAILABLE');
+    console.warn('[Kano Life] WebGL is unavailable right now; showing the message and retrying 3D (no 2D mode).', error);
+    showNo3DMessage();
+    schedule3DRetry('webgl unavailable');
     return;
   }
 
@@ -502,7 +451,7 @@ function handle3DStartFailure(error, reason = 'renderer startup') {
 }
 
 function rebuild3D(reason) {
-  if (pageClosing || force2d || userSelected2D || rebuilding3D) return;
+  if (pageClosing || rebuilding3D) return;
   rebuilding3D = true;
   console.warn('[Kano Life] rebuilding WebGL renderer:', reason);
   start3D()
@@ -587,6 +536,7 @@ async function start3D() {
   // permanent lack of WebGL support.
   webglEverAvailable = true;
   webglUnavailableConfirmed = false;
+  hideNo3DMessage();
 
   // Do not force-lose a successful context before Three.js attaches to it.
   // On some phones the old probe + immediate re-creation caused 2D fallback.
@@ -1275,41 +1225,25 @@ function boot() {
   // RENDERING QUALITY
   // ----------------------------------------------------------
 
-  const saved2D = save?.settings?.quality === '2d';
-
   window.addEventListener(
     'kano:quality-change',
     (event) => {
-      const quality =
-        event.detail?.quality === '2d' ? 'auto' : (event.detail?.quality || 'auto');
-
-      if (force2d || force3d || pageClosing) {
+      if (pageClosing) {
         return;
       }
 
-      userSelected2D = quality === '2d';
       if (rendererRetryTimer) {
         clearTimeout(rendererRetryTimer);
         rendererRetryTimer = 0;
       }
-      if (userSelected2D) {
-        start2D('2D MODE · SELECTED IN SETTINGS');
-        return;
-      }
 
-      // Auto is 3D on phones; every other renderer fault also retries WebGL.
+      // Every quality is 3D; any renderer fault retries WebGL.
       webglUnavailableConfirmed = false;
       start3D().catch((error) => handle3DStartFailure(error, 'Settings mode change'));
     },
   );
 
-  if (force2d || (saved2D && !force3d)) {
-    userSelected2D = !force3d && !force2d && saved2D;
-    start2D(force2d ? '2D MODE · DEBUG AUDIT OVERRIDE' : '2D MODE · SAVED SETTING');
-  } else {
-    userSelected2D = false;
-    start3D().catch((error) => handle3DStartFailure(error, 'initial startup'));
-  }
+  start3D().catch((error) => handle3DStartFailure(error, 'initial startup'));
 
   // ----------------------------------------------------------
   // RESPONSIVE RESIZING
@@ -1359,13 +1293,7 @@ function boot() {
     },
   );
 
-  if (!force2d && !userSelected2D) {
-    console.info('[Kano Life] 3D is locked as the active renderer; low FPS triggers quality adaptation/recovery, never Canvas 2D.');
-  }
-
-  if (force2d) {
-    console.info('[Kano Life] ?force2d requested');
-  }
+  console.info('[Kano Life] 3D is the only renderer; low FPS triggers quality adaptation/recovery, never a 2D mode.');
 
   requestAnimationFrame(frame);
 }

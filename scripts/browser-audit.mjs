@@ -34,8 +34,8 @@ function asLocalPath(filePath) {
 
 function modeURL(base, mode) {
   const url = new URL(base);
-  if (mode === '2d') url.searchParams.set('force2d', '1');
-  else url.searchParams.set('force3d', '1');
+  // There is no 2D mode any more; every audit runs the 3D game.
+  url.searchParams.set('force3d', '1');
   url.searchParams.set('debugModels', '1');
   url.searchParams.set('browserAudit', '1');
   return url.toString();
@@ -810,7 +810,7 @@ async function runDrivingScenario(browser, baseURL, viewport, mode, withModels, 
 
     result.actualRenderMode = await page.evaluate(() => window.__KANO_RENDER_MODE__ || 'NOT_REPORTED').catch(() => 'PAGE_UNAVAILABLE');
     result.renderModeHistory = await page.evaluate(() => window.__KANO_AUDIT__?.renderModeHistory || []).catch(() => []);
-    const expectedMode = mode === '2d' ? '2D' : '3D';
+    const expectedMode = '3D';
     result.unexpectedRenderModeChanges = result.renderModeHistory.filter((entry) => entry.mode !== expectedMode);
     result.modeStabilityPass = result.renderModeHistory.length > 0
       && result.renderModeHistory.every((entry) => entry.mode === expectedMode)
@@ -1008,7 +1008,7 @@ async function runMorningRoutineSmoke(browser, baseURL) {
     httpErrors: telemetry.data.httpErrors,
   };
   try {
-    await page.goto(modeURL(baseURL, '2d'), { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
+    await page.goto(modeURL(baseURL, '3d'), { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
     await waitForApplicationReady(page, 45_000);
     result.appReady = true;
     result.transition = await advanceOptionalMorningRoutine(page);
@@ -1139,7 +1139,7 @@ async function main() {
       { name: 'phone', size: { width: 390, height: 844 }, mobile: true },
     ];
     for (const viewport of viewports) {
-      for (const mode of ['2d', '3d']) {
+      for (const mode of ['3d']) {
         for (const withModels of [true, false]) {
           const result = await runDrivingScenario(browser, baseURL, viewport, mode, withModels, assetInventory);
           report.scenarios.push(result);

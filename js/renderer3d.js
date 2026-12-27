@@ -442,7 +442,7 @@ export class Renderer3D {
     // Lane dashes are repeated geometry with one material. Batch all 58
     // markings into a single draw call instead of updating/rendering 58 meshes.
     const laneDashGeometry = new THREE.PlaneGeometry(0.095, 3.4);
-    const laneDashMaterial = this.material(0xe8e0c8);
+    const laneDashMaterial = this.material(0xf4f4f0);
     const laneDashRecords = [];
     for (const x of [-1.8, 1.8]) {
       for (let z = -4; z > -245; z -= 8.5) {
