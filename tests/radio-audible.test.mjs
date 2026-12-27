@@ -10,7 +10,8 @@ test('every radio file has its own volume and none is quieter than the engine hu
   const table = Object.fromEntries([...audio.matchAll(/'([\w-]+\.mp3)': ([\d.]+),/g)].map((m) => [m[1], Number(m[2])]));
   for (const f of files) {
     assert.ok(f in table, `${f} has no radio volume`);
-    assert.ok(table[f] >= 0.2 && table[f] <= 1, `${f} volume ${table[f]} is out of range`);
+    // Loud masters (about -7 LUFS) get a low volume on purpose so they land at the same loudness as the rest.
+    assert.ok(table[f] >= 0.1 && table[f] <= 1, `${f} volume ${table[f]} is out of range`);
   }
   // the old fixed 0.16 left most stations below the engine (0.24 of a quieter recording)
   assert.doesNotMatch(audio, /player\.volume = 0\.16;/);

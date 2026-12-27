@@ -52,6 +52,8 @@ function radioShouldWait() {
 
 // Order must match js/config.js RADIO. These exact filenames exist in the
 // project's asset manifest. Do not probe guessed directories or aliases.
+// A station with two files plays them one after the other, and starts again from the first.
+// ruffneck-2.mp3 is deliberately on no station: its tags say it is a third-party lecture (see docs/RADIO.md).
 const RADIO_FILES = [
   ['radio-kano.mp3'],
   ['rahama.mp3'],
@@ -59,6 +61,11 @@ const RADIO_FILES = [
   ['cool.mp3'],
   ['arewa.mp3', 'hausa-radio.mp3'],
   ['wazobia.mp3'],
+  ['kano-radio.mp3'],
+  ['kwankwasiyya-radio.mp3'],
+  ['igbo-radio.mp3', 'Igbo.mp3'],
+  ['yoruba-radio.mp3', 'yoruba.mp3'],
+  ['nigeria.mp3'],
 ];
 const KNOWN_RADIO_FILES = new Set(RADIO_FILES.flat());
 
@@ -74,6 +81,14 @@ export const RADIO_VOLUME = Object.freeze({
   'arewa.mp3': 1,
   'hausa-radio.mp3': 0.25,
   'wazobia.mp3': 0.84,
+  // These masters are loud (-7 to -15 LUFS), so they get a low volume: the same loudness as the others on the phone.
+  'kano-radio.mp3': 0.15,
+  'kwankwasiyya-radio.mp3': 0.18,
+  'igbo-radio.mp3': 0.18,
+  'Igbo.mp3': 0.36,
+  'nigeria.mp3': 0.14,
+  'yoruba.mp3': 1,
+  'yoruba-radio.mp3': 1, // raised 3.9 dB in the file (it was -27.9 LUFS), now -24.5
 });
 const RADIO_VOLUME_DEFAULT = 0.5;
 export function radioVolumeFor(filename) {
@@ -574,7 +589,10 @@ export class AudioManager {
     try {
       const player = new window.Audio();
       player.preload = 'none';
-      player.loop = true;
+      const programmes = RADIO_FILES[index] || [];
+      // One file repeats; a station with two files plays them in turn (the 'ended' handler below).
+      player.loop = programmes.length < 2;
+      player.__kanoAltIndex = Math.max(0, programmes.indexOf(chosenName));
       player.volume = radioVolumeFor(chosenName);
       player.setAttribute('playsinline', '');
       player.__kanoAudioFallbackUrl = asset.fallbackUrl;
@@ -611,6 +629,20 @@ export class AudioManager {
           console.warn(`[Kano Life] Radio track failed to load: ${asset.url}`);
           this.radioWarned = true;
         }
+      });
+      player.addEventListener('ended', () => {
+        if (this.radioAudio !== player || programmes.length < 2) return;
+        const next = ((player.__kanoAltIndex || 0) + 1) % programmes.length;
+        const nextName = programmes[next];
+        const nextAsset = resolveAudioAsset(nextName, AUDIO_VARIANTS, this.supportsOpus(), RADIO_ROOT);
+        if (!nextAsset?.url) return;
+        player.__kanoAltIndex = next;
+        player.volume = radioVolumeFor(nextName);
+        player.__kanoAudioFallbackUrl = nextAsset.fallbackUrl;
+        player.__kanoAudioFallbackUsed = false;
+        player.__kanoAudioUsingMp3Fallback = false;
+        player.src = nextAsset.url;
+        player.play()?.catch?.(() => {});
       });
       // Give the station's first seconds the whole link (see window.__kanoGlbHold in ModelManager.js).
       const freeTheLink = () => { try { window.__kanoGlbRelease?.(); } catch {} };

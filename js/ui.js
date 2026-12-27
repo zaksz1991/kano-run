@@ -208,7 +208,7 @@ export class UI {
       // slow connection the automatic start waits. Without this the name changed but nothing played.
       try { void game.audio?.syncRadioStation?.(true); } catch (_) { /* the name still changes */ }
 
-      this.toast(`Radio: ${game.s.radio.name} ${game.s.radio.freq}`);
+      this.toast(`Radio: ${game.s.radio.name}${game.s.radio.freq ? ` ${game.s.radio.freq}` : ''}`);
     });
 
     on('rank-btn', 'click', () => {
@@ -1157,7 +1157,7 @@ export class UI {
 
     set(
       'radio-label',
-      `${state.radio.name.toUpperCase()} ${state.radio.freq}`,
+      `${state.radio.name.toUpperCase()}${state.radio.freq ? ` ${state.radio.freq}` : ''}`,
     );
 
     set(
