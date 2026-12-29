@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "brand": {
+    "name": "RuffNeck Entertainment",
+    "website": "ruffneck-entertainment.vercel.app",
+    "websiteUrl": "https://ruffneck-entertainment.vercel.app",
+    "guide": "ruffneck-entertainment.vercel.app/#free-guide",
+    "guideUrl": "https://ruffneck-entertainment.vercel.app/#free-guide",
+    "whatsapp": "+234 803 380 7856",
+    "email": "ruffneckhassan@gmail.com",
+    "learn": "ruffneck-lms.vercel.app"
+  },
+  "ads": [
+    {
+      "id": "platforms",
+      "service": 0,
+      "file": "ad-01-platforms.webp",
+      "layout": "icon-right",
+      "bg": "diagonal",
+      "tone": "blue",
+      "icon": "platforms",
+      "chip": "RUFFNECK PLATFORMS",
+      "headline": [
+        "GAMES, APPS,",
+        "WEBSITES &",
+        "TRAINING"
+      ],
+      "services": [
+        "RuffNeck Entertainment",
+        "RuffNeck Learn"
+      ],
+      "tagline": "RuffNeck Learn: ruffneck-lms.vercel.app"
+    },
+    {
+      "id": "cv",
+      "service": 1,
+      "file": "ad-02-cv.webp",
+      "layout": "icon-left",
+      "bg": "dots",
+      "tone": "cyan",
+      "icon": "cv",
+      "chip": "CAREER",
+      "headline": [
+        "ATS-OPTIMISED",
+        "CV & RÉSUMÉ"
+      ],
+      "services": [
+        "Cover Letters",
+        "LinkedIn Optimisation"
+      ],
+      "tagline": "Get noticed by employers."
+    },
+    {
+      "id": "web",
+      "service": 10,
+      "file": "ad-03-web.webp",
+      "layout": "icon-right",
+      "bg": "circuit",
+      "tone": "navy",
+      "icon": "web",
+      "chip": "WEB",
+      "headline": [
+        "WEBSITE",
+        "DEVELOPMENT &",
+        "WEB APPS"
+      ],
+      "services": [
+        "Websites",
+        "Web Applications"
+      ],
+      "tagline": "Get your business online."
+    },
+    {
+      "id": "records",
+      "service": 4,
+      "file": "ad-04-records.webp",
+      "layout": "icon-left",
+      "bg": "stripe",
+      "tone": "gold",
+      "icon": "records",
+      "chip": "DATA",
+      "headline": [
+        "DATA ENTRY &",
+        "RECORDS",
+        "MANAGEMENT"
+      ],
+      "services": [
+        "Data Entry",
+        "Data Management",
+        "Records"
+      ],
+      "tagline": "Accurate. Organised. On time."
+    },
+    {
+      "id": "ai-literacy",
+      "service": 13,
+      "file": "ad-05-ai-literacy.webp",
+      "layout": "icon-right",
+      "bg": "glow",
+      "tone": "cyan",
+      "icon": "ai",
+      "chip": "TRAINING",
+      "headline": [
+        "AI LITERACY",
+        "TRAINING"
+      ],
+      "services": [
+        "Learn to use AI safely and well"
+      ],
+      "tagline": "Practical AI for everyday work."
+    },
+    {
+      "id": "office",
+      "service": 2,
+      "file": "ad-06-office.webp",
+      "layout": "icon-left",
+      "bg": "diagonal",
+      "tone": "blue",
+      "icon": "office",
+      "chip": "OFFICE TOOLS",
+      "headline": [
+        "WORD, EXCEL &",
+        "POWERPOINT"
+      ],
+      "services": [
+        "Setup",
+        "Support",
+        "Templates"
+      ],
+      "tagline": "Professional files, ready to use."
+    },
+    {
+      "id": "design",
+      "service": 12,
+      "file": "ad-07-design.webp",
+      "layout": "icon-right",
+      "bg": "hex",
+      "tone": "gold",
+      "icon": "design",
+      "chip": "DESIGN",
+      "headline": [
+        "GRAPHIC",
+        "DESIGN &",
+        "BRAND IDENTITY"
+      ],
+      "services": [
+        "Graphic Design",
+        "Brand Identity"
+      ],
+      "tagline": "Look professional everywhere."
+    },
+    {
+      "id": "va",
+      "service": 7,
+      "file": "ad-08-va.webp",
+      "layout": "icon-left",
+      "bg": "waves",
+      "tone": "cyan",
+      "icon": "va",
+      "chip": "ADMIN",
+      "headline": [
+        "VIRTUAL",
+        "ASSISTANCE &",
+        "ADMIN SUPPORT"
+      ],
+      "services": [
+        "Virtual Assistance",
+        "Administrative Support"
+      ],
+      "tagline": "Time back for your business."
+    },
+    {
+      "id": "free-guide",
+      "service": 20,
+      "file": "ad-09-free-guide.webp",
+      "layout": "icon-right",
+      "bg": "burst",
+      "tone": "gold",
+      "icon": "gift",
+      "chip": "FREE GUIDE",
+      "headline": [
+        "20 AI PROMPTS",
+        "FOR NIGERIAN",
+        "BUSINESSES"
+      ],
+      "services": [
+        "Free guide. Download it now."
+      ],
+      "tagline": "Free guide.",
+      "cta": "guide"
+    },
+    {
+      "id": "excel",
+      "service": 3,
+      "file": "ad-10-excel.webp",
+      "layout": "icon-left",
+      "bg": "grid",
+      "tone": "blue",
+      "icon": "excel",
+      "chip": "EXCEL",
+      "headline": [
+        "EXCEL DATA",
+        "CLEANING &",
+        "ANALYSIS"
+      ],
+      "services": [
+        "Cleaning",
+        "Transformation",
+        "Analysis"
+      ],
+      "tagline": "Messy sheets, clear answers."
+    },
+    {
+      "id": "seo",
+      "service": 11,
+      "file": "ad-11-seo.webp",
+      "layout": "icon-right",
+      "bg": "dots",
+      "tone": "navy",
+      "icon": "seo",
+      "chip": "SEARCH",
+      "headline": [
+        "SEO, AEO &",
+        "AI SEARCH",
+        "OPTIMISATION"
+      ],
+      "services": [
+        "SEO",
+        "AEO",
+        "AI Search"
+      ],
+      "tagline": "Be found by search and AI."
+    },
+    {
+      "id": "transcription",
+      "service": 8,
+      "file": "ad-12-transcription.webp",
+      "layout": "icon-left",
+      "bg": "waves",
+      "tone": "gold",
+      "icon": "transcribe",
+      "chip": "TRANSCRIPTION",
+      "headline": [
+        "AUDIO, VIDEO &",
+        "DOCUMENT",
+        "TRANSCRIPTION"
+      ],
+      "services": [
+        "Audio",
+        "Video",
+        "Documents"
+      ],
+      "tagline": "Your words, typed accurately."
+    },
+    {
+      "id": "computer-training",
+      "service": 14,
+      "file": "ad-13-computer-training.webp",
+      "layout": "icon-right",
+      "bg": "stripe",
+      "tone": "cyan",
+      "icon": "training",
+      "chip": "TRAINING",
+      "headline": [
+        "COMPUTER",
+        "TRAINING &",
+        "DIGITAL SKILLS"
+      ],
+      "services": [
+        "Computer Training",
+        "Digital Skills"
+      ],
+      "tagline": "Skills for today's workplace."
+    },
+    {
+      "id": "mining",
+      "service": 5,
+      "file": "ad-14-mining.webp",
+      "layout": "icon-left",
+      "bg": "circuit",
+      "tone": "blue",
+      "icon": "mining",
+      "chip": "RESEARCH",
+      "headline": [
+        "DATA MINING &",
+        "LEAD",
+        "GENERATION"
+      ],
+      "services": [
+        "Data Mining",
+        "Lead Generation",
+        "Research"
+      ],
+      "tagline": "Find the customers and facts you need."
+    },
+    {
+      "id": "content",
+      "service": 9,
+      "file": "ad-15-content.webp",
+      "layout": "icon-right",
+      "bg": "diagonal",
+      "tone": "gold",
+      "icon": "content",
+      "chip": "CONTENT",
+      "headline": [
+        "CONTENT",
+        "STRATEGY, WRITING",
+        "& CREATION"
+      ],
+      "services": [
+        "Strategy",
+        "Writing",
+        "Creation"
+      ],
+      "tagline": "Words that work for your brand."
+    },
+    {
+      "id": "it-support",
+      "service": 15,
+      "file": "ad-16-it-support.webp",
+      "layout": "icon-left",
+      "bg": "glow",
+      "tone": "navy",
+      "icon": "it",
+      "chip": "IT",
+      "headline": [
+        "COMPUTER SETUP",
+        "& IT SUPPORT"
+      ],
+      "services": [
+        "Computer Setup",
+        "IT Support"
+      ],
+      "tagline": "Keep your computers running."
+    },
+    {
+      "id": "business-plans",
+      "service": 6,
+      "file": "ad-17-business-plans.webp",
+      "layout": "icon-right",
+      "bg": "grid",
+      "tone": "cyan",
+      "icon": "plan",
+      "chip": "BUSINESS",
+      "headline": [
+        "BUSINESS PLANS",
+        "& SOP WRITING"
+      ],
+      "services": [
+        "Business Plans",
+        "Consultation",
+        "SOP Writing"
+      ],
+      "tagline": "Plan it properly. Run it smoothly."
+    },
+    {
+      "id": "customer-support",
+      "service": 16,
+      "file": "ad-18-customer-support.webp",
+      "layout": "icon-left",
+      "bg": "hex",
+      "tone": "blue",
+      "icon": "support",
+      "chip": "CUSTOMERS",
+      "headline": [
+        "CUSTOMER",
+        "SUPPORT",
+        "SERVICES"
+      ],
+      "services": [
+        "Customer Support"
+      ],
+      "tagline": "Happy customers come back."
+    },
+    {
+      "id": "ebooks",
+      "service": 17,
+      "file": "ad-19-ebooks.webp",
+      "layout": "icon-right",
+      "bg": "waves",
+      "tone": "gold",
+      "icon": "ebook",
+      "chip": "E-BOOKS",
+      "headline": [
+        "E-BOOKS, AI",
+        "GUIDES &",
+        "TEMPLATES"
+      ],
+      "services": [
+        "Digital Skills E-books",
+        "AI Guides",
+        "Templates"
+      ],
+      "tagline": "Learn at your own pace."
+    },
+    {
+      "id": "logistics",
+      "service": 18,
+      "file": "ad-20-logistics.webp",
+      "layout": "icon-left",
+      "bg": "stripe",
+      "tone": "blue",
+      "icon": "logistics",
+      "chip": "OPERATIONS",
+      "headline": [
+        "LOGISTICS &",
+        "WAREHOUSING",
+        "SUPPORT"
+      ],
+      "services": [
+        "Business Operations",
+        "Logistics",
+        "Warehousing"
+      ],
+      "tagline": "Keep goods and operations moving."
+    }
+  ]
+}
