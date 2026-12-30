@@ -373,10 +373,15 @@
       // Scripts marked data-click="life" are panel-only life screens: KanoLifeGate.js loads them the first time an unlocked player opens MY LIFE or People.
       var tags = tpl && tpl.content ? tpl.content.querySelectorAll('script[src]:not([data-click])') : [];
       var chain = Promise.resolve();
+      // Progress of the life/career scripts, read by the Life & Career status page so it can say "still downloading" instead of "0 panels".
+      var progress = window.__kanoLifeLoad = { total: tags.length, done: 0, failed: 0 };
+      function settled(ok) { return function () { progress.done += 1; if (!ok) progress.failed += 1; try { window.dispatchEvent(new CustomEvent('kano:life-load-progress')); } catch (e) {} }; }
       Array.prototype.forEach.call(tags, function (tag) {
         var el = document.createElement('script');
         el.type = 'module';
         el.src = tag.getAttribute('src');
+        el.addEventListener('load', settled(true));
+        el.addEventListener('error', settled(false));
         document.head.appendChild(el);
       });
       // Accessibility layer (settings panel, focus handling, spoken status): small, and loaded with the rest once the keke is in.

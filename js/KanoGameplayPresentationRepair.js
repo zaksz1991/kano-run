@@ -720,7 +720,7 @@ function configureRendererPresentation(owner) {
 const originalResetRun = Game.prototype.resetRun;
 const originalHitTraffic = Game.prototype.hit;
 const originalHitPothole = Game.prototype.hitPothole;
-const originalBeginMorningRoutine = UI.prototype.beginMorningRoutine;
+const originalBeginMorningRoutine = UI.prototype.playMorningStory || UI.prototype.beginMorningRoutine;
 const originalUIBind = UI.prototype.bind;
 const originalSetReverse = Game.prototype.setReverse;
 const originalGameStart = Game.prototype.start;

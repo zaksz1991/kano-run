@@ -65,7 +65,8 @@ if (!window[KEY]) {
       for (const it of list) {
         if (n >= 2) break;
         it.actor.getWorldPosition(v); v.y += 3.2; v.x += v.x > 0 ? 2.7 : -2.1; // over the shoulder deck, not the road
-        v.project(R.camera);
+        // The road bends and rises in the picture (KanoCurvedWorld), so project the way it is drawn, or the label drifts off its stop.
+        if (typeof window.kanoCurvedWorld?.project === 'function') window.kanoCurvedWorld.project(v, R.camera); else v.project(R.camera);
         if (v.z > 1 || v.z < -1) continue;
         const x = rect.left + (v.x * 0.5 + 0.5) * rect.width;
         const y0 = rect.top + (-v.y * 0.5 + 0.5) * rect.height;

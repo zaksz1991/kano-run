@@ -148,7 +148,7 @@ export function alignRingFaces(renderer) {
 
 function update(renderer, state, dt) {
   const wall = renderer.__kanoStreetWall;
-  if (!wall) return;
+  if (!wall || !Array.isArray(wall.items)) return;
   const signed = Number.isFinite(state?.signedSpeed)
     ? state.signedSpeed
     : state?.reverse ? -Math.abs(Number(state?.speed) || 0) : Math.abs(Number(state?.speed) || 0);
@@ -174,8 +174,10 @@ function update(renderer, state, dt) {
   wall.root.visible = renderer.lifeScene === 'road' && !wall.disabled;
 }
 
-if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.prototype.__kanoStreetWall) {
-  Object.defineProperty(Renderer3D.prototype, '__kanoStreetWall', { value: true, writable: true, configurable: true });
+// The install guard has its own name: it used to be '__kanoStreetWall' on the prototype, so every renderer inherited a
+// truthy "wall" before the real one was built and the first frame threw "wall.items is not iterable".
+if (typeof window !== 'undefined' && Renderer3D?.prototype && !Renderer3D.prototype.__kanoStreetWallInstalled) {
+  Object.defineProperty(Renderer3D.prototype, '__kanoStreetWallInstalled', { value: true, writable: true, configurable: true });
   const draw = Renderer3D.prototype.draw;
   if (typeof draw === 'function') {
     Renderer3D.prototype.draw = function drawWithStreetWall(state, dt, ...rest) {

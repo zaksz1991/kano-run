@@ -11,7 +11,12 @@ const RADIO_DIR = path.join(ROOT, 'public', 'assets', 'models', 'audio');
 test('radio source uses the one audio asset directory', () => {
   assert.match(audioSource, /const RADIO_ROOT = '\/assets\/models\/audio\/'/);
   assert.doesNotMatch(audioSource, /const RADIO_ROOTS\s*=/);
-  assert.doesNotMatch(audioSource, /method:\s*['"]HEAD['"]/i);
+  // No probing of files to find a station: a HEAD request is only made after a file has failed, to log the HTTP status.
+  assert.equal((audioSource.match(/method:\s*['"]HEAD['"]/gi) || []).length, 1);
+  const diagnose = audioSource.slice(audioSource.indexOf('  diagnoseRadioUrl(url) {'), audioSource.indexOf('  radioStatus() {'));
+  assert.match(diagnose, /method: 'HEAD'/);
+  const sync = audioSource.slice(audioSource.indexOf('  async syncRadioStation('), audioSource.indexOf('  playRadioPlayer(player) {'));
+  assert.doesNotMatch(sync, /HEAD|fetch\(/);
 });
 
 test('every configured radio track exists on disk in the audio asset directory', () => {

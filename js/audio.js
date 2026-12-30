@@ -71,6 +71,30 @@ const RADIO_FILES = [
 ];
 const KNOWN_RADIO_FILES = new Set(RADIO_FILES.flat());
 
+// If none of a station's own files can be played, these recordings of yours stand in for it, so the radio is never silent.
+// (Only your own files: nothing is synthesised.)
+const RADIO_FALLBACK_FILES = ['radio-kano.mp3', 'ruffneck.mp3'];
+
+// Taps and key presses that browsers accept as "the player asked for sound". A station the browser blocked is started
+// again from the next one of these, inside the tap itself.
+const GESTURE_EVENTS = ['pointerup', 'touchend', 'click', 'keydown'];
+
+const radioLogged = new Set();
+/** Console line for the radio. Each distinct message is printed once, so a failing station cannot flood the console. */
+function radioLog(level, key, message) {
+  const id = `${level}:${key}`;
+  if (radioLogged.has(id)) return;
+  radioLogged.add(id);
+  try { (console[level] || console.log).call(console, `[Kano Radio] ${message}`); } catch { /* no console */ }
+}
+function mediaErrorText(player) {
+  const error = player?.error;
+  if (!error) return 'no error detail from the browser';
+  const names = { 1: 'loading was stopped', 2: 'network error', 3: 'the file could not be decoded', 4: 'file not found or format not supported' };
+  return `${names[error.code] || 'media error'} (code ${error.code}${error.message ? `: ${error.message}` : ''})`;
+}
+const fileOf = (url) => { try { return decodeURIComponent(String(url || '').split('?')[0].split('/').pop()); } catch { return String(url || ''); } };
+
 // The station files were recorded at very different loudness (Cool FM about 16 dB quieter than Radio Kano). One fixed
 // volume of 0.16 left every station except Radio Kano below the engine hum, so most of them sounded silent on a phone.
 // Each file gets the volume that lands it near -24 LUFS (measured with ffmpeg ebur128); cool.mp3 itself was raised 7.9 dB.
@@ -145,12 +169,50 @@ export class AudioManager {
     this.radioResolveCache = new Map();
     this.opusSupported = null;
     this.radioWarned = false;
+    this.radioBlocked = false; // the browser refused to start the station; the next tap starts it
+    this.radioFallbackUsed = false;
+    this.gestureHandler = null;
     this.activeEffects = new Set();
 
     // Radio UI shares this instance; never create a second manager/player.
     if (typeof window !== 'undefined') {
       window.__KANO_AUDIO_MANAGER__ = this;
       window.kanoAudioManager = this;
+    }
+    this.installGestureUnlock();
+  }
+
+  /**
+   * Browsers only let sound begin from a tap. This listens (without changing any game control) for the player's taps
+   * and key presses: it wakes the Web Audio context inside the tap, and starts the radio again if the browser refused
+   * it earlier (for example when it was due to start by itself after the keke finished downloading).
+   */
+  installGestureUnlock() {
+    if (typeof document === 'undefined' || this.gestureHandler) return;
+    this.gestureHandler = (event) => {
+      if (event && event.isTrusted === false) return; // a script-made click does not count as a tap
+      this.onUserGesture();
+    };
+    for (const type of GESTURE_EVENTS) document.addEventListener(type, this.gestureHandler, { capture: true, passive: true });
+  }
+
+  removeGestureUnlock() {
+    if (typeof document === 'undefined' || !this.gestureHandler) return;
+    for (const type of GESTURE_EVENTS) document.removeEventListener(type, this.gestureHandler, { capture: true });
+    this.gestureHandler = null;
+  }
+
+  onUserGesture() {
+    if (this.disposed || !this.enabled) return;
+    this.ensureContext();
+    if (this.enginePlayBlocked && this.started) {
+      this.enginePlayBlocked = false;
+      this.playEngineMedia();
+    }
+    if (this.radioBlocked && this.radioEnabled && this.started) {
+      this.radioBlocked = false;
+      radioLog('info', 'tap-retry', 'Tap received: starting the radio now.');
+      void this.syncRadioStation(true);
     }
   }
 
@@ -254,8 +316,13 @@ export class AudioManager {
   }
 
   start() {
-    if (!this.enabled || this.disposed) return false;
+    if (this.disposed) return false;
+    if (!this.enabled) {
+      radioLog('info', 'muted', 'Sound is set to Muted, so the radio and engine stay silent. Set Sound to On in Settings.');
+      return false;
+    }
 
+    this.ensureContext(); // inside START DRIVING's tap
     this.ensureMediaAudio();
     this.enginePlayBlocked = false;
     this.started = true;
@@ -563,6 +630,17 @@ export class AudioManager {
     return lookup;
   }
 
+  // The same answer as resolveLocalAudio, but given at once: nothing waits between a tap and player.play().
+  resolveLocalAudioNow(filename) {
+    if (!filename || typeof window === 'undefined' || !KNOWN_RADIO_FILES.has(filename)) return null;
+    return resolveAudioAsset(filename, AUDIO_VARIANTS, this.supportsOpus(), RADIO_ROOT);
+  }
+
+  stationLabel(index) {
+    const station = RADIO?.[index];
+    return station ? `${station.name}${station.freq ? ` ${station.freq}` : ''}` : `station ${index}`;
+  }
+
   async syncRadioStation(force = false) {
     if (this.disposed || !this.enabled || !this.radioEnabled) return false;
     // Armed before the keke arrives, so the scenery models that start the moment it lands do not take the radio's link.
@@ -574,20 +652,20 @@ export class AudioManager {
 
     const version = ++this.radioSyncVersion;
     this.radioRequestIndex = index;
+    this.radioBlocked = false;
+    this.radioFallbackUsed = false;
     this.stopRadio();
+    // Nothing below waits before player.play(), so when this runs from a tap the browser still counts the sound as
+    // started by that tap. (It used to wait for a lookup first, and some phones then refused to start the station.)
     let asset = null;
     let chosenName = '';
     for (const filename of RADIO_FILES[index] || []) {
-      asset = await this.resolveLocalAudio(filename);
+      asset = this.resolveLocalAudioNow(filename);
       if (asset) { chosenName = filename; break; }
     }
-    if (this.disposed || !this.enabled || version !== this.radioSyncVersion || index !== this.currentRadioIndex()) return false;
     if (!asset) {
       this.radioIndex = index;
-      if (!this.radioWarned) {
-        console.info('[Kano Life] No local radio programme file was found; radio music remains silent while engine sound stays available.');
-        this.radioWarned = true;
-      }
+      radioLog('error', `nofile:${index}`, `${this.stationLabel(index)} has no audio file in the game, so it stays silent.`);
       return false;
     }
     try {
@@ -597,43 +675,13 @@ export class AudioManager {
       // One file repeats; a station with two files plays them in turn (the 'ended' handler below).
       player.loop = programmes.length < 2;
       player.__kanoAltIndex = Math.max(0, programmes.indexOf(chosenName));
+      player.__kanoTried = new Set([chosenName]);
       player.volume = radioVolumeFor(chosenName);
       player.setAttribute('playsinline', '');
       player.__kanoAudioFallbackUrl = asset.fallbackUrl;
       player.__kanoAudioFallbackUsed = false;
       player.__kanoAudioUsingMp3Fallback = false;
-      player.addEventListener('error', () => {
-        if (this.radioAudio !== player) return;
-        if (switchToMp3Fallback(player)) {
-          // Retry on the same media element so the MP3 fallback remains lazy.
-          const retry = player.play();
-          retry?.catch?.(() => {});
-          return;
-        }
-        // The station's own file failed (missing, blocked or corrupt on this host): try its
-        // backup programme on the same element before giving up, so the radio is never silent.
-        const alternates = RADIO_FILES[index] || [];
-        const nextName = alternates[(player.__kanoAltIndex || 0) + 1];
-        if (nextName) {
-          player.__kanoAltIndex = (player.__kanoAltIndex || 0) + 1;
-          const backup = resolveAudioAsset(nextName, AUDIO_VARIANTS, this.supportsOpus(), RADIO_ROOT);
-          if (backup?.url) {
-            player.volume = radioVolumeFor(nextName);
-            player.__kanoAudioFallbackUrl = backup.fallbackUrl;
-            player.__kanoAudioFallbackUsed = false;
-            player.__kanoAudioUsingMp3Fallback = false;
-            player.src = backup.url;
-            player.play()?.catch?.(() => {});
-            return;
-          }
-        }
-        this.radioAudio = null;
-        this.radioIndex = -1;
-        if (!this.radioWarned) {
-          console.warn(`[Kano Life] Radio track failed to load: ${asset.url}`);
-          this.radioWarned = true;
-        }
-      });
+      player.addEventListener('error', () => this.onRadioError(player, index));
       player.addEventListener('ended', () => {
         if (this.radioAudio !== player || programmes.length < 2) return;
         const next = ((player.__kanoAltIndex || 0) + 1) % programmes.length;
@@ -646,7 +694,7 @@ export class AudioManager {
         player.__kanoAudioFallbackUsed = false;
         player.__kanoAudioUsingMp3Fallback = false;
         player.src = nextAsset.url;
-        player.play()?.catch?.(() => {});
+        this.playRadioPlayer(player);
       });
       // Give the station's first seconds the whole link (see window.__kanoGlbHold in ModelManager.js).
       const freeTheLink = () => { try { window.__kanoGlbRelease?.(); } catch {} };
@@ -657,24 +705,114 @@ export class AudioManager {
       this.radioAudio = player;
       this.radioIndex = index;
       player.src = asset.url;
-      await player.play();
-      return true;
+      radioLog('info', `tune:${chosenName}:${asset.format}`, `Tuning ${this.stationLabel(index)}: ${asset.url}`);
+      const started = await this.playRadioPlayer(player);
+      if (version !== this.radioSyncVersion) return false;
+      return started;
     } catch (error) {
-      if (error?.name === 'NotAllowedError') { try { window.__kanoGlbRelease?.(); } catch {} }
-      const player = this.radioAudio;
-      if (player && switchToMp3Fallback(player)) {
-        try {
-          await player.play();
-          return true;
-        } catch {}
-      }
-      // The HTMLMediaElement error handler can change to MP3 before the
-      // original Opus play promise rejects; don't mark that race as a failure.
-      if (player?.__kanoAudioUsingMp3Fallback && error?.name !== 'NotAllowedError') return false;
+      radioLog('error', `start:${index}`, `Could not start ${this.stationLabel(index)}: ${error?.name || 'error'}: ${error?.message || error}`);
       this.radioAudio = null;
-      this.radioIndex = error?.name === 'NotAllowedError' ? -1 : index;
+      this.radioIndex = -1;
       return false;
     }
+  }
+
+  /** play() with the outcome handled in one place: blocked-until-tap is remembered, everything else is logged. */
+  playRadioPlayer(player) {
+    let result;
+    try { result = player.play(); } catch (error) { return Promise.resolve(this.onRadioPlayRejected(player, error)); }
+    return Promise.resolve(result).then(() => true, (error) => this.onRadioPlayRejected(player, error));
+  }
+
+  onRadioPlayRejected(player, error) {
+    if (this.radioAudio !== player || this.disposed) return false; // the station was changed meanwhile
+    if (error?.name === 'NotAllowedError') {
+      this.radioBlocked = true;
+      this.radioAudio = null;
+      this.radioIndex = -1;
+      try { player.pause(); player.removeAttribute('src'); player.load(); } catch {}
+      try { window.__kanoGlbRelease?.(); } catch {}
+      radioLog('warn', 'blocked', 'The browser will not start sound until the screen is tapped. The radio starts on the next tap.');
+      return false;
+    }
+    if (error?.name === 'AbortError') return false; // a newer load replaced this one
+    // A file that cannot load also ends up here; its 'error' event moves on to the backup file.
+    radioLog('warn', `play:${fileOf(player.currentSrc || player.src)}`, `play() was refused: ${error?.name || 'error'}: ${error?.message || error}`);
+    return false;
+  }
+
+  /** The current file failed (missing, blocked or undecodable): MP3 copy, then the station's other file, then your fallback recordings. */
+  onRadioError(player, index) {
+    if (this.radioAudio !== player || this.disposed) return;
+    const failedUrl = player.currentSrc || player.src;
+    if (switchToMp3Fallback(player)) {
+      radioLog('warn', `opus:${failedUrl}`, `The compressed file ${fileOf(failedUrl)} did not play (${mediaErrorText(player)}). Trying its MP3 copy.`);
+      this.playRadioPlayer(player);
+      return;
+    }
+    radioLog('error', `fail:${failedUrl}`, `Radio file failed: ${failedUrl}: ${mediaErrorText(player)}.`);
+    this.diagnoseRadioUrl(failedUrl);
+    const ownFiles = RADIO_FILES[index] || [];
+    const tried = player.__kanoTried || new Set();
+    tried.add(fileOf(failedUrl).replace(/\.opus\.ogg$/i, '.mp3'));
+    const candidates = [...ownFiles, ...RADIO_FALLBACK_FILES].filter((name, at, all) => all.indexOf(name) === at);
+    const nextName = candidates.find((name) => !tried.has(name) && this.resolveLocalAudioNow(name));
+    const next = nextName ? this.resolveLocalAudioNow(nextName) : null;
+    if (!next) {
+      this.radioAudio = null;
+      this.radioIndex = -1;
+      try { window.__kanoGlbRelease?.(); } catch {}
+      radioLog('error', `silent:${index}`, `No file for ${this.stationLabel(index)} could be played, so the radio is silent. Check the files in /assets/models/audio/ on the site (HTTP status above).`);
+      return;
+    }
+    tried.add(nextName);
+    player.__kanoTried = tried;
+    player.__kanoAltIndex = Math.max(0, ownFiles.indexOf(nextName));
+    player.volume = radioVolumeFor(nextName);
+    player.__kanoAudioFallbackUrl = next.fallbackUrl;
+    player.__kanoAudioFallbackUsed = false;
+    player.__kanoAudioUsingMp3Fallback = false;
+    player.loop = !ownFiles.includes(nextName) || ownFiles.length < 2;
+    if (!ownFiles.includes(nextName)) {
+      this.radioFallbackUsed = true;
+      radioLog('warn', `fallback:${index}:${nextName}`, `${this.stationLabel(index)} could not be played, so ${nextName} plays instead.`);
+      try {
+        window.dispatchEvent(new CustomEvent('kano:radio-fallback', { detail: { station: RADIO?.[index]?.name, playing: nextName } }));
+      } catch { /* no events */ }
+    }
+    player.src = next.url;
+    this.playRadioPlayer(player);
+  }
+
+  /** After a failure only: ask the server why (404, wrong type, blocked), so the console says more than "failed". */
+  diagnoseRadioUrl(url) {
+    if (typeof fetch !== 'function' || !url) return;
+    try {
+      Promise.resolve(fetch(url, { method: 'HEAD', cache: 'no-store' })).then(
+        (response) => radioLog('error', `http:${url}`,
+          `${fileOf(url)}: the server answered HTTP ${response?.status ?? '?'}${response?.ok === false ? ' (file missing or blocked)' : ''}, type ${response?.headers?.get?.('content-type') || 'unknown'}.`),
+        (error) => radioLog('error', `net:${url}`, `${fileOf(url)} could not be reached: ${error?.message || error}`),
+      );
+    } catch { /* no network API */ }
+  }
+
+  /** What the radio is doing right now. In the browser console: kanoAudioManager.radioStatus() */
+  radioStatus() {
+    const player = this.radioAudio;
+    const index = this.currentRadioIndex();
+    return {
+      station: this.stationLabel(index),
+      sound: this.enabled ? 'on' : 'muted',
+      radio: this.radioEnabled ? 'on' : 'off',
+      file: player ? fileOf(player.currentSrc || player.src) : null,
+      playing: Boolean(player && !player.paused && !player.ended),
+      time: player ? Number(Number(player.currentTime || 0).toFixed(1)) : null,
+      volume: player ? player.volume : null,
+      blockedUntilTap: this.radioBlocked,
+      usingFallback: this.radioFallbackUsed,
+      audioContext: this.ctx ? this.ctx.state : null,
+      error: player?.error ? mediaErrorText(player) : null,
+    };
   }
 
   stopRadio() {
@@ -771,6 +909,7 @@ export class AudioManager {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.removeGestureUnlock();
     this.radioSyncVersion += 1;
     this.stopRadio();
     for (const player of [this.engineAudio, this.hornAudio]) {

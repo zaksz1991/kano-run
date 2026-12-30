@@ -140,6 +140,16 @@ function syncBindFlags() {
   }
 }
 
+// The game and its UI exist but the UI was never bound (an older file ran bind() and stopped early): bind it now.
+function repairBind() {
+  const game = window.kanoGame;
+  const ui = game?.ui || window.__KANO_ACTIVE_UI__;
+  if (game && ui && !ui.bound && typeof ui.bind === 'function') {
+    try { ui.bind(game); } catch (error) { console.error('[Kano Life] UI.bind() failed:', error); }
+  }
+  syncBindFlags();
+}
+
 async function loadMain() {
   syncBindFlags();
   if (window.__KANO_UI_BOUND__ && window.__KANO_ACTIVE_GAME__) return true;
@@ -151,11 +161,15 @@ async function loadMain() {
         syncBindFlags();
         await new Promise((resolve) => window.setTimeout(resolve, 250));
       }
+      repairBind();
       if (window.__KANO_UI_BOUND__ && window.__KANO_ACTIVE_GAME__) {
         hideBootAlert();
         return true;
       }
-      throw new Error('main.js loaded but the UI did not bind to the game.');
+      // Say exactly what is missing, so the console shows the cause instead of only "did not bind".
+      const game = window.kanoGame;
+      const facts = `game: ${game ? 'yes' : 'NO'}, ui: ${game?.ui ? 'yes' : 'NO'}, ui.bound: ${game?.ui?.bound ? 'yes' : 'NO'}`;
+      throw new Error(`main.js loaded but the UI did not bind to the game (${facts}). If this keeps happening, upload every file of the latest zip together and redeploy: a mix of old and new files causes it.`);
     }).catch(error => {
       mainPromise = null;
       console.error('[Kano Life] startup recovery could not load main.js', error);

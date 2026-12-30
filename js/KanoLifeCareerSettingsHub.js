@@ -243,17 +243,27 @@ function refreshIntegrationStatus() {
   const controls = ['dialect-select', 'camera-select', 'road-select', 'mute-select', 'quality-select'];
   const readyControls = controls.filter(id => Boolean($(`#${id}`, settingsBody))).length;
 
+  // On a slow connection the life scripts download for a while after the game starts. Until they have all arrived (or failed) an empty
+  // list means "still coming", not "broken", so say that and keep the page up to date by itself.
+  const load = window.__kanoLifeLoad;
+  const downloading = !sections.length && !(load && load.done >= load.total && load.total > 0);
   status.replaceChildren();
   const summary = document.createElement('p');
   summary.className = 'klc-status-summary';
-  summary.textContent = `${sections.length} life-system panel(s) mounted · ${apiCount} simulation API(s) detected · ${readyControls}/5 original settings controls present.`;
+  summary.textContent = downloading
+    ? (load
+      ? `Life systems are still downloading on your connection · ${Math.min(load.done, load.total)} of ${load.total} files so far. This page fills in by itself.`
+      : 'Life systems start downloading as soon as the game itself has loaded. This page fills in by itself.')
+    : `${sections.length} life-system panel(s) mounted · ${apiCount} simulation API(s) detected · ${readyControls}/5 original settings controls present.`;
   status.append(summary);
 
   const detail = document.createElement('p');
   detail.className = 'klc-hub-note';
   detail.textContent = sections.length
     ? 'Mounted panels are visible below. A mounted panel is not proof that every gameplay event has been browser-tested.'
-    : 'No career panels have mounted. Check the on-screen startup error and the browser console; this screen will remain available for recovery.';
+    : downloading
+      ? 'Nothing is wrong: your keke and the street come first, and the life and career screens follow. You can keep driving.'
+      : 'No career panels have mounted. Check the on-screen startup error and the browser console; this screen will remain available for recovery.';
   status.append(detail);
 
   const runtimeStatus = $('#klc-runtime-audit-summary');
@@ -409,6 +419,17 @@ function install() {
     // core game's original listeners are still authoritative.
     refreshIntegrationStatus();
   });
+
+  // Keep the status page current while the life scripts are still arriving (it is only redrawn when it is on screen).
+  let lifeLoadTimer = 0;
+  const onLifeLoadProgress = () => {
+    if (lifeLoadTimer) return;
+    lifeLoadTimer = window.setTimeout(() => {
+      lifeLoadTimer = 0;
+      if (isVisible(careerScreen)) { refreshSimulationPanels(); refreshIntegrationStatus(); }
+    }, 600);
+  };
+  window.addEventListener('kano:life-load-progress', onLifeLoadProgress);
 
   window.kanoLifeCareerSettingsHub = {
     version: 1,

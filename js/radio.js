@@ -284,6 +284,13 @@ if (document.readyState === 'loading') {
   installControls();
 }
 
+// When none of a station's own files can be played, audio.js plays one of the player's other recordings instead.
+// Say so on screen, so a silent-looking station is never a mystery.
+window.addEventListener('kano:radio-fallback', (event) => {
+  const station = event?.detail?.station;
+  try { window.kanoGame?.ui?.toast?.(`${station || 'This station'} is not available right now. Playing another recording.`); } catch { /* the console already says it */ }
+});
+
 // Backward-compatible named Radio API for any existing module that imports
 // { Radio } from './radio.js'. It delegates to the same saved state and active
 // AudioManager used by the actual UI; it never creates a second audio player.

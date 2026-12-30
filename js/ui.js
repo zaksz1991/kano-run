@@ -429,7 +429,35 @@ export class UI {
   // MORNING ROUTINE
   // ----------------------------------------------------------
 
+  /**
+   * START DRIVING: take the chosen route, driver and mode, and drive. This is built in on purpose: it used to be
+   * installed by a module that loads late, so for the first seconds (minutes on a slow phone) the button played the
+   * morning story instead of starting the drive. The story is still here as playMorningStory() (REPLAY MORNING ROUTINE).
+   */
   beginMorningRoutine() {
+    const game = this.game;
+    if (!game || typeof game.start !== 'function') {
+      console.error('[Kano Life] Start was requested before the game was ready.');
+      return false;
+    }
+    const routeId = this.el('route-select')?.value || save.routeId || ROUTES[0]?.id;
+    const driverId = this.el('driver-select')?.value || save.driverId || DRIVERS[0]?.id;
+    const mode = this.el('mode-select')?.value || save.lastMode || 'career';
+    const route = ROUTES.find((entry) => entry.id === routeId) || ROUTES[0];
+    const driver = DRIVERS.find((entry) => entry.id === driverId && (save.unlocks || []).includes(entry.id))
+      || DRIVERS.find((entry) => (save.unlocks || []).includes(entry.id)) || DRIVERS[0];
+    if (route) { save.routeId = route.id; game.route = route; }
+    if (driver) { save.driverId = driver.id; game.driver = driver; }
+    save.lastMode = mode;
+    try { persist(); } catch (error) { console.warn('[Kano Life] Start settings could not be saved.', error); }
+    // game.start() starts the engine sound and the radio, so they begin inside this tap.
+    game.start(mode);
+    this.startPlay?.();
+    window.dispatchEvent(new CustomEvent('kano:life-scene', { detail: { scene: 'road' } }));
+    return true;
+  }
+
+  playMorningStory() {
     const routeId = this.el('route-select')?.value || save.routeId;
     const driverId = this.el('driver-select')?.value || save.driverId;
 

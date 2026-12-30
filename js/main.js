@@ -998,6 +998,17 @@ function boot() {
 
   ui.bind?.(game);
 
+  // Publish "the UI is bound" from here. It used to be set only by KanoAppLaunchRecovery.js, which loads after the keke on a slow
+  // connection, so for the first minute the Life & Career status page and the startup audit said the engine was not confirmed.
+  try {
+    window.__KANO_ACTIVE_GAME__ = game;
+    window.__KANO_ACTIVE_UI__ = ui;
+    window.__KANO_UI_BOUND__ = Boolean(ui.bound);
+    if (ui.bound) window.dispatchEvent(new CustomEvent('kano:app-ui-ready', { detail: { gameState: game?.state || 'INTRO' } }));
+  } catch (error) {
+    console.warn('[Kano Life] could not publish the bound-UI flags', error);
+  }
+
   // ----------------------------------------------------------
   // DAY CYCLE: clock, prayer periods, hunger and fatigue.
   // Owns no money or fuel. Warnings reuse the existing toast.

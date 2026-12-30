@@ -29,7 +29,7 @@ test('the radio gets the whole link for its first seconds, then scenery download
   assert.match(audio, /window\.__kanoGlbHold\?\.\(\)/);
   assert.match(audio, /player\.addEventListener\('canplay', freeTheLink, \{ once: true \}\)/);
   assert.match(audio, /player\.addEventListener\('error', freeTheLink, \{ once: true \}\)/);
-  assert.match(audio, /error\?\.name === 'NotAllowedError'\) \{ try \{ window\.__kanoGlbRelease/);
+  assert.match(audio, /error\?\.name === 'NotAllowedError'\) \{[\s\S]*?window\.__kanoGlbRelease/, 'a blocked station lets the scenery downloads resume');
   assert.match(models, /const GLB_RADIO_HOLD_MS = 25000;/);
   assert.match(models, /if \(next\.rank > 0 && glbHoldUntil && Date\.now\(\) < glbHoldUntil\) break;/);
   // the keke itself is never held
