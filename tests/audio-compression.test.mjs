@@ -52,6 +52,8 @@ test('Ogg playback failure can switch to MP3 exactly once without touching the o
 test('audio compression converts only the tracks where Opus really saves data, and keeps source MP3s as fallbacks', () => {
   assert.deepEqual(ACTIVE_AUDIO_TRACKS.map(({ file }) => file), [
     'engine.mp3', 'horn.mp3', 'radio-kano.mp3', 'freedom.mp3',
+    'Muhuyi_Magaji_Rimin_gado_daba.mp3', 'Muhuyi_Magaji_Rimin_gado_koyi.mp3',
+    'Muhuyi_Magaji_Rimin_gado_kwaya.mp3', 'Muhuyi_Magaji_Rimin_gado_tauri.mp3', 'keke_argument.aac',
   ]);
   assert.ok(ACTIVE_AUDIO_TRACKS.every(({ bitrate, channels }) => /^\d+k$/.test(bitrate) && Number.parseInt(bitrate, 10) >= 24 && Number.parseInt(bitrate, 10) <= 48 && channels === 1));
 });
@@ -59,8 +61,11 @@ test('audio compression converts only the tracks where Opus really saves data, a
 test('the registered Opus files exist, are smaller than their MP3 sources and the MP3s are still there', async () => {
   const { readFileSync, statSync, existsSync } = await import('node:fs');
   const registry = readFileSync(new URL('../js/audio-variants.generated.js', import.meta.url), 'utf8');
-  const entries = [...registry.matchAll(/"([^"]+\.mp3)":\s*"([^"]+\.ogg)"/g)];
-  assert.deepEqual(entries.map((m) => m[1]).sort(), ['engine.mp3', 'freedom.mp3', 'horn.mp3', 'radio-kano.mp3']);
+  const entries = [...registry.matchAll(/"([^"]+\.(?:mp3|aac))":\s*"([^"]+\.ogg)"/g)];
+  assert.deepEqual(entries.map((m) => m[1]).sort(), [
+    'Muhuyi_Magaji_Rimin_gado_daba.mp3', 'Muhuyi_Magaji_Rimin_gado_koyi.mp3', 'Muhuyi_Magaji_Rimin_gado_kwaya.mp3',
+    'Muhuyi_Magaji_Rimin_gado_tauri.mp3', 'engine.mp3', 'freedom.mp3', 'horn.mp3', 'keke_argument.aac', 'radio-kano.mp3',
+  ]);
   for (const [, mp3, ogg] of entries) {
     const dir = new URL('../public/assets/models/audio/', import.meta.url);
     assert.ok(existsSync(new URL(ogg, dir)), `${ogg} exists`);

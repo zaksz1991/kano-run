@@ -4,5 +4,10 @@ export const AUDIO_VARIANTS = Object.freeze({
   "engine.mp3": "engine.opus.ogg",
   "horn.mp3": "horn.opus.ogg",
   "radio-kano.mp3": "radio-kano.opus.ogg",
-  "freedom.mp3": "freedom.opus.ogg"
+  "freedom.mp3": "freedom.opus.ogg",
+  "Muhuyi_Magaji_Rimin_gado_daba.mp3": "Muhuyi_Magaji_Rimin_gado_daba.opus.ogg",
+  "Muhuyi_Magaji_Rimin_gado_koyi.mp3": "Muhuyi_Magaji_Rimin_gado_koyi.opus.ogg",
+  "Muhuyi_Magaji_Rimin_gado_kwaya.mp3": "Muhuyi_Magaji_Rimin_gado_kwaya.opus.ogg",
+  "Muhuyi_Magaji_Rimin_gado_tauri.mp3": "Muhuyi_Magaji_Rimin_gado_tauri.opus.ogg",
+  "keke_argument.aac": "keke_argument.opus.ogg"
 });

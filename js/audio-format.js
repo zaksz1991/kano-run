@@ -1,7 +1,7 @@
 export const AUDIO_ASSET_ROOT = '/assets/models/audio/';
 export const OPUS_AUDIO_MIME = 'audio/ogg; codecs="opus"';
 
-const SAFE_ASSET_NAME = /^[a-z0-9][a-z0-9._-]*\.(?:mp3|ogg)$/i;
+const SAFE_ASSET_NAME = /^[a-z0-9][a-z0-9._-]*\.(?:mp3|ogg|aac)$/i;
 
 /** Return true only when the browser reports native Ogg/Opus support. */
 export function supportsOpusAudio(audioElement) {

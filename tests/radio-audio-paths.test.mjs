@@ -21,7 +21,8 @@ test('radio source uses the one audio asset directory', () => {
 
 test('every configured radio track exists on disk in the audio asset directory', () => {
   const expected = ['radio-kano.mp3', 'rahama.mp3', 'freedom.mp3', 'cool.mp3', 'arewa.mp3', 'wazobia.mp3',
-    'kano-radio.mp3', 'kwankwasiyya-radio.mp3', 'igbo-radio.mp3', 'Igbo.mp3', 'yoruba-radio.mp3', 'yoruba.mp3', 'nigeria.mp3', 'ruffneck.mp3', 'ruffneck-2.mp3'];
+    'kano-radio.mp3', 'kwankwasiyya-radio.mp3', 'igbo-radio.mp3', 'Igbo.mp3', 'yoruba-radio.mp3', 'yoruba.mp3', 'nigeria.mp3', 'ruffneck.mp3', 'ruffneck-2.mp3',
+    'Muhuyi_Magaji_Rimin_gado_daba.mp3', 'Muhuyi_Magaji_Rimin_gado_koyi.mp3', 'Muhuyi_Magaji_Rimin_gado_kwaya.mp3', 'Muhuyi_Magaji_Rimin_gado_tauri.mp3', 'keke_argument.aac'];
   for (const filename of expected) {
     const file = path.join(RADIO_DIR, filename);
     assert.ok(fs.existsSync(file), `${filename} is missing from public/assets/models/audio`);

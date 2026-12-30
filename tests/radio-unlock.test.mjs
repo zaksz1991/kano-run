@@ -100,7 +100,7 @@ test('CHANGE RADIO style call: station switching starts the new station at once,
   assert.equal(audio.radioAudio.paused, false, 'play() already ran synchronously inside the call');
   await first;
   const stations = RADIO.length;
-  assert.equal(stations, 13);
+  assert.equal(stations, 18);
   state.activation = false;
   audio.dispose();
 });

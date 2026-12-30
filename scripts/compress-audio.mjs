@@ -23,6 +23,14 @@ export const ACTIVE_AUDIO_TRACKS = Object.freeze([
   { file: 'horn.mp3', bitrate: '48k', channels: 1, purpose: 'horn effect' },
   { file: 'radio-kano.mp3', bitrate: '24k', channels: 1, purpose: 'Vision FM (default station)' },
   { file: 'freedom.mp3', bitrate: '32k', channels: 1, purpose: 'Freedom Radio' },
+  // The long recordings on RuffNeck Radio 3 to 7 are 100-128 kb/s stereo files (about 16 KB/s). Many players have 3 to 18 KB/s,
+  // so on those the station would stop to buffer all the time. The Opus copy is about a quarter of the size; the original
+  // stays as the fallback for browsers without Opus.
+  { file: 'Muhuyi_Magaji_Rimin_gado_daba.mp3', bitrate: '32k', channels: 1, purpose: 'RuffNeck Radio 3' },
+  { file: 'Muhuyi_Magaji_Rimin_gado_koyi.mp3', bitrate: '32k', channels: 1, purpose: 'RuffNeck Radio 4' },
+  { file: 'Muhuyi_Magaji_Rimin_gado_kwaya.mp3', bitrate: '32k', channels: 1, purpose: 'RuffNeck Radio 5' },
+  { file: 'Muhuyi_Magaji_Rimin_gado_tauri.mp3', bitrate: '32k', channels: 1, purpose: 'RuffNeck Radio 6' },
+  { file: 'keke_argument.aac', bitrate: '32k', channels: 1, purpose: 'RuffNeck Radio 7' },
 ]);
 
 function run(command, args, options = {}) {
@@ -100,7 +108,7 @@ function main() {
     // source assets nor the generated registry is modified.
     for (const track of ACTIVE_AUDIO_TRACKS) {
       const source = path.join(AUDIO_DIR, track.file);
-      const variantName = track.file.replace(/\.mp3$/i, '.opus.ogg');
+      const variantName = track.file.replace(/\.(?:mp3|aac)$/i, '.opus.ogg');
       const staged = path.join(tempDir, variantName);
       const originalBytes = fs.statSync(source).size;
       const args = [

@@ -68,6 +68,12 @@ const RADIO_FILES = [
   ['nigeria.mp3'],
   ['ruffneck.mp3'],
   ['ruffneck-2.mp3'],
+  // Every other recording in the folder that is not a station of its own goes on the next RuffNeck station.
+  ['Muhuyi_Magaji_Rimin_gado_daba.mp3'], // RuffNeck Radio 3 (5 min 26 s)
+  ['Muhuyi_Magaji_Rimin_gado_koyi.mp3'], // RuffNeck Radio 4 (7 min 35 s)
+  ['Muhuyi_Magaji_Rimin_gado_kwaya.mp3'], // RuffNeck Radio 5 (4 min 42 s)
+  ['Muhuyi_Magaji_Rimin_gado_tauri.mp3'], // RuffNeck Radio 6 (15 min 17 s)
+  ['keke_argument.aac'], // RuffNeck Radio 7 (7 min 31 s). The game also plays it during a fare argument.
 ];
 const KNOWN_RADIO_FILES = new Set(RADIO_FILES.flat());
 
@@ -115,6 +121,12 @@ export const RADIO_VOLUME = Object.freeze({
   'nigeria.mp3': 0.14,
   'ruffneck.mp3': 0.25,
   'ruffneck-2.mp3': 0.47,
+  // Measured with ebur128, volume = 10^((-24.5 - LUFS) / 20):
+  'Muhuyi_Magaji_Rimin_gado_daba.mp3': 0.27, // -13.0 LUFS
+  'Muhuyi_Magaji_Rimin_gado_koyi.mp3': 0.28, // -13.4 LUFS
+  'Muhuyi_Magaji_Rimin_gado_kwaya.mp3': 0.28, // -13.4 LUFS
+  'Muhuyi_Magaji_Rimin_gado_tauri.mp3': 0.21, // -11.1 LUFS
+  'keke_argument.aac': 0.24, // -12.0 LUFS
   'yoruba.mp3': 1,
   'yoruba-radio.mp3': 1, // raised 3.9 dB in the file (it was -27.9 LUFS), now -24.5
 });

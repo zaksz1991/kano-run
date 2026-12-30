@@ -24,7 +24,7 @@ test('every station has exactly one list of files, in the same order', () => {
 });
 
 test('every file a station plays exists, is a real recording and has a volume', () => {
-  const table = Object.fromEntries([...audio.matchAll(/'([\w-]+\.mp3)': ([\d.]+),/g)].map((m) => [m[1], Number(m[2])]));
+  const table = Object.fromEntries([...audio.matchAll(/'([\w-]+\.(?:mp3|aac))': ([\d.]+),/g)].map((m) => [m[1], Number(m[2])]));
   for (const f of files().flat()) {
     assert.ok(existsSync(DIR + f), `${f} is missing`);
     assert.ok(readFileSync(DIR + f).length > 50_000, `${f} is too small`);
@@ -41,6 +41,11 @@ test('the stations added from the unused files play those files', () => {
     'Nigeria Radio': ['nigeria.mp3'],
     'RuffNeck Radio 1': ['ruffneck.mp3'],
     'RuffNeck Radio 2': ['ruffneck-2.mp3'],
+    'RuffNeck Radio 3': ['Muhuyi_Magaji_Rimin_gado_daba.mp3'],
+    'RuffNeck Radio 4': ['Muhuyi_Magaji_Rimin_gado_koyi.mp3'],
+    'RuffNeck Radio 5': ['Muhuyi_Magaji_Rimin_gado_kwaya.mp3'],
+    'RuffNeck Radio 6': ['Muhuyi_Magaji_Rimin_gado_tauri.mp3'],
+    'RuffNeck Radio 7': ['keke_argument.aac'],
   };
   const s = stations(); const f = files();
   for (const [name, list] of Object.entries(pairs)) {
@@ -62,8 +67,21 @@ test('stations without a frequency never show "undefined" in the toast or the HU
   assert.match(ui, /state\.radio\.freq \? ` \$\{state\.radio\.freq\}` : ''/);
 });
 
-test('no mp3 in the audio folder is left off the radio (only the engine, horn and whistle effects are not stations)', () => {
+test('no audio file in the folder is left off the radio (only the engine, horn and whistle effects and the .opus.ogg copies are not stations)', () => {
+  // Rule: any recording that is not a station of its own goes on the next "RuffNeck Radio N". Add it to RADIO (js/config.js),
+  // RADIO_FILES and RADIO_VOLUME (js/audio.js) and, for a big file, to ACTIVE_AUDIO_TRACKS (scripts/compress-audio.mjs).
   const used = new Set([...files().flat(), 'engine.mp3', 'horn.mp3', 'whistle.mp3']);
-  const loose = readdirSync(DIR).filter((f) => f.endsWith('.mp3') && !used.has(f));
+  const loose = readdirSync(DIR).filter((f) => /\.(mp3|aac|ogg|wav|m4a|flac)$/i.test(f) && !/\.opus\.ogg$/i.test(f) && !used.has(f));
   assert.deepEqual(loose, [], `these files are on no station: ${loose.join(', ')}`);
+});
+
+test('every compressed .opus.ogg copy belongs to a registered original', () => {
+  const registry = readFileSync('js/audio-variants.generated.js', 'utf8');
+  for (const f of readdirSync(DIR).filter((x) => /\.opus\.ogg$/i.test(x))) assert.ok(registry.includes(`"${f}"`), `${f} is not in the registry`);
+});
+
+test('the RuffNeck stations are numbered 1, 2, 3 ... in order, one per leftover recording', () => {
+  const names = stations().map((x) => x.name).filter((n) => /^RuffNeck Radio /.test(n));
+  assert.deepEqual(names, names.map((_, i) => `RuffNeck Radio ${i + 1}`));
+  assert.equal(names.length, 7);
 });
