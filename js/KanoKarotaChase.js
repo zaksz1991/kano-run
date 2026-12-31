@@ -85,8 +85,8 @@ async function startChase(g) {
         holder.add(m);
         // light bar: two small emissive blocks that alternate red / blue
         const mk = (c) => new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.3), new THREE.MeshBasicMaterial({ color: c }));
-        const red = mk(0xff2a2a); red.position.set(-0.35, 2.15, 0);
-        const blue = mk(0x2a6bff); blue.position.set(0.35, 2.15, 0);
+        const red = mk(0xff2a2a); red.position.set(-0.35, 1.95, 0);
+        const blue = mk(0x2a6bff); blue.position.set(0.35, 1.95, 0);
         holder.add(red, blue);
         holder.userData.lights = [red, blue];
         R.world.add(holder);

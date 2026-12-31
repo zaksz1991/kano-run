@@ -20,7 +20,7 @@ import {
 } from './KanoCityLifeRules.mjs';
 
 const PATCH_KEY = Symbol.for('kano.city.life.v1');
-const STALL_KEYS = ['marketStallVeg', 'marketStallFish', 'marketStallPots', 'marketStallMeat1', 'marketStallMeat2'];
+const STALL_KEYS = ['marketStallVeg', 'marketStallFish', 'marketStallPots', 'marketStallMeat1', 'marketStallMeat2', 'marketStallFood'];
 const PEOPLE_X = [0, 0.45, 0.9];
 const KERB_X = 6.1;
 const CROSS_LOCAL_Z = 6.6; // the zebra stripes of a signalised junction, in the junction group's own space

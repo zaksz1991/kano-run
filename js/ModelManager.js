@@ -20,6 +20,8 @@ const MODEL_YAW_FIX = {
   'vehicles/special/truck-bedford.glb': -Math.PI / 2,
   'vehicles/special/city-bus-nagoya.glb': Math.PI / 2,
   'vehicles/special/truck-box.glb': Math.PI,
+  // The market places a stall so that its front faces the road; this stall's decorated front is built the other way round.
+  'world/market/market-stall-food.glb': Math.PI,
 };
 
 const CATALOG = {
@@ -95,6 +97,7 @@ const CATALOG = {
   ],
 
   karota: [
+    'vehicles/special/karota-truck.glb', // your police_truck.glb, thinned to ~10k triangles (scripts/decimate-glb.py)
     'vehicles/special/karota.glb',
   ],
 
@@ -133,6 +136,7 @@ const CATALOG = {
   ],
 
   karotaOfficer: [
+    'characters/officers/karota-officer-khaki.glb', // your Karota.glb, thinned from 96k to 10k triangles and put in metres
     'characters/officers/karota-officer.glb',
     'characters/pedestrians/police_man.glb',
     'characters/pedestrians/police-man.glb',
@@ -179,6 +183,7 @@ const CATALOG = {
   marketStallPots: ['world/market/market-stall-pots.glb'],
   marketStallMeat1: ['world/market/market-stall-meat1.glb'],
   marketStallMeat2: ['world/market/market-stall-meat2.glb'],
+  marketStallFood: ['world/market/market-stall-food.glb'], // your roadside_food_stall.glb: 600 triangles, one material (scripts/atlas-glb.py)
 
   fuelStation: ['world/props/fuel-station-shell.glb'],
 
@@ -330,7 +335,7 @@ const TARGET_HEIGHT = {
   bus: 2.55,
   motorcycle: 1.25,
   police: 1.45,
-  karota: 1.5,
+  karota: 1.7,
   ambulance: 1.65,
 
   passenger: 1.7,
@@ -372,6 +377,7 @@ const TARGET_HEIGHT = {
   marketStallPots: 2.2,
   marketStallMeat1: 1.9,
   marketStallMeat2: 1.9,
+  marketStallFood: 2.2,
   dirtmound: 1.1,
   bench: 0.72,
   busStop: 3.0,

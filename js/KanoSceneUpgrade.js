@@ -7,7 +7,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (items, index) => items[index % items.length];
 
-const STALL_KEYS = ['marketStallVeg', 'marketStallMeat1', 'marketStallFish', 'marketStallPots', 'marketStallMeat2'];
+const STALL_KEYS = ['marketStallVeg', 'marketStallMeat1', 'marketStallFish', 'marketStallPots', 'marketStallMeat2', 'marketStallFood'];
 const SHOP_LABELS = [
   'MAI SHAI',
   'MAI INDOME',

@@ -45,7 +45,7 @@ test('phones never draw a generated stand-in vehicle or generated bike riders', 
 
 test('roadside stalls are your market-stall GLBs, not box tables', () => {
   const r = read('js/renderer3d.js');
-  assert.match(r, /STALL_KEYS = \['marketStallVeg', 'marketStallFish', 'marketStallPots', 'marketStallMeat1', 'marketStallMeat2'\]/);
+  assert.match(r, /STALL_KEYS = \['marketStallVeg', 'marketStallFish', 'marketStallPots', 'marketStallMeat1', 'marketStallMeat2', 'marketStallFood'\]/);
   assert.doesNotMatch(r, /new THREE\.BoxGeometry\(1\.55, 0\.16, 0\.52\)/);
 });
 

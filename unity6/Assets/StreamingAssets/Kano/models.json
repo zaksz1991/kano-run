@@ -179,11 +179,13 @@
   {
    "key": "karota",
    "files": [
+    "vehicles/special/karota-truck.glb",
     "vehicles/special/karota.glb"
    ],
    "upright": false,
-   "target": 1.5,
+   "target": 1.7,
    "yawFix": [
+    0,
     0
    ]
   },
@@ -259,6 +261,7 @@
   {
    "key": "karotaOfficer",
    "files": [
+    "characters/officers/karota-officer-khaki.glb",
     "characters/officers/karota-officer.glb",
     "characters/pedestrians/police_man.glb",
     "characters/pedestrians/police-man.glb"
@@ -266,6 +269,7 @@
    "upright": false,
    "target": 0,
    "yawFix": [
+    0,
     0,
     0,
     0
@@ -446,6 +450,17 @@
    "target": 1.9,
    "yawFix": [
     0
+   ]
+  },
+  {
+   "key": "marketStallFood",
+   "files": [
+    "world/market/market-stall-food.glb"
+   ],
+   "upright": false,
+   "target": 2.2,
+   "yawFix": [
+    3.141592653589793
    ]
   },
   {

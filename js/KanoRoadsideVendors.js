@@ -97,7 +97,7 @@ function build(renderer) {
   });
   // Your own market models (market_props.glb split into three stalls, meat stall in two) are the roadside stalls.
   // No hand-built stall geometry: stalls appear as each model loads.
-  const KEYS = ['marketStallVeg', 'marketStallMeat1', 'marketStallFish', 'marketStallPots', 'marketStallMeat2'];
+  const KEYS = ['marketStallVeg', 'marketStallMeat1', 'marketStallFish', 'marketStallPots', 'marketStallMeat2', 'marketStallFood'];
   KEYS.forEach((key, kind) => {
     const thin = renderer.mobile ? 2 : 1; // half as many stalls on phones
     const mine = stalls.filter((_, i) => i % KEYS.length === kind).filter((_, i) => i % thin === 0);

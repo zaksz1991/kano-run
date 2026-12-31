@@ -2081,9 +2081,9 @@ export class Renderer3D {
 
       this.world.add(group);
 
-      const STALL_KEYS = ['marketStallVeg', 'marketStallFish', 'marketStallPots', 'marketStallMeat1', 'marketStallMeat2'];
+      const STALL_KEYS = ['marketStallVeg', 'marketStallFish', 'marketStallPots', 'marketStallMeat1', 'marketStallMeat2', 'marketStallFood'];
       const modelKey = key === 'marketStall'
-        ? STALL_KEYS[(index * 3 + (side > 0 ? 1 : 0)) % STALL_KEYS.length]
+        ? STALL_KEYS[(index * 5 + (side > 0 ? 1 : 0)) % STALL_KEYS.length] // step 5, not 3: with six stall types a step of 3 can only ever reach half of them
         : key;
       this.roadProps.push({
         key,
