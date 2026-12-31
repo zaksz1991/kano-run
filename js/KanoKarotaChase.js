@@ -20,6 +20,7 @@ const game = () => window.kanoGame || window.__KANO_ACTIVE_GAME__;
 let chase = null;
 let flash = null;
 let audio = null;
+let flaggedBefore = false; // an officer has just flagged the keke down (the KAROTA street event)
 
 function ensureUi() {
   if (!document.getElementById('kano-chase-css')) {
@@ -39,18 +40,22 @@ function ensureUi() {
   return chip;
 }
 
-function siren(on) {
+// KAROTA's sound is your own whistle.mp3, blown in bursts while the chase lasts (and once when an officer flags you down).
+// The square-wave siren that used to play here was a made-up sound, so it is gone.
+function blowWhistle(strong) {
   try {
-    if (!on) { audio?.osc?.stop(); audio?.ctx?.close(); audio = null; return; }
-    if (audio) return;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator(); const gain = ctx.createGain();
-    osc.type = 'square'; gain.gain.value = 0.025;
-    osc.connect(gain); gain.connect(ctx.destination); osc.start();
-    audio = { ctx, osc, t: 0 };
-  } catch (_) { audio = null; }
+    const a = window.kanoAudioManager;
+    if (!a || typeof a.whistle !== 'function') return false;
+    const high = audio && audio.n % 2 === 1;
+    return a.whistle({ gain: strong ? 1.1 : 0.85, duration: strong ? 1.4 : 1.0, rate: high ? 1.1 : 1 });
+  } catch (_) { return false; }
+}
+
+function siren(on) {
+  if (!on) { audio = null; return; }
+  if (audio) return;
+  audio = { t: 0, next: 0, n: 0 };
+  try { window.kanoAudioManager?.loadWhistleBuffer?.(); } catch (_) { /* the first blast is then a little late */ }
 }
 
 function fit(model, height) {
@@ -113,6 +118,11 @@ function frame() {
   try {
     const g = game();
     const R = window.kanoRenderer;
+    if (g && g.s) {
+      const flagged = g.state === 'EVENT' && g.s.event === 'karota';
+      if (flagged && !flaggedBefore) blowWhistle(true);
+      flaggedBefore = flagged;
+    }
     if (g && !g.__kanoChaseHook && typeof g.resolveEvent === 'function') {
       g.__kanoChaseHook = true;
       const orig = kanoLateBoundMethod(g, 'resolveEvent');
@@ -138,7 +148,10 @@ function frame() {
           flash.style.display = 'block';
           chip.style.display = 'block';
           chip.innerHTML = `🚔 KAROTA BEHIND YOU · ${gapM} m<div class="bar"><div class="fill" style="width:${Math.max(0, Math.min(100, (1 - chase.gap / ESCAPE_GAP_KM) * 100))}%"></div></div>`;
-          if (audio?.osc) { audio.t += dt; audio.osc.frequency.value = (Math.floor(audio.t / 0.45) % 2) ? 700 : 950; }
+          if (audio) {
+            audio.t += dt;
+            if (audio.t >= audio.next) { blowWhistle(false); audio.n += 1; audio.next = audio.t + 2.3; }
+          }
           if (chase.gap >= ESCAPE_GAP_KM) endChase(g, 'escaped');
           else if (chase.t > MAX_CHASE_S) endChase(g, 'gaveup');
           else if (chase.gap <= CAUGHT_GAP_KM) {
@@ -146,6 +159,7 @@ function frame() {
             chase.parkT = 0;
             s.score = Math.max(0, (s.score || 0) - FINE);
             s.heat = Math.min(100, (s.heat || 0) + 8);
+            blowWhistle(true);
             g.ui?.toast?.(`🚔 KAROTA cornered you · fined ₦${FINE.toLocaleString()}`);
           }
         } else if (chase.state === 'booked') {

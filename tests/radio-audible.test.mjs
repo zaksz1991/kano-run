@@ -22,7 +22,7 @@ test('every radio file has its own volume and none is quieter than the engine hu
 test('Cool FM file was raised (it was 16 dB below Radio Kano) and is still a small mono mp3', () => {
   const size = statSync('public/assets/models/audio/cool.mp3').size;
   assert.ok(size > 100_000 && size < 260_000, `cool.mp3 is ${size} bytes`);
-  assert.match(audio, /'cool\.mp3': 1,/);
+  assert.match(audio, /'cool\.mp3': 0\.95,/);
 });
 
 test('the radio gets the whole link for its first seconds, then scenery downloads resume', () => {

@@ -127,6 +127,7 @@ if (!audioPrototype.__kanoIndependentRadioInstalled) {
 
   audioPrototype.syncRadioStation = function kanoRadioAwareSync(force = false) {
     if (this.radioEnabled === false || !radioPowerOn()) {
+      try { this.cancelRadioRetry?.(); } catch (_) { /* optional */ }
       if (this.radioAudio || this.radioRequestIndex !== -1) {
         this.radioSyncVersion = (this.radioSyncVersion || 0) + 1;
         this.radioRequestIndex = -1;

@@ -27,8 +27,10 @@ LIMITS = [
     ('vehicles/', 512),
     ('environment/', 512),
     ('world/', 1024),
+    ('models/', 512),   # the loose models in public/assets/models/models/ (not used by the game yet)
 ]
 MARK = 'kanoTextureDiet'
+IMAGE_BUDGET = 1_400_000   # bytes of pictures per model; the test allows 1.5 MB
 AO_LIMIT = 512   # ambient-occlusion maps are soft shading; 512 looks identical
 JPEG_QUALITY = 86
 
@@ -190,32 +192,53 @@ def main():
         # A file that has been through this script is marked, and is not halved a second time
         # (the flat-picture test is judged against the picture it is given, so repeats would drift).
         already_done = bool(((j.get('asset') or {}).get('extras') or {}).get(MARK))
-        replaced, notes = {}, []
-        for idx, im in enumerate(j.get('images', [])):
-            if 'bufferView' not in im:
-                continue
-            cap = limit_for(rel, idx in aos)
-            if cap is None:
-                continue  # the player's keke keeps every pixel
-            bv = j['bufferViews'][im['bufferView']]
-            if not bv:
-                continue
-            start = bv.get('byteOffset', 0)
-            data = binb[start:start + bv['byteLength']]
-            try:
-                res = resize_image(data, cap, flat=not already_done)
-            except Exception as error:  # unreadable picture: leave it
-                notes.append(f'  ! image {idx}: {error}')
-                continue
-            if res is None:
-                continue
-            new, old_size, new_size, was_over = res
-            if len(new) > 2 * len(data) + 4096:  # a picture that only gets bigger when shrunk: leave it
-                continue
-            if was_over:
-                over.append(rel)
-            replaced[im['bufferView']] = new
-            notes.append(f'  image {idx}: {old_size[0]}x{old_size[1]} -> {new_size[0]}x{new_size[1]}  {len(data)//1024} KB -> {len(new)//1024} KB')
+        # A model with many separate pictures (one per material) can still be heavy after every
+        # picture is within its limit. Then all its pictures are halved together, down to 128 px,
+        # until the model's pictures fit the phone budget (the same number tests/glb-integrity.test.mjs checks).
+        for squeeze in (None, 384, 256, 192, 128):
+            replaced, notes = {}, []
+            for idx, im in enumerate(j.get('images', [])):
+                if 'bufferView' not in im:
+                    continue
+                cap = limit_for(rel, idx in aos)
+                if cap is None:
+                    continue  # the player's keke keeps every pixel
+                if squeeze is not None:
+                    cap = min(cap, squeeze)
+                bv = j['bufferViews'][im['bufferView']]
+                if not bv:
+                    continue
+                start = bv.get('byteOffset', 0)
+                data = binb[start:start + bv['byteLength']]
+                try:
+                    res = resize_image(data, cap, flat=not already_done)
+                except Exception as error:  # unreadable picture: leave it
+                    notes.append(f'  ! image {idx}: {error}')
+                    continue
+                if res is None:
+                    continue
+                new, old_size, new_size, was_over = res
+                if len(new) > 2 * len(data) + 4096:  # a picture that only gets bigger when shrunk: leave it
+                    continue
+                if was_over and squeeze is None:
+                    over.append(rel)
+                replaced[im['bufferView']] = new
+                notes.append(f'  image {idx}: {old_size[0]}x{old_size[1]} -> {new_size[0]}x{new_size[1]}  {len(data)//1024} KB -> {len(new)//1024} KB')
+            if limit_for(rel, False) is None:
+                break
+            total_images = 0
+            for im in j.get('images', []):
+                if 'bufferView' not in im:
+                    continue
+                bv = j['bufferViews'][im['bufferView']]
+                if bv:
+                    start = bv.get('byteOffset', 0)
+                    total_images += len(replaced.get(im['bufferView'], binb[start:start + bv['byteLength']]))
+            if total_images <= IMAGE_BUDGET:
+                break
+            notes = []
+            if squeeze == 128:
+                notes.append(f'  ! pictures still {total_images//1024} KB at 128 px')
         if not replaced:
             continue
         if not safe_to_rebuild(j):

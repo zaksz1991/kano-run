@@ -30,8 +30,12 @@ function firstSoundOffset(buffer) {
 
 // On a slow connection the radio starts once the player's keke has arrived (the first thing the street needs), not
 // after every model: that takes ten minutes or more on 3G, and the station would stay silent all that time.
-// The wait always ends after 90 seconds, and pressing the radio button plays at once.
-const RADIO_WAIT_MAX_MS = 90000;
+// The wait always ends after 15 seconds, and pressing the radio button plays at once.
+// It used to be re-checked only by the driving loop (audio.engine, 60 times a second while the keke is moving). A street event, a
+// menu or a pause stops that loop, so on a 3G phone the radio could stay silent for as long as the player stayed on that screen,
+// long after the keke had arrived. The audio manager now keeps its own timer (see scheduleRadioRetry).
+const RADIO_WAIT_MAX_MS = 15000;
+const RADIO_RETRY_EVERY_MS = 1000;
 let radioWaitSince = 0;
 function slowConnection() {
   try {
@@ -101,34 +105,34 @@ function mediaErrorText(player) {
 }
 const fileOf = (url) => { try { return decodeURIComponent(String(url || '').split('?')[0].split('/').pop()); } catch { return String(url || ''); } };
 
-// The station files were recorded at very different loudness (Cool FM about 16 dB quieter than Radio Kano). One fixed
-// volume of 0.16 left every station except Radio Kano below the engine hum, so most of them sounded silent on a phone.
-// Each file gets the volume that lands it near -24 LUFS (measured with ffmpeg ebur128); cool.mp3 itself was raised 7.9 dB.
-// The opus and mp3 copies of a station measure within 0.3 dB of each other, so one value covers both.
+// The station files were recorded at very different loudness (Nigeria Radio is 18 dB louder than Rahama). Every station is
+// brought to the same level, about -17 LUFS, which is a normal phone-media level (it was -24.5, a quiet TV level that the
+// engine and the street drowned out): volume = 10^((-17 - LUFS) / 20), at most 0.95. Loud masters get a low volume. Quiet
+// ones (rahama, arewa, yoruba, yoruba-radio, cool, wazobia, freedom) were raised inside the file with a peak limiter,
+// because an <audio> element cannot go above volume 1. LUFS measured with ffmpeg ebur128 on the file as shipped; the opus
+// and mp3 copies of a station measure within 1 dB of each other, so one value covers both.
 export const RADIO_VOLUME = Object.freeze({
-  'radio-kano.mp3': 0.39,
-  'rahama.mp3': 1,
-  'freedom.mp3': 0.6,
-  'cool.mp3': 1,
-  'arewa.mp3': 1,
-  'hausa-radio.mp3': 0.25,
-  'wazobia.mp3': 0.84,
-  // These masters are loud (-7 to -15 LUFS), so they get a low volume: the same loudness as the others on the phone.
-  'kano-radio.mp3': 0.15,
-  'kwankwasiyya-radio.mp3': 0.18,
-  'igbo-radio.mp3': 0.18,
-  'Igbo.mp3': 0.36,
-  'nigeria.mp3': 0.14,
-  'ruffneck.mp3': 0.25,
-  'ruffneck-2.mp3': 0.47,
-  // Measured with ebur128, volume = 10^((-24.5 - LUFS) / 20):
-  'Muhuyi_Magaji_Rimin_gado_daba.mp3': 0.27, // -13.0 LUFS
-  'Muhuyi_Magaji_Rimin_gado_koyi.mp3': 0.28, // -13.4 LUFS
-  'Muhuyi_Magaji_Rimin_gado_kwaya.mp3': 0.28, // -13.4 LUFS
-  'Muhuyi_Magaji_Rimin_gado_tauri.mp3': 0.21, // -11.1 LUFS
-  'keke_argument.aac': 0.24, // -12.0 LUFS
-  'yoruba.mp3': 1,
-  'yoruba-radio.mp3': 1, // raised 3.9 dB in the file (it was -27.9 LUFS), now -24.5
+  'radio-kano.mp3': 0.89, // -16.0 LUFS
+  'rahama.mp3': 0.95, // -16.8 LUFS
+  'freedom.mp3': 0.95, // -16.8 LUFS
+  'cool.mp3': 0.95, // -17.4 LUFS
+  'arewa.mp3': 0.95, // -16.6 LUFS
+  'hausa-radio.mp3': 0.58, // -12.2 LUFS
+  'wazobia.mp3': 0.95, // -17.0 LUFS
+  'kano-radio.mp3': 0.35, // -7.8 LUFS
+  'kwankwasiyya-radio.mp3': 0.41, // -9.2 LUFS
+  'igbo-radio.mp3': 0.4, // -9.0 LUFS
+  'Igbo.mp3': 0.81, // -15.2 LUFS
+  'nigeria.mp3': 0.32, // -7.2 LUFS
+  'ruffneck.mp3': 0.56, // -11.9 LUFS
+  'ruffneck-2.mp3': 0.95, // -17.4 LUFS
+  'Muhuyi_Magaji_Rimin_gado_daba.mp3': 0.63, // -13.0 LUFS
+  'Muhuyi_Magaji_Rimin_gado_koyi.mp3': 0.66, // -13.4 LUFS
+  'Muhuyi_Magaji_Rimin_gado_kwaya.mp3': 0.66, // -13.4 LUFS
+  'Muhuyi_Magaji_Rimin_gado_tauri.mp3': 0.51, // -11.1 LUFS
+  'keke_argument.aac': 0.56, // -12.0 LUFS
+  'yoruba.mp3': 0.95, // -17.1 LUFS
+  'yoruba-radio.mp3': 0.95, // -16.8 LUFS
 });
 const RADIO_VOLUME_DEFAULT = 0.5;
 export function radioVolumeFor(filename) {
@@ -181,6 +185,7 @@ export class AudioManager {
     this.radioResolveCache = new Map();
     this.opusSupported = null;
     this.radioWarned = false;
+    this.radioRetryTimer = null;
     this.radioBlocked = false; // the browser refused to start the station; the next tap starts it
     this.radioFallbackUsed = false;
     this.gestureHandler = null;
@@ -594,31 +599,43 @@ export class AudioManager {
   pickup() { return false; }
   crash() { return false; }
 
-  // whistle.mp3 is the player's own recording.
-  whistle() {
+  // whistle.mp3 is the player's own recording. It is KAROTA's whistle: the junction wardens blow it, and so do the officers
+  // at a checkpoint and in a chase. Options: gain (default 1), duration in seconds (default: the whole blast), rate (pitch).
+  loadWhistleBuffer() {
+    if (this.whistleBuffer || this.whistleLoading || this.disposed || typeof fetch !== 'function') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    this.whistleLoading = true;
+    fetch(`${RADIO_ROOT}whistle.mp3`)
+      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error('whistle fetch'))))
+      .then((data) => new Promise((resolve, reject) => { const r = ctx.decodeAudioData(data, resolve, reject); r?.then?.(resolve, reject); }))
+      .then((buffer) => { this.whistleBuffer = buffer; })
+      .catch(() => {})
+      .finally(() => { this.whistleLoading = false; });
+  }
+
+  whistle(options = {}) {
     if (!this.enabled || this.disposed) return false;
     const ctx = this.ensureContext();
     if (!ctx) return false;
     if (!this.whistleBuffer) {
-      if (!this.whistleLoading && typeof fetch === 'function') {
-        this.whistleLoading = true;
-        fetch(`${RADIO_ROOT}whistle.mp3`)
-          .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error('whistle fetch'))))
-          .then((data) => new Promise((resolve, reject) => { const r = ctx.decodeAudioData(data, resolve, reject); r?.then?.(resolve, reject); }))
-          .then((buffer) => { this.whistleBuffer = buffer; })
-          .catch(() => {})
-          .finally(() => { this.whistleLoading = false; });
-      }
+      this.loadWhistleBuffer(); // the first whistle is late rather than missing: it sounds the next time
       return false;
     }
     try {
       const source = ctx.createBufferSource();
       source.buffer = this.whistleBuffer;
+      const rate = Number(options.rate);
+      if (Number.isFinite(rate) && rate > 0 && source.playbackRate) source.playbackRate.value = clamp(rate, 0.5, 2);
       const gain = ctx.createGain();
-      gain.gain.value = 1;
+      const level = Number(options.gain);
+      gain.gain.value = Number.isFinite(level) ? clamp(level, 0, 2.5) : 1;
       source.connect(gain);
       gain.connect(ctx.destination);
-      source.start(0, firstSoundOffset(this.whistleBuffer));
+      const offset = firstSoundOffset(this.whistleBuffer);
+      const length = Number(options.duration);
+      if (Number.isFinite(length) && length > 0) source.start(0, offset, length);
+      else source.start(0, offset);
       return true;
     } catch { return false; }
   }
@@ -653,11 +670,33 @@ export class AudioManager {
     return station ? `${station.name}${station.freq ? ` ${station.freq}` : ''}` : `station ${index}`;
   }
 
+  /** The radio is waiting for the keke to arrive (slow connection): look again every second, whatever screen the game is on. */
+  scheduleRadioRetry() {
+    if (this.radioRetryTimer || this.disposed || typeof setInterval !== 'function') return;
+    radioLog('info', 'waiting', 'Slow connection: the radio starts as soon as the keke has arrived (at most 15 s).');
+    this.radioRetryTimer = setInterval(() => {
+      if (this.disposed || !this.enabled || !this.radioEnabled) { this.cancelRadioRetry(); return; }
+      if (radioShouldWait()) return;
+      this.cancelRadioRetry();
+      void this.syncRadioStation(false);
+    }, RADIO_RETRY_EVERY_MS);
+  }
+
+  cancelRadioRetry() {
+    if (!this.radioRetryTimer) return;
+    try { clearInterval(this.radioRetryTimer); } catch { /* no timers */ }
+    this.radioRetryTimer = null;
+  }
+
   async syncRadioStation(force = false) {
     if (this.disposed || !this.enabled || !this.radioEnabled) return false;
     // Armed before the keke arrives, so the scenery models that start the moment it lands do not take the radio's link.
     try { window.__kanoGlbHold?.(); } catch {}
-    if (!force && radioShouldWait()) return false;
+    if (!force && radioShouldWait()) {
+      this.scheduleRadioRetry();
+      return false;
+    }
+    this.cancelRadioRetry();
     const index = this.currentRadioIndex();
     if (!force && index === this.radioIndex && this.radioAudio) return true;
     if (!force && index === this.radioRequestIndex) return false;
@@ -855,6 +894,7 @@ export class AudioManager {
     try { persist(); } catch {}
     this.radioSyncVersion += 1;
     this.radioRequestIndex = -1;
+    this.cancelRadioRetry();
     this.stopRadio();
     return true;
   }
@@ -887,6 +927,7 @@ export class AudioManager {
     } else {
       this.radioSyncVersion += 1;
       this.radioRequestIndex = -1;
+      this.cancelRadioRetry();
       this.fadeEngineToSilence();
       try { this.engineAudio?.pause(); } catch {}
       try { this.hornAudio?.pause(); } catch {}
@@ -921,6 +962,7 @@ export class AudioManager {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.cancelRadioRetry();
     this.removeGestureUnlock();
     this.radioSyncVersion += 1;
     this.stopRadio();

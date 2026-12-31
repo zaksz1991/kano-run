@@ -43,9 +43,21 @@ A test fails if any audio file in the folder is on no station, so a new recordin
 ## Small copies for slow phones
 The four Muhuyi files are 128 kb/s and `keke_argument.aac` is about 100 kb/s, 37 MB between them. Each has a small mono Opus copy (`*.opus.ogg`, 32 kb/s, about 10 MB in all). A phone that plays Opus uses the small copy, and any other phone uses the original. If the small copy fails to load, the radio falls back to the original. Both play the whole recording. The copies are made by `scripts/compress-audio.mjs`.
 
+## Sound effects (not radio stations)
+- `engine.mp3` is the keke's engine. It loops and follows the keke's speed and load.
+- `horn.mp3` is the keke's horn. Other drivers answer with the same file, quieter.
+- `whistle.mp3` is KAROTA's whistle: the junction wardens blow it, and so do the officers when they flag you down at a checkpoint, in a chase, and when they corner you.
+
+None of the three is on the radio, and nothing else in the game makes a sound that is not one of your files.
+
 ## Loudness
-The files were recorded at very different loudness, from -7 to -28 LUFS. Each file has its own volume in `RADIO_VOLUME` (`js/audio.js`) so every station lands near -24 LUFS on the phone. Measure a new file with
-`ffmpeg -i file.mp3 -af ebur128 -f null -` and use volume = 10^((-24 - LUFS) / 20), at most 1. `yoruba-radio.mp3` was too quiet to reach that, so it was raised 3.9 dB in the file itself (it is now -24.5 LUFS).
+Every station is brought to the same level, about -17 LUFS, a normal level for phone media. (It used to be -24.5, a quiet TV level, and the engine and the street drowned it out.) volume = 10^((-17 - LUFS) / 20), at most 0.95; the numbers are in `RADIO_VOLUME` (`js/audio.js`). Loud masters (Nigeria Radio, Kano Radio, Igbo Radio, Kwankwasiyya Radio) get a low volume.
+An `<audio>` element cannot go above volume 1, so seven quiet files were raised inside the file, with a peak limiter so nothing clips: `rahama.mp3`, `arewa.mp3`, `yoruba.mp3`, `yoruba-radio.mp3`, `cool.mp3`, `wazobia.mp3` (+6 to +9 dB) and `freedom.mp3` (+3 dB). `engine.mp3` was raised 8 dB (it peaked at -9.5 dBFS, so nothing is lost). The small Opus copies of `engine` and `freedom` were rebuilt from them.
+Measure a new file with `ffmpeg -i file.mp3 -af ebur128 -f null -`. If it is quieter than -17 LUFS, raise it in the file, for example `ffmpeg -i in.mp3 -af "volume=8dB,alimiter=limit=0.89" out.mp3`.
+
+## Why the radio could stay silent on a slow phone (fixed)
+On a slow connection (3G, 2G or Data Saver) the radio waits for the keke to arrive so it does not slow the keke's download. It used to be woken again only by the driving loop. A street event, a menu or a pause stops that loop, so the radio could stay silent for as long as the player stayed on that screen, even after the keke had arrived. The audio manager now has its own timer: it looks every second, and the wait always ends after 15 seconds. `tests/radio-wake-up.test.mjs` covers it.
+Two switches are saved on the phone and survive a reload: Settings > Sound (On / Muted) and the RADIO ON / OFF button. If either is off, the radio is silent by choice. The HUD label shows "RADIO OFF" and the console says why (`kanoAudioManager.radioStatus()`).
 
 ## Adding a station
 1. Put the `.mp3` in `public/assets/models/audio/` (64 kb/s mono streams fine at 8 KB/s).

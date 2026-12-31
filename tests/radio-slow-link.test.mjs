@@ -11,8 +11,8 @@ test('on a slow connection the radio waits for the keke, not for every model, an
   assert.match(audio, /function slowConnection\(\)/);
   assert.match(audio, /saveData/);
   assert.match(audio, /\(slow-2g\|2g\|3g\)/);
-  assert.match(audio, /if \(!force && radioShouldWait\(\)\) return false;/, 'tapping the radio (force) always plays at once');
-  assert.match(audio, /RADIO_WAIT_MAX_MS = 90000/, 'the wait always ends');
+  assert.match(audio, /if \(!force && radioShouldWait\(\)\) \{\s*this\.scheduleRadioRetry\(\);\s*return false;\s*\}/, 'tapping the radio (force) always plays at once, and a deferred start schedules its own retry');
+  assert.match(audio, /RADIO_WAIT_MAX_MS = 15000/, 'the wait always ends');
   assert.match(audio, /window\.__kanoKekeState\(\)/);
   assert.match(audio, /return Boolean\(keke && !keke\.done\);/);
   assert.ok(!/__kanoGlbState/.test(audio), 'the radio no longer waits for every model');

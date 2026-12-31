@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const read = (f) => readFileSync(f, 'utf8');
 
 test('the road is plain asphalt: no wear shader, wheel tracks, oil, patches or dusty shoulder', () => {
-  assert.equal(existsSync('js/KanoRoadSurface.mjs'), false);
+  // js/KanoRoadSurface.mjs may still sit in the repo as a dead file (a zip upload cannot delete it): nothing may load it.
+  for (const f of readdirSync('js').filter((name) => /\.(js|mjs)$/.test(name) && name !== 'KanoRoadSurface.mjs')) {
+    assert.doesNotMatch(read(`js/${f}`), /KanoRoadSurface/, `js/${f} still loads the old road-surface module`);
+  }
   const road = read('js/KanoDustyRoadLook.js');
   assert.doesNotMatch(road, /tKWear|surfaceShaderParts|generateWear|WEAR_SCROLL|onBeforeCompile|kanoRoadSurface/);
   const detail = read('js/KanoRoadDetail.js');
