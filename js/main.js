@@ -33,6 +33,7 @@ import './KanoRoadsideVendors.js';
 import './KanoLandmarks.js';
 import './KanoLivestock.js';
 import './KanoStartPages.js';
+import './radio.js';
 import './KanoRadioHud.js';
 import './KanoAutoPause.js';
 import './KanoDeviceComfort.js';

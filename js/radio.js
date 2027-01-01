@@ -33,28 +33,26 @@ function savePreferences() {
 }
 
 function refreshLabels() {
-  const station = selectedStation();
   const powered = radioPowerOn();
-  const label = document.getElementById('radio-label');
-  if (label) {
-    label.textContent = `${station.name.toUpperCase()}${station.freq ? ` ${station.freq}` : ''} · RADIO ${powered ? 'ON' : 'OFF'}`;
-  }
-
   const menuPower = document.getElementById('kano-radio-power');
   const hudPower = document.getElementById('kano-radio-hud-toggle');
+  const text = powered ? 'RADIO ON' : 'RADIO OFF';
   for (const button of [menuPower, hudPower]) {
     if (!button) continue;
-    button.textContent = powered ? 'RADIO ON' : 'RADIO OFF';
-    button.setAttribute('aria-pressed', String(powered));
-    button.classList.toggle('is-on', powered);
-    button.classList.toggle('is-off', !powered);
+    // UI.update runs every frame, so only write to the page when something really changed.
+    if (button.textContent !== text) button.textContent = text;
+    const pressed = String(powered);
+    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+    if (button.classList.contains('is-on') !== powered) button.classList.toggle('is-on', powered);
+    if (button.classList.contains('is-off') === powered) button.classList.toggle('is-off', !powered);
   }
 
   const select = document.getElementById('kano-radio-station-select');
-  if (select) select.value = String(validIndex(save.radioIndex));
+  const wanted = String(validIndex(save.radioIndex));
+  if (select && select.value !== wanted) select.value = wanted;
 
   const next = document.getElementById('radio-btn');
-  if (next) next.textContent = 'NEXT STATION';
+  if (next && next.textContent !== 'NEXT STATION') next.textContent = 'NEXT STATION';
 }
 
 function stopRadioInstance(instance) {
@@ -105,6 +103,11 @@ function chooseStation(value) {
 }
 
 function stepStation(amount = 1) {
+  if (!radioPowerOn()) {
+    // Tapping CHANGE RADIO while the radio is off means "play something": switch it on, then tune the next station.
+    save.radioEnabled = true;
+    for (const instance of audioInstances) instance.radioEnabled = true;
+  }
   chooseStation(validIndex(save.radioIndex) + amount);
 }
 
@@ -199,13 +202,10 @@ function addStyles() {
     .kano-radio-controls button.is-off, #kano-radio-hud-toggle.is-off {
       color: #ffe4e2; background: #632d32; border-color: #e47b7b;
     }
-    #kano-radio-hud-toggle { position: relative; z-index: 40; margin-left: 4px; min-height: 28px; padding: 4px 7px; font-size: 9px; pointer-events: auto; }
-    #radio-label { white-space: normal; }
     @media (max-width: 520px) {
       .kano-radio-controls { gap: 6px; padding: 8px; }
       .kano-radio-controls select { flex-basis: 100%; width: 100%; }
       .kano-radio-controls button { flex: 1 1 auto; }
-      #kano-radio-hud-toggle { font-size: 8px; padding: 3px 5px; }
     }
   `;
   document.head.append(style);
@@ -251,18 +251,6 @@ function installControls() {
     select.addEventListener('change', () => chooseStation(Number(select.value)));
   }
 
-  // Compact power control stays available during the drive, independently
-  // of the pause menu's station selector.
-  const hudLabel = document.getElementById('radio-label');
-  if (hudLabel && !document.getElementById('kano-radio-hud-toggle')) {
-    const hudPower = document.createElement('button');
-    hudPower.id = 'kano-radio-hud-toggle';
-    hudPower.type = 'button';
-    hudPower.setAttribute('aria-label', 'Toggle radio power');
-    hudPower.addEventListener('click', () => setRadioPower(!radioPowerOn()));
-    hudLabel.insertAdjacentElement('afterend', hudPower);
-  }
-
   // Intercept the existing CHANGE RADIO handler so it doesn't also beep and
   // mutate a second station state. The button remains the one-tap next-station
   // control for compatibility with the current menu.
@@ -292,66 +280,15 @@ window.addEventListener('kano:radio-fallback', (event) => {
   try { window.kanoGame?.ui?.toast?.(`${station || 'This station'} is not available right now. Playing another recording.`); } catch { /* the console already says it */ }
 });
 
-// Backward-compatible named Radio API for any existing module that imports
-// { Radio } from './radio.js'. It delegates to the same saved state and active
-// AudioManager used by the actual UI; it never creates a second audio player.
-export const Radio = {
-  get playing() {
-    return radioPowerOn();
-  },
-  get index() {
-    return validIndex(save.radioIndex);
-  },
-  stations() {
-    return RADIO;
-  },
-  current() {
-    return selectedStation();
-  },
-  start() {
-    setRadioPower(true);
-    return selectedStation();
-  },
-  stop() {
-    setRadioPower(false);
-  },
-  toggle() {
-    setRadioPower(!radioPowerOn());
-    return radioPowerOn();
-  },
-  select(value) {
-    if (typeof value === 'string') {
-      const found = RADIO.findIndex((station) =>
-        String(station.id || '').toLowerCase() === value.toLowerCase() ||
-        String(station.name || '').toLowerCase() === value.toLowerCase()
-      );
-      if (found < 0) return null;
-      chooseStation(found);
-    } else {
-      chooseStation(value);
-    }
-    return selectedStation();
-  },
-  next() {
-    stepStation(1);
-    return selectedStation();
-  },
-  previous() {
-    stepStation(-1);
-    return selectedStation();
-  },
-  update() {
-    // Local station audio is managed by AudioManager; no duplicate player
-    // or timer-driven announcement is needed here.
-  },
-};
-
 export const RadioControls = {
   powerOn: radioPowerOn,
   select: chooseStation,
   next: () => stepStation(1),
   previous: () => stepStation(-1),
   toggle: () => setRadioPower(!radioPowerOn()),
+  current: selectedStation,
 };
+
+if (typeof window !== 'undefined') window.kanoRadioControls = RadioControls;
 
 export default RadioControls;
