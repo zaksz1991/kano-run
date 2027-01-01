@@ -8,7 +8,7 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/(tests|scripts|docs|artifacts|integration|patches|unity6)/(.*)",
+      "source": "/(tests|scripts|docs|artifacts|integration|patches|unity6|tools)/(.*)",
       "destination": "/",
       "permanent": false
     },
@@ -18,7 +18,12 @@
       "permanent": false
     },
     {
-      "source": "/(APPLY|DELETE_THESE|ZIP-STATUS-Task27)\\.txt",
+      "source": "/(APPLY|DELETE_THESE|ZIP-STATUS-Task27|project_snapshot)\\.txt",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/(DEPLOYMENT_CHECKLIST|LAUNCH_READINESS|PERFORMANCE|RADIO|README|RELEASE_NOTES)\\.md",
       "destination": "/",
       "permanent": false
     }

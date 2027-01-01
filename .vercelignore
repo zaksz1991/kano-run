@@ -21,3 +21,15 @@
 /slice_tmp.html
 /zz_sheet.html
 /glb-model-review.html
+# Your original (heavy) models. The game loads light copies from the other folders, never these. 155 MB less to deploy.
+/public/assets/models/models
+# Your own notes and the Unity starter copy. Players never need them, and project_snapshot.txt lists folders on your computer.
+/Assets
+/tools
+/DEPLOYMENT_CHECKLIST.md
+/LAUNCH_READINESS.md
+/PERFORMANCE.md
+/RADIO.md
+/README.md
+/RELEASE_NOTES.md
+/project_snapshot.txt
